@@ -1,6 +1,6 @@
 // FIB Personalabteilung · HR-Module: Nachrichten-Generatoren + Vorlagen-Editor
 //
-// Die Vorlagen liegen jetzt in der Cloud (fib_data/tpls) und gelten für die ganze HR.
+// Die Vorlagen liegen im lokalen Browser-Speicher und gelten für die HR-Rolle dieses Browsers.
 // Das Absender-Profil (Name/Rang/Abteilung) bleibt persönlich im Browser gespeichert.
 
 const TPL_DEFAULTS={
@@ -69,18 +69,18 @@ function updateTplPreview(){
 }
 async function saveTpl(){
   const key=curTplKey,val=gv('tpl-editor');
-  await cloudMutate('tpls',t=>{t[key]=val;return t;});
+  await localMutate('tpls',t=>{t[key]=val;return t;});
   showToast(`Vorlage „${TPL_LABELS[key]}“ für alle gespeichert`);
 }
 async function resetTpl(){
   const key=curTplKey;
   const ok=await uiConfirm(`Vorlage „${TPL_LABELS[key]}“ für alle auf den Standardtext zurücksetzen?`,{okText:'Zurücksetzen',danger:true});
   if(!ok)return;
-  await cloudMutate('tpls',t=>{delete t[key];return t;});
+  await localMutate('tpls',t=>{delete t[key];return t;});
   sv2('tpl-editor',TPL_DEFAULTS[key]);updateTplPreview();
   showToast('Standard wiederhergestellt');
 }
-// Früher lagen Vorlagen nur im Browser – einmalig in die Cloud übernehmen
+// Früher lagen Vorlagen nur im Browser – lokale Vorlagen übernehmen
 let _tplLocalChecked=false;
 function migrateLocalTemplates(){
   if(_tplLocalChecked||!canWriteKey('tpls'))return;
@@ -89,8 +89,8 @@ function migrateLocalTemplates(){
   try{ local=JSON.parse(localStorage.getItem('fib_tpl'))||{}; }catch(e){}
   const keys=Object.keys(local).filter(k=>TPL_DEFAULTS[k]&&typeof local[k]==='string');
   if(!keys.length)return;
-  cloudMutate('tpls',t=>{ keys.forEach(k=>{ if(typeof t[k]!=='string') t[k]=local[k]; }); return t; })
-    .then(()=>{ try{localStorage.removeItem('fib_tpl');}catch(e){} showToast('Deine lokalen Vorlagen wurden in die Cloud übernommen',{type:'info'}); })
+  localMutate('tpls',t=>{ keys.forEach(k=>{ if(typeof t[k]!=='string') t[k]=local[k]; }); return t; })
+    .then(()=>{ try{localStorage.removeItem('fib_tpl');}catch(e){} showToast('Deine lokalen Vorlagen wurden in den lokalen Speicher übernommen',{type:'info'}); })
     .catch(()=>{});
 }
 function renderTplVars(){
@@ -123,3 +123,9 @@ onStore('tpls',()=>{
   if($('v-tpl').classList.contains('act')&&document.activeElement!==$('tpl-editor')) showTplTab(curTplKey);
   migrateLocalTemplates();
 });
+
+
+
+
+
+
