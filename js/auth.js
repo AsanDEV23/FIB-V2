@@ -68,7 +68,7 @@ function setAuthMode(mode){
   _authMode=mode;
   const boot=mode==='bootstrap';
   show('login-bootstrap',boot);
-  $('login-sub').textContent=boot?'Ersteinrichtung – lege den ersten Admin-Account an':'Zugang nur für autorisiertes FIB-Personal';
+  $('login-sub').textContent=boot?'Ersteinrichtung – lege den ersten Admin-Account an':'Lokaler Demo-Modus – Zugang nur in diesem Browser';
   $('login-screen').querySelector('.login-title').textContent=boot?'Einrichten':'Anmelden';
   $('login-pass').autocomplete=boot?'new-password':'current-password';
   setLoginBusy(false);
