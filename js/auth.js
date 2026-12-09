@@ -1,4 +1,4 @@
-// FIB Personalabteilung · Anmeldung über Firebase Authentication, Rollen, Topbar
+// FIB Personalabteilung · lokale Demo-Anmeldung, Rollen, Topbar
 //
 // Ablauf:
 //   fib_login/<kennung>    {key}                    öffentlich lesbar (nur einzeln, keine Liste)
@@ -6,10 +6,8 @@
 //   fib_profiles/<kennung> {name, photo, ...}             für angemeldete Nutzer
 //   fib_meta/bootstrap     existiert, sobald der erste Admin eingerichtet ist
 //
-// Die Passwörter verwaltet ausschließlich Firebase (sicher gehasht, mit Schutz gegen
-// Durchprobieren). Im Code und in Firestore steht kein Passwort und kein Hash mehr.
-// Wird einer Person ein neues Passwort vergeben, bekommt sie einen neuen "authKey" –
-// der alte Login ist damit sofort ungültig.
+// Anmeldung und Konten liegen nur im lokalen Browser-Speicher. Das ist Demo-Betrieb
+// und kein Schutz für sensible Daten oder gegen Personen mit Gerätezugriff.
 
 let currentUser=null;      // Kennung (string)
 let currentRoles=[];
@@ -28,22 +26,22 @@ function hasRole(r){
   return currentRoles.includes(r);
 }
 
-// ---------- Firestore-Zugriffe ----------
+// ---------- Lokale Speicherzugriffe ----------
 async function loadAccount(username){
-  await initFirebase();
-  const snap=await FB.fs.getDoc(fbDoc('fib_users',username));
+  await initLocalMode();
+  const snap=await LOCAL.storeApi.getDoc(localDoc('fib_users',username));
   return snap.exists()?{username,...snap.data()}:null;
 }
 async function loadProfile(username){
   try{
-    await initFirebase();
-    const snap=await FB.fs.getDoc(fbDoc('fib_profiles',username));
+    await initLocalMode();
+    const snap=await LOCAL.storeApi.getDoc(localDoc('fib_profiles',username));
     return snap.exists()?{...PROFILE_DEFAULTS,...snap.data()}:{...PROFILE_DEFAULTS};
   }catch(e){console.error('loadProfile',e);return{...PROFILE_DEFAULTS};}
 }
 async function saveProfile(username,data){
-  await initFirebase();
-  await FB.fs.setDoc(fbDoc('fib_profiles',username),data,{merge:true});
+  await initLocalMode();
+  await LOCAL.storeApi.setDoc(localDoc('fib_profiles',username),data,{merge:true});
 }
 
 // ---------- Login-Bildschirm ----------
@@ -57,13 +55,13 @@ function loginError(msg){ $('login-err').textContent=msg||''; }
 async function prepareLoginScreen(){
   // Prüfen, ob schon ein Admin eingerichtet wurde – sonst Ersteinrichtung anzeigen
   try{
-    await initFirebase();
-    const snap=await FB.fs.getDoc(fbDoc('fib_meta','bootstrap'));
+    await initLocalMode();
+    const snap=await LOCAL.storeApi.getDoc(localDoc('fib_meta','bootstrap'));
     setAuthMode(snap.exists()?'login':'bootstrap');
   }catch(e){
     console.error(e);
     setAuthMode('login');
-    loginError('Server nicht erreichbar. Internetverbindung prüfen und Seite neu laden.');
+    loginError('Lokaler Browser-Speicher ist nicht verfügbar.');
   }
 }
 function setAuthMode(mode){
@@ -84,13 +82,13 @@ async function doLogin(){
   if(_authMode==='bootstrap')return doBootstrap(user,pass);
   setLoginBusy(true,'Anmelden …');
   try{
-    await initFirebase();
-    const loginSnap=await FB.fs.getDoc(fbDoc('fib_login',user));
+    await initLocalMode();
+    const loginSnap=await LOCAL.storeApi.getDoc(localDoc('fib_login',user));
     if(!loginSnap.exists()){
-      loginError('Zugangskennung oder Passwort falsch. Bestehende alte Accounts müssen vom Admin einmal neu aktiviert werden.');
+      loginError('Zugangskennung oder Passwort falsch. ');
       return;
     }
-    await FB.au.signInWithEmailAndPassword(FB.auth,authMail(user,loginSnap.data().key),pass);
+    await LOCAL.authApi.signInWithEmailAndPassword(LOCAL.auth,localLoginAddress(user,loginSnap.data().key),pass);
     // Rest übernimmt onAuthStateChanged -> handleSignedIn
   }catch(e){
     console.warn('Login fehlgeschlagen',e.code||e);
@@ -100,35 +98,30 @@ async function doLogin(){
   }finally{ setLoginBusy(false); }
 }
 
-// Ersteinrichtung: erster Admin. Zur Absicherung muss das bisherige Admin-Passwort
-// (aus der alten Version) angegeben werden – das prüfen die Firestore-Regeln.
+// Ersteinrichtung des lokalen Demo-Admins. Zugangsdaten bleiben im Browser.
 async function doBootstrap(user,pass){
   if(!USERNAME_RE.test(user)){fieldError('login-user','3–32 Zeichen: a–z, 0–9, Punkt, Minus, Unterstrich');return;}
   if(pass.length<8){fieldError('login-pass','Mindestens 8 Zeichen');return;}
-  if(!requireFields([['login-pass2','Passwort wiederholen'],['login-proof','Bisheriges Admin-Passwort eingeben']]))return;
+  if(!requireFields([['login-pass2','Passwort wiederholen']]))return;
   if(gv('login-pass2')!==pass){fieldError('login-pass2','Passwörter stimmen nicht überein');return;}
   setLoginBusy(true,'Richte ein …');
   _bootstrapping=true;
-  const key=newAuthKey();
+  const key=newLocalKey();
   let cred=null;
   try{
-    // Nachweis zuerst ablegen (nicht lesbar), danach Admin + Bootstrap-Marker gemeinsam schreiben
-    await FB.fs.setDoc(fbDoc('fib_meta','bootstrap_proof'),{p:gv('login-proof')});
-    cred=await FB.au.createUserWithEmailAndPassword(FB.auth,authMail(user,key),pass);
-    const b=FB.fs.writeBatch(FB.db);
-    b.set(fbDoc('fib_users',user),{roles:['admin'],authKey:key,mustChange:false});
-    b.set(fbDoc('fib_login',user),{key});
-    b.set(fbDoc('fib_meta','bootstrap'),{by:user,at:Date.now()});
+    cred=await LOCAL.authApi.createUserWithEmailAndPassword(LOCAL.auth,localLoginAddress(user,key),pass);
+    const b=LOCAL.storeApi.writeBatch(LOCAL.db);
+    b.set(localDoc('fib_users',user),{roles:['admin'],authKey:key,mustChange:false});
+    b.set(localDoc('fib_login',user),{key});
+    b.set(localDoc('fib_meta','bootstrap'),{by:user,at:Date.now()});
     await b.commit();
     showToast('Admin eingerichtet');
     _bootstrapping=false;
     handleSignedIn(cred.user);
   }catch(e){
     console.error('Bootstrap',e);
-    if(cred){ try{await cred.user.delete();}catch(_){} }
-    try{await FB.au.signOut(FB.auth);}catch(_){}
-    if(isPermissionError(e)) loginError('Einrichtung abgelehnt: Bisheriges Admin-Passwort falsch oder bereits eingerichtet.');
-    else if(e.code==='auth/operation-not-allowed') loginError('In Firebase ist "E-Mail/Passwort"-Anmeldung noch nicht aktiviert (siehe SETUP.md).');
+    try{await LOCAL.authApi.signOut(LOCAL.auth);}catch(_){}
+    if(e.code==='auth/email-already-in-use') loginError('Diese Zugangskennung ist bereits eingerichtet.');
     else loginError('Einrichtung fehlgeschlagen: '+(e.code||e.message));
     prepareLoginScreen();
   }finally{ _bootstrapping=false; setLoginBusy(false); }
@@ -139,11 +132,11 @@ async function handleSignedIn(fbUser){
   if(_handlingSignIn)return;
   _handlingSignIn=true;
   try{
-    const {username,key}=usernameFromAuth(fbUser);
+    const {username,key}=usernameFromLocalAddress(fbUser);
     let acc=null;
     try{ acc=await loadAccount(username); }catch(e){ acc=null; }
     if(!acc||acc.authKey!==key||acc.disabled){
-      await FB.au.signOut(FB.auth);
+      await LOCAL.authApi.signOut(LOCAL.auth);
       loginError('Dieser Zugang ist nicht mehr gültig. Bitte mit dem aktuellen Passwort anmelden.');
       showLogin();
       return;
@@ -167,7 +160,7 @@ function showLogin(){
   $('app-root').hidden=true;
   $('pwchange-screen').hidden=true;
   $('login-screen').hidden=false;
-  sv2('login-pass','');sv2('login-pass2','');sv2('login-proof','');
+  sv2('login-pass','');sv2('login-pass2','');
   prepareLoginScreen();
 }
 function showPwChange(){
@@ -193,11 +186,10 @@ async function doLogout(){
   closeUserDropdown();
   stopAppData();
   currentUser=null;currentRoles=[];currentName='';currentProfile={};currentAccount=null;
-  try{ await FB.au.signOut(FB.auth); }catch(e){}
+  try{ await LOCAL.authApi.signOut(LOCAL.auth); }catch(e){}
   showLogin();
 }
-// Wird aufgerufen, wenn Firestore plötzlich den Zugriff verweigert
-// (z. B. Passwort wurde vom Admin zurückgesetzt oder Account gelöscht)
+// Wird aufgerufen, wenn lokale Kontodaten plötzlich ungültig sind.
 let _lostAccessShown=false;
 async function handleLostAccess(){
   if(_lostAccessShown||!currentUser)return;
@@ -215,8 +207,8 @@ async function submitPasswordChange(){
   if(p1!==p2){fieldError('pwchange-confirm','Passwörter stimmen nicht überein');return;}
   const btn=$('pwchange-btn');btn.disabled=true;
   try{
-    await FB.au.updatePassword(FB.auth.currentUser,p1);
-    await FB.fs.updateDoc(fbDoc('fib_users',currentUser),{mustChange:false});
+    await LOCAL.authApi.updatePassword(LOCAL.auth.currentUser,p1);
+  await LOCAL.storeApi.updateDoc(localDoc('fib_users',currentUser),{mustChange:false});
     currentAccount.mustChange=false;
     showToast('Passwort geändert');
     await completeLogin();
@@ -237,9 +229,9 @@ async function changeOwnPassword(){
   if(nw2===null)return;
   if(nw!==nw2){uiAlert('Die Passwörter stimmen nicht überein.');return;}
   try{
-    const u=FB.auth.currentUser;
-    await FB.au.reauthenticateWithCredential(u,FB.au.EmailAuthProvider.credential(u.email,cur));
-    await FB.au.updatePassword(u,nw);
+    const u=LOCAL.auth.currentUser;
+    await LOCAL.authApi.reauthenticateWithCredential(u,LOCAL.authApi.EmailAuthProvider.credential(u.email,cur));
+    await LOCAL.authApi.updatePassword(u,nw);
     showToast('Passwort geändert');
   }catch(e){
     console.error(e);
@@ -304,3 +296,10 @@ Object.assign(ACTIONS,{
   'user-menu':(a,el,e)=>{e.stopPropagation();toggleUserDropdown();},
   'my-profile':()=>{closeUserDropdown();sv('profil');}
 });
+
+
+
+
+
+
+

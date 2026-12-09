@@ -52,15 +52,11 @@
       <div id="login-bootstrap" hidden>
         <div class="note">
           <i class="ti ti-shield-check"></i>
-          <div><b>Ersteinrichtung:</b> Noch kein Admin vorhanden. Lege hier den ersten Admin-Account an. Zur Bestätigung wird das <b>bisherige Admin-Passwort</b> der alten Version benötigt.</div>
+          <div><b>Ersteinrichtung:</b> Lege den ersten Admin für diesen Browser an. Zugangsdaten und App-Daten werden nur lokal in diesem Browser gespeichert.</div>
         </div>
         <div class="f">
           <label class="fl" for="login-pass2">Passwort wiederholen</label>
           <input class="fi lg" id="login-pass2" type="password" autocomplete="new-password" data-enter="login">
-        </div>
-        <div class="f">
-          <label class="fl" for="login-proof">Bisheriges Admin-Passwort</label>
-          <input class="fi lg" id="login-proof" type="password" autocomplete="off" data-enter="login">
         </div>
       </div>
 
@@ -193,8 +189,8 @@
   </button>
   <div class="topbar-right">
     <div class="status-pill" title="Verbindungsstatus">
-      <span class="signal" id="cloud-dot" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
-      <span id="cloud-status">OFFLINE</span>
+      <span class="signal" id="local-dot" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+      <span id="local-status">LOKAL</span>
       <span class="sep tb-hide"></span>
       <span id="sheet-status" class="tb-hide">Sheet: --</span>
     </div>
@@ -798,7 +794,7 @@
     <div class="pan"><div class="pan-h"><div class="pan-t"><i class="ti ti-database"></i> Daten</div></div>
       <div class="pan-b stack">
         <dl class="kv">
-          <dt>Cloud-Status</dt><dd id="cloud-status-cfg">--</dd>
+          <dt>Speicher</dt><dd id="local-status-cfg">--</dd>
           <dt>Agenten im Verzeichnis</dt><dd id="cfg-count" class="accent">--</dd>
           <dt>Rangstufen</dt><dd>30</dd>
         </dl>
@@ -806,12 +802,6 @@
           <button class="btn sm" data-action="reload-data"><i class="ti ti-refresh"></i> Daten neu laden</button>
           <button class="btn sm" data-action="open-sheet"><i class="ti ti-external-link"></i> Google Sheet öffnen</button>
         </div>
-      </div>
-    </div>
-    <div class="pan" data-roles="admin"><div class="pan-h"><div class="pan-t"><i class="ti ti-database-export"></i> Datenübernahme (Admin)</div></div>
-      <div class="pan-b stack">
-        <div class="info-box" id="migration-status">--</div>
-        <div><button class="btn sm" id="migration-btn" data-action="finalize-migration" hidden><i class="ti ti-database-export"></i> Übernahme abschließen &amp; Altbestand löschen</button></div>
       </div>
     </div>
     <div class="pan span-all" data-roles="admin"><div class="pan-h"><div class="pan-t"><i class="ti ti-school"></i> TD-Korrekturen (Admin)</div></div>
@@ -1038,7 +1028,7 @@
 
 <script src="js/data.js"></script>
 <script src="js/util.js"></script>
-<script src="js/firebase.js"></script>
+<script src="js/local.js"></script>
 <script src="js/store.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/accounts.js"></script>
@@ -1050,3 +1040,7 @@
 <script src="js/main.js"></script>
 </body>
 </html>
+
+
+
+

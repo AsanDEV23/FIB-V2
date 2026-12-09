@@ -1,6 +1,6 @@
 // FIB Personalabteilung · Abteilungsmodule: FIBCO, CID, TD, CIRG, LAW
 // Alle Einträge haben eine feste ID; Löschen/Bearbeiten läuft über diese ID
-// (nicht mehr über die Position in der Liste) und als Cloud-Transaktion.
+// (nicht mehr über die Position in der Liste) und als lokalen Speichervorgang.
 
 // ===================== FIBCO FALLAKTEN =====================
 const FC_FIELDS=['name','coid','codename','tel','behoerde','familie','reisepass','dienstausweis','personalakte','pdaMain','pdaFz','vorfall','befragung','zeugen','beweise','tatvorwurf','schluss','status'];
@@ -52,7 +52,7 @@ async function fcAdd(){
   if(!requireFields([['fc-name','Name eingeben'],['fc-coid','CO-ID eingeben']]))return;
   const e={...fcFormValues(),id:uid('fc'),date:gd(),by:currentName||currentUser};
   let dup=false;
-  await cloudMutate('fc',list=>{
+  await localMutate('fc',list=>{
     if(list.some(x=>(x.coid||'').toLowerCase()===e.coid.toLowerCase())){dup=true;return undefined;}
     list.push(e);return list;
   });
@@ -91,7 +91,7 @@ async function fcChangeStatus(k){
   const next=CASE_STATUS[(CASE_STATUS.indexOf(e.status)+1)%CASE_STATUS.length];
   const ok=await uiConfirm(`Status von ${e.coid} von „${e.status}“ auf „${next}“ setzen?`,{title:'Status ändern',okText:next});
   if(!ok)return;
-  await cloudMutate('fc',list=>{const x=findByKey(list,k);if(!x)return undefined;x.status=next;return list;});
+  await localMutate('fc',list=>{const x=findByKey(list,k);if(!x)return undefined;x.status=next;return list;});
   showToast('Status: '+next);
 }
 
@@ -104,7 +104,7 @@ async function cidAdd(){
     gang:gv('cid-gang'),tatdat:gv('cid-tatdat'),tatzeit:gv('cid-tatzeit'),tat:gv('cid-tat').trim(),clip:gv('cid-clip').trim(),
     by:currentName||currentUser
   };
-  await cloudMutate('cid',list=>{list.push(e);return list;});
+  await localMutate('cid',list=>{list.push(e);return list;});
   clearForm(['cid-orga','cid-beamter','cid-pass','cid-kfz','cid-gang','cid-tatdat','cid-tatzeit','cid-tat','cid-clip']);
   showToast('Eintrag gespeichert');
 }
@@ -176,7 +176,7 @@ async function tdSaveTraining(){
   if(!id){showToast('Bitte zuerst eine Person suchen',{type:'info'});return;}
   if(!requireFields([['td-train-name','Name der Ausbildung']]))return;
   const name=gv('td-train-name').trim(),passed=gv('td-train-status')==='1';
-  await cloudMutate('extraTrainings',all=>{
+  await localMutate('extraTrainings',all=>{
     const list=all[id]=all[id]||[];
     const ex=list.find(t=>t.name.toLowerCase()===name.toLowerCase());
     if(ex)ex.passed=passed;else list.push({name,passed});
@@ -187,7 +187,7 @@ async function tdSaveTraining(){
 }
 async function tdRemoveTraining(name,id){
   id=id||gv('td-passid');
-  await cloudMutate('extraTrainings',all=>{
+  await localMutate('extraTrainings',all=>{
     if(!all[id])return undefined;
     all[id]=all[id].filter(t=>t.name.toLowerCase()!==name.toLowerCase());
     if(!all[id].length)delete all[id];
@@ -216,13 +216,13 @@ function renderTdCorrections(){
 async function clearTdCorrectionsFor(id){
   const ok=await uiConfirm('Alle manuellen TD-Einträge dieser Person entfernen?',{okText:'Entfernen',danger:true});
   if(!ok)return;
-  await cloudMutate('extraTrainings',all=>{delete all[id];return all;});
+  await localMutate('extraTrainings',all=>{delete all[id];return all;});
   showToast('Korrekturen entfernt');
 }
 async function clearAllTdCorrections(){
   const ok=await uiConfirm('Wirklich ALLE manuellen TD-Korrekturen für ALLE Personen löschen? Danach gelten ausschließlich die Sheet-Werte.',{title:'Alle TD-Korrekturen löschen',okText:'Alle löschen',danger:true});
   if(!ok)return;
-  await cloudMutate('extraTrainings',()=>({}));
+  await localMutate('extraTrainings',()=>({}));
   showToast('Alle TD-Korrekturen gelöscht');
 }
 
@@ -230,7 +230,7 @@ async function clearAllTdCorrections(){
 async function cirgAddEvent(){
   if(!requireFields([['ce-name','Event-Name eingeben']]))return;
   const e={id:uid('ev'),name:gv('ce-name').trim(),desc:gv('ce-desc').trim(),date:gv('ce-date'),by:currentName||currentUser};
-  await cloudMutate('cirgEvents',list=>{list.push(e);return list;});
+  await localMutate('cirgEvents',list=>{list.push(e);return list;});
   clearForm(['ce-name','ce-desc','ce-date']);
   showToast('Event gespeichert');
 }
@@ -264,7 +264,7 @@ async function cirgAddLog(){
   const eventId=gv('cl-event');
   const ev=(DB.cirgEvents||[]).find(e=>e.id===eventId);
   const l={id:uid('lg'),eventId,eventName:ev?ev.name:'',text:gv('cl-text').trim(),author:currentName||currentUser||'--',ts:nowStamp()};
-  await cloudMutate('cirgLogs',list=>{list.unshift(l);return list;});
+  await localMutate('cirgLogs',list=>{list.unshift(l);return list;});
   sv2('cl-text','');
   showToast('Log gespeichert');
 }
@@ -291,7 +291,7 @@ async function lawAdd(){
     sachverhalt:gv('lw-sachverhalt').trim(),notizen:gv('lw-notizen').trim(),erstellt:gd(),by:currentName||currentUser
   };
   let dup=false;
-  await cloudMutate('lawCases',list=>{
+  await localMutate('lawCases',list=>{
     if(list.some(x=>(x.akteId||'').toLowerCase()===c.akteId.toLowerCase())){dup=true;return undefined;}
     list.push(c);return list;
   });
@@ -331,7 +331,7 @@ async function lawChangeStatus(k){
   const next=LAW_STATUS[(LAW_STATUS.indexOf(c.status)+1)%LAW_STATUS.length];
   const ok=await uiConfirm(`Status von ${c.akteId} von „${c.status}“ auf „${next}“ setzen?`,{title:'Status ändern',okText:next});
   if(!ok)return;
-  await cloudMutate('lawCases',list=>{const x=findByKey(list,k);if(!x)return undefined;x.status=next;return list;});
+  await localMutate('lawCases',list=>{const x=findByKey(list,k);if(!x)return undefined;x.status=next;return list;});
   showToast('Status: '+next);
 }
 
@@ -363,3 +363,9 @@ onStore('extraTrainings',()=>{tdRenderList();renderTdCorrections();});
 onStore('cirgEvents',cirgRenderEvents);
 onStore('cirgLogs',cirgRenderLogs);
 onStore('lawCases',lawRender);
+
+
+
+
+
+

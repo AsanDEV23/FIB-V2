@@ -8,7 +8,7 @@ const VIEW_ENTER={
   profil:renderMyProfile,
   benutzer:renderUserList,
   tpl:()=>showTplTab(curTplKey),
-  cfg:()=>{renderTdCorrections();renderMigrationStatus();renderThemeButtons();},
+  cfg:()=>{renderTdCorrections();renderThemeButtons();},
   fibco:()=>{fcRender();fcPreview();},
   cid:cidRender,
   td:tdRenderList,
@@ -208,3 +208,9 @@ Object.assign(ACTIONS,{
 });
 Object.assign(INPUTS,{'color-preview':(_,el)=>setCol(el.value)});
 Object.assign(CHANGES,{'color-save':(_,el)=>saveColToAccount(el.value)});
+
+
+
+
+
+
