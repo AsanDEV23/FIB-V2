@@ -27,7 +27,22 @@ function initLocalMode(){if(LOCAL.ready)return Promise.resolve(true);LOCAL.db=_r
  deleteDoc:async ref=>{if(LOCAL.db[ref.col])delete LOCAL.db[ref.col][ref.id];_write(LOCAL_DB_KEY,LOCAL.db);_notify(ref);},
  deleteField:()=>_DELETE,
  onSnapshot:(ref,next,error)=>{const k=ref.col+'/'+ref.id;const list=_localListeners.get(k)||[];list.push(next);_localListeners.set(k,list);queueMicrotask(()=>{try{next(_snapshot(ref));}catch(e){if(error)error(e);}});return()=>_localListeners.set(k,(_localListeners.get(k)||[]).filter(f=>f!==next));},
- writeBatch:()=>{const ops=[];return{set:(ref,data,opts={})=>{ops.push({type:'set',ref,data,opts});},delete:ref=>{ops.push({type:'delete',ref});},commit:async()=>{for(const op of ops){LOCAL.db[op.ref.col]??={};if(op.type==='delete')delete LOCAL.db[op.ref.col][op.ref.id];else LOCAL.db[op.ref.col][op.ref.id]=op.opts.merge?_merge(LOCAL.db[op.ref.col][op.ref.id],op.data):_clone(op.data);} _write(LOCAL_DB_KEY,LOCAL.db);ops.forEach(op=>_notify(op.ref));}}
+ writeBatch:()=>{
+  const ops=[];
+  return {
+   set:(ref,data,opts={})=>{ops.push({type:'set',ref,data,opts});},
+   delete:ref=>{ops.push({type:'delete',ref});},
+   commit:async()=>{
+    for(const op of ops){
+     LOCAL.db[op.ref.col]??={};
+     if(op.type==='delete')delete LOCAL.db[op.ref.col][op.ref.id];
+     else LOCAL.db[op.ref.col][op.ref.id]=op.opts.merge?_merge(LOCAL.db[op.ref.col][op.ref.id],op.data):_clone(op.data);
+    }
+    _write(LOCAL_DB_KEY,LOCAL.db);
+    ops.forEach(op=>_notify(op.ref));
+   }
+  };
+ },
  };
  LOCAL.storeApi.runTransaction=async(_db,work)=>{const ops=[];const tx={get:async ref=>_snapshot(ref),set:(ref,data)=>{ops.push({ref,data});}};const result=await work(tx);for(const op of ops){LOCAL.db[op.ref.col]??={};LOCAL.db[op.ref.col][op.ref.id]=_clone(op.data);}if(ops.length){_write(LOCAL_DB_KEY,LOCAL.db);ops.forEach(op=>_notify(op.ref));}return result;};
  const api={
