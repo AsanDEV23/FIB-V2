@@ -2,7 +2,7 @@
 //
 // Quelle des Verzeichnisses ist ausschließlich das Google Sheet (siehe store.js).
 // Änderungen an Personen werden im Sheet gemacht – hier wird nur angezeigt, sortiert
-// und gesucht. Die manuelle Reihenfolge (Drag & Drop) wird in der Cloud gespeichert.
+// und gesucht. Die manuelle Reihenfolge (Drag & Drop) wird im Browser gespeichert.
 
 let MA=DEF.map(m=>({...m}));
 let filtered=[...MA];
@@ -67,7 +67,7 @@ function refreshDirectory(){
   if($('v-td').classList.contains('act'))tdRenderList();
 }
 
-// Reihenfolge aus der Cloud anwenden; unbekannte IDs (neu im Sheet) hinten anhängen
+// Reihenfolge aus dem Browser-Speicher anwenden; unbekannte IDs (neu im Sheet) hinten anhängen
 function applyMaOrder(){
   const order=DB.maOrder||[];
   if(!order.length)return;
@@ -87,7 +87,7 @@ function onMaDrop(fromId,toId,after){
   const byId=new Map(MA.map(m=>[String(m.id),m]));
   MA=ids.map(id=>byId.get(id));
   filterMA(true);
-  cloudMutate('maOrder',()=>ids).then(()=>showToast('Reihenfolge gespeichert')).catch(()=>{});
+  localMutate('maOrder',()=>ids).then(()=>showToast('Reihenfolge gespeichert')).catch(()=>{});
 }
 
 // Wiederverwendbares Drag & Drop für Tabellenzeilen (Verzeichnis + Klassifizierung)
@@ -195,7 +195,7 @@ function renderDashboard(){
   setOb('dash-date',new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
   renderActivity();
 }
-// Letzte Änderungen aus den Cloud-Bereichen, die der Nutzer lesen darf
+// Letzte Änderungen aus den lokalen Bereichen, die der Nutzer lesen darf
 const AREA_LABELS={kl:['Klassifizierung','ti-shield-lock','kl'],maOrder:['Verzeichnis-Reihenfolge','ti-arrows-sort','ma'],extraTrainings:['TD-Ausbildungen','ti-school','td'],tpls:['HR-Vorlagen','ti-template','tpl'],fc:['FIBCO Fallakten','ti-folder-open','fibco'],cid:['CID Beweise','ti-microscope','cid'],cirgEvents:['CIRG Events','ti-calendar-event','cirg'],cirgLogs:['CIRG Logs','ti-notes','cirg'],lawCases:['LAW Akten','ti-scale','law']};
 function renderActivity(){
   const box=$('dash-activity');if(!box)return;
@@ -270,3 +270,9 @@ ACTIONS['person-start']=(pfx,el)=>{
   sv2(pfx+'-pass-in',el.dataset.id);
   lookupPass(pfx);
 };
+
+
+
+
+
+
