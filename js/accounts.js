@@ -143,10 +143,10 @@ async function renderUserList(){
   const box=$('adm-userlist');if(!box)return;
   box.innerHTML='<div class="empty">Lade Accounts …</div>';
   try{
-    await initFirebase();
+    await initLocalMode();
     const [us,ps]=await Promise.all([
-      FB.fs.getDocs(FB.fs.collection(FB.db,'fib_users')),
-      FB.fs.getDocs(FB.fs.collection(FB.db,'fib_profiles'))
+      LOCAL.storeApi.getDocs(LOCAL.storeApi.collection(LOCAL.db,'fib_users')),
+      LOCAL.storeApi.getDocs(LOCAL.storeApi.collection(LOCAL.db,'fib_profiles'))
     ]);
     _accounts=[];us.forEach(d=>_accounts.push({username:d.id,...d.data()}));
     _profiles={};ps.forEach(d=>{_profiles[d.id]={...PROFILE_DEFAULTS,...d.data()};});
@@ -188,11 +188,11 @@ function openProfileModal(username){
   openModal('profile-modal');
 }
 
-// Neuen Firebase-Login anlegen (über die zweite App-Instanz, Admin bleibt angemeldet)
-async function createAuthLogin(username,password){
-  const key=newAuthKey();
-  await FB.au.createUserWithEmailAndPassword(FB.secAuth,authMail(username,key),password);
-  try{await FB.au.signOut(FB.secAuth);}catch(e){}
+// Lokalen Login anlegen (die Admin-Sitzung bleibt bestehen)
+async function createLocalLogin(username,password){
+  const key=newLocalKey();
+  await LOCAL.authApi.createUserWithEmailAndPassword(LOCAL.secAuth,localLoginAddress(username,key),password);
+  try{await LOCAL.authApi.signOut(LOCAL.secAuth);}catch(e){}
   return key;
 }
 function suggestPassword(){
@@ -207,11 +207,11 @@ async function adminIssueTempPassword(){
   const box=$('pm-codebox');
   box.textContent='Speichert …';
   try{
-    await initFirebase();
-    const key=await createAuthLogin(u.username,pass);
-    const b=FB.fs.writeBatch(FB.db);
-    b.set(fbDoc('fib_users',u.username),{roles:u.roles||[],authKey:key,mustChange:true,passHash:FB.fs.deleteField()},{merge:true});
-    b.set(fbDoc('fib_login',u.username),{key});
+    await initLocalMode();
+    const key=await createLocalLogin(u.username,pass);
+    const b=LOCAL.storeApi.writeBatch(LOCAL.db);
+    b.set(localDoc('fib_users',u.username),{roles:u.roles||[],authKey:key,mustChange:true,passHash:LOCAL.storeApi.deleteField()},{merge:true});
+    b.set(localDoc('fib_login',u.username),{key});
     await b.commit();
     box.innerHTML=`Temporäres Passwort: <code class="pw">${esc(pass)}</code> <button class="btn sm" data-action="copy-temp" data-arg="${esc(pass)}"><i class="ti ti-copy"></i> Kopieren</button><br>Gib es der Person – sie muss es beim nächsten Login ändern.`;
     showToast('Passwort vergeben');
@@ -229,10 +229,10 @@ async function adminDeleteUser(){
   const ok=await uiConfirm(`Account „${u.username}“ inklusive Profil endgültig löschen? Der Login ist danach sofort gesperrt.`,{title:'Account löschen',okText:'Löschen',danger:true});
   if(!ok)return;
   try{
-    const b=FB.fs.writeBatch(FB.db);
-    b.delete(fbDoc('fib_users',u.username));
-    b.delete(fbDoc('fib_login',u.username));
-    b.delete(fbDoc('fib_profiles',u.username));
+    const b=LOCAL.storeApi.writeBatch(LOCAL.db);
+    b.delete(localDoc('fib_users',u.username));
+    b.delete(localDoc('fib_login',u.username));
+    b.delete(localDoc('fib_profiles',u.username));
     await b.commit();
     closeModalById('profile-modal');
     showToast('Account gelöscht');
@@ -282,18 +282,18 @@ async function submitUserForm(){
   }
   msg.textContent='Speichert …';
   try{
-    await initFirebase();
+    await initLocalMode();
     if(editing){
-      await FB.fs.updateDoc(fbDoc('fib_users',username),{roles});
+      await LOCAL.storeApi.updateDoc(localDoc('fib_users',username),{roles});
       if(username===currentUser){currentRoles=roles;applyRoleVisibility();}
     }else{
-      const exists=await FB.fs.getDoc(fbDoc('fib_users',username));
+      const exists=await LOCAL.storeApi.getDoc(localDoc('fib_users',username));
       if(exists.exists()){fieldError('ue-username','Zugangskennung bereits vergeben');msg.textContent='';return;}
       const pass=gv('ue-pass');
-      const key=await createAuthLogin(username,pass);
-      const b=FB.fs.writeBatch(FB.db);
-      b.set(fbDoc('fib_users',username),{roles,authKey:key,mustChange:true});
-      b.set(fbDoc('fib_login',username),{key});
+      const key=await createLocalLogin(username,pass);
+      const b=LOCAL.storeApi.writeBatch(LOCAL.db);
+      b.set(localDoc('fib_users',username),{roles,authKey:key,mustChange:true});
+      b.set(localDoc('fib_login',username),{key});
       await b.commit();
       await uiAlert(`Account „${username}“ angelegt.\n\nTemporäres Passwort: ${pass}\n\nDie Person muss es beim ersten Login ändern.`,{title:'Account angelegt'});
     }
@@ -386,3 +386,10 @@ Object.assign(ACTIONS,{
   'copy-temp':(pw)=>copyText(pw,'Passwort kopiert')
 });
 Object.assign(CHANGES,{'self-photo':handleSelfPhotoUpload});
+
+
+
+
+
+
+
