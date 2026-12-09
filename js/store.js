@@ -1,195 +1,58 @@
-// FIB Personalabteilung · Datenspeicher (Firestore) + Google-Sheet-Sync
-//
-// Jeder Bereich liegt in einem eigenen Dokument  fib_data/<bereich>  = {v:<daten>, migrated:true}.
-// Dadurch können die Firestore-Regeln pro Abteilung prüfen, wer lesen/schreiben darf.
-//
-// Änderungen laufen über cloudMutate() als TRANSAKTION: Es wird immer der aktuelle
-// Stand aus der Cloud gelesen, geändert und zurückgeschrieben. So überschreiben sich
-// gleichzeitige Änderungen verschiedener Nutzer nicht mehr gegenseitig.
-//
-// Altbestand: Früher lag alles in EINEM Dokument fib/data. Solange ein Bereich noch
-// nicht übernommen ist, wird der Altbestand mit angezeigt; beim ersten Speichern in
-// diesem Bereich wird er automatisch ins neue Dokument übernommen.
-
-// Bereich -> [Lese-Rolle, Schreib-Rolle, Standardwert]   (null = alle angemeldeten Nutzer)
+// FIB Personalabteilung · lokaler Browser-Speicher + Google-Sheet-Sync
 const STORE_KEYS = {
-  kl:             [null,   null,    []],
-  maOrder:        [null,   null,    []],
-  extraTrainings: [null,   'td',    {}],
-  tpls:           ['hr',   'hr',    {}],
-  fc:             ['fibco','fibco', []],
-  cid:            ['cid',  'cid',   []],
-  cirgEvents:     ['cirg', 'cirg',  []],
-  cirgLogs:       ['cirg', 'cirg',  []],
-  lawCases:       ['law',  'law',   []]
+  kl:[null,null,[]], maOrder:[null,null,[]], extraTrainings:[null,'td',{}],
+  tpls:['hr','hr',{}], fc:['fibco','fibco',[]], cid:['cid','cid',[]],
+  cirgEvents:['cirg','cirg',[]], cirgLogs:['cirg','cirg',[]], lawCases:['law','law',[]]
 };
-const DB = {};             // aktuelle (wirksame) Daten je Bereich
-const STORE_HOOKS = {};    // Bereich -> [Render-Funktionen]
-const _docs = {};          // Rohdaten der neuen Dokumente
-let _legacy = null;        // Rohdaten des alten Sammeldokuments fib/data
-let _unsubs = [];
-
-Object.keys(STORE_KEYS).forEach(k=>{ DB[k]=clone(STORE_KEYS[k][2]); });
-
-function onStore(key,fn){ (STORE_HOOKS[key]=STORE_HOOKS[key]||[]).push(fn); }
-function canReadKey(k){ const r=STORE_KEYS[k][0]; return !r||hasRole(r); }
-function canWriteKey(k){ const r=STORE_KEYS[k][1]; return !r||hasRole(r); }
-
-// Altbestand + neue Daten zusammenführen (nur solange noch nicht übernommen)
-function _merge(key,legacyVal,newVal){
-  const def=STORE_KEYS[key][2];
-  if(Array.isArray(def)){
-    const a=Array.isArray(legacyVal)?legacyVal:[], b=Array.isArray(newVal)?newVal:[];
-    if(key==='maOrder') return b.length?b:a;
-    const kf=key==='kl'?klKey:itemKey;   // Klassifizierung: "id" ist dort die Pass-ID
-    const seen=new Set(a.map(kf));
-    return [...a, ...b.filter(e=>!seen.has(kf(e)))];
-  }
-  return {...(legacyVal||{}), ...(newVal||{})};
-}
-function _effective(key){
-  const d=_docs[key];
-  if(d&&d.migrated) return d.v!==undefined?d.v:clone(STORE_KEYS[key][2]);
-  return _merge(key, _legacy?_legacy[key]:undefined, d?d.v:undefined);
-}
-function _publish(key){
-  DB[key]=_effective(key);
-  if(typeof renderActivity==='function') renderActivity();
-  (STORE_HOOKS[key]||[]).forEach(fn=>{ try{fn(DB[key]);}catch(e){console.error('Render-Fehler',key,e);} });
-}
-// Letzte Änderungen je Bereich (für das Dashboard)
-function storeActivity(){
-  return Object.keys(_docs).filter(k=>_docs[k]&&_docs[k].updatedAt)
-    .map(k=>({key:k,at:_docs[k].updatedAt,by:_docs[k].updatedBy||''}))
-    .sort((a,b)=>b.at-a.at);
-}
-
-function stopStore(){
-  _unsubs.forEach(u=>{try{u();}catch(e){}});
-  _unsubs=[];
-  Object.keys(_docs).forEach(k=>delete _docs[k]);
-  _legacy=null;
-  Object.keys(STORE_KEYS).forEach(k=>{ DB[k]=clone(STORE_KEYS[k][2]); });
-}
-
+const DB={}; const STORE_HOOKS={}; const _activity={};
+const _LOCAL_DATA_KEY='fib_local_data_v1';
+Object.keys(STORE_KEYS).forEach(k=>{DB[k]=clone(STORE_KEYS[k][2]);});
+function onStore(key,fn){(STORE_HOOKS[key]=STORE_HOOKS[key]||[]).push(fn);}
+function canReadKey(k){const r=STORE_KEYS[k][0];return !r||hasRole(r);}
+function canWriteKey(k){const r=STORE_KEYS[k][1];return !r||hasRole(r);}
+function storeActivity(){return Object.values(_activity).sort((a,b)=>b.at-a.at);}
+function _publish(key){if(typeof renderActivity==='function')renderActivity();(STORE_HOOKS[key]||[]).forEach(fn=>{try{fn(DB[key]);}catch(e){console.error('Render-Fehler',key,e);}});}
+function stopStore(){Object.keys(STORE_KEYS).forEach(k=>{DB[k]=clone(STORE_KEYS[k][2]);});}
 async function startStore(){
-  stopStore();
-  setCloudStatus('loading');
+  setLocalStatus('loading');
   try{
-    await initFirebase();
-  }catch(e){ setCloudStatus('err'); return; }
-  let pending=0;
-  const done=()=>{ if(--pending<=0) setCloudStatus('ok'); };
-  const onErr=(what)=>(err)=>{
-    console.error('Listener-Fehler',what,err);
-    if(isPermissionError(err)) handleLostAccess();
-    else setCloudStatus('err');
-  };
-  // Altbestand (wird nach erfolgreicher Übernahme vom Admin gelöscht)
-  pending++;
-  _unsubs.push(FB.fs.onSnapshot(fbDoc('fib','data'),snap=>{
-    _legacy=snap.exists()?snap.data():null;
-    Object.keys(STORE_KEYS).forEach(k=>{ if(canReadKey(k)) _publish(k); });
-    done();
-  },err=>{ _legacy=null; done(); if(!isPermissionError(err)) console.warn('Altbestand nicht lesbar',err); }));
-  // Neue Bereichs-Dokumente – nur die, die der Nutzer lesen darf
-  Object.keys(STORE_KEYS).forEach(key=>{
-    if(!canReadKey(key)) return;
-    pending++;
-    let first=true;
-    _unsubs.push(FB.fs.onSnapshot(fbDoc('fib_data',key),snap=>{
-      _docs[key]=snap.exists()?snap.data():null;
-      _publish(key);
-      if(first){first=false;done();}
-    },onErr(key)));
-  });
-}
-
-// Änderung als Transaktion: fn bekommt eine Kopie der aktuellen Daten und gibt die neuen zurück.
-async function cloudMutate(key,fn){
-  if(!canWriteKey(key)){ showToast('Keine Berechtigung für diesen Bereich',{type:'err'}); throw new Error('no-permission'); }
-  await initFirebase();
-  setCloudStatus('saving');
-  try{
-    const result = await FB.fs.runTransaction(FB.db, async tx=>{
-      const ref=fbDoc('fib_data',key);
-      const snap=await tx.get(ref);
-      const cur=snap.exists()?snap.data():null;
-      let base;
-      if(cur&&cur.migrated){
-        base=cur.v!==undefined?cur.v:clone(STORE_KEYS[key][2]);
-      }else{
-        let legacyVal;
-        try{ const ls=await tx.get(fbDoc('fib','data')); legacyVal=ls.exists()?ls.data()[key]:undefined; }catch(e){ legacyVal=undefined; }
-        base=_merge(key,legacyVal,cur?cur.v:undefined);
-      }
-      const next=fn(clone(base));
-      if(next===undefined) return clone(base);
-      tx.set(ref,{v:next,migrated:true,updatedAt:Date.now(),updatedBy:currentUser||''});
-      return next;
+    const stored=JSON.parse(localStorage.getItem(_LOCAL_DATA_KEY)||'{}');
+    Object.keys(STORE_KEYS).forEach(k=>{
+      DB[k]=stored.data&&Object.prototype.hasOwnProperty.call(stored.data,k)?stored.data[k]:clone(STORE_KEYS[k][2]);
+      if(stored.activity&&stored.activity[k])_activity[k]=stored.activity[k];else delete _activity[k];
+      _publish(k);
     });
-    setCloudStatus('ok');
-    return result;
-  }catch(e){
-    console.error('cloudMutate',key,e);
-    setCloudStatus('err');
-    if(isPermissionError(e)) showToast('Keine Berechtigung – bitte neu anmelden',{type:'err'});
-    else showToast('Speichern fehlgeschlagen – Verbindung prüfen',{type:'err'});
-    throw e;
-  }
+    setLocalStatus('ok');
+  }catch(e){console.error('Lokale Daten konnten nicht geladen werden',e);setLocalStatus('err');}
 }
-
-// Löschen mit "Rückgängig" im Toast
+async function localMutate(key,fn){
+  if(!STORE_KEYS[key])throw new Error('unknown-store-key');
+  if(!canWriteKey(key)){showToast('Keine Berechtigung für diesen Bereich',{type:'err'});throw new Error('no-permission');}
+  setLocalStatus('saving');
+  try{
+    const next=fn(clone(DB[key]));
+    if(next===undefined){setLocalStatus('ok');return clone(DB[key]);}
+    DB[key]=next;
+    _activity[key]={key,at:Date.now(),by:currentUser||''};
+    const data={};Object.keys(STORE_KEYS).forEach(k=>data[k]=DB[k]);
+    localStorage.setItem(_LOCAL_DATA_KEY,JSON.stringify({data,activity:_activity}));
+    _publish(key);setLocalStatus('ok');return next;
+  }catch(e){console.error('localMutate',key,e);setLocalStatus('err');showToast('Speichern im Browser fehlgeschlagen',{type:'err'});throw e;}
+}
 async function removeWithUndo(key,itemK,label){
   let removed=null,index=-1;
-  await cloudMutate(key,list=>{
-    index=list.findIndex(e=>itemKey(e)===itemK);
-    if(index<0) return undefined;
-    removed=list.splice(index,1)[0];
-    return list;
-  });
-  if(!removed){ showToast('Eintrag nicht mehr vorhanden',{type:'info'}); return; }
+  await localMutate(key,list=>{index=list.findIndex(e=>itemKey(e)===itemK);if(index<0)return undefined;removed=list.splice(index,1)[0];return list;});
+  if(!removed){showToast('Eintrag nicht mehr vorhanden',{type:'info'});return;}
   showToast((label||'Eintrag')+' gelöscht',{action:{label:'Rückgängig',fn:()=>{
-    cloudMutate(key,list=>{
-      if(list.some(e=>itemKey(e)===itemKey(removed))) return undefined;
-      list.splice(Math.min(index,list.length),0,removed);
-      return list;
-    }).then(()=>showToast('Wiederhergestellt')).catch(()=>{});
+    localMutate(key,list=>{if(list.some(e=>itemKey(e)===itemKey(removed)))return undefined;list.splice(Math.min(index,list.length),0,removed);return list;}).then(()=>showToast('Wiederhergestellt')).catch(()=>{});
   }}});
 }
-
-// Admin: alle Bereiche übernehmen und den Altbestand löschen
-async function finalizeMigration(){
-  if(!hasRole('admin')) return;
-  const ok=await uiConfirm('Alle Bereiche werden in die neue Struktur übernommen und das alte Sammeldokument danach gelöscht. Fortfahren?',{title:'Datenübernahme abschließen',okText:'Übernehmen'});
-  if(!ok) return;
-  for(const key of Object.keys(STORE_KEYS)) await cloudMutate(key,v=>v);
-  await FB.fs.deleteDoc(fbDoc('fib','data'));
-  showToast('Datenübernahme abgeschlossen');
-  renderMigrationStatus();
-}
-function renderMigrationStatus(){
-  const box=$('migration-status');if(!box)return;
-  const open=Object.keys(STORE_KEYS).filter(k=>!(_docs[k]&&_docs[k].migrated));
-  if(!_legacy&&!open.length){box.innerHTML='<span class="ok-text">Alle Daten sind in der neuen, abgesicherten Struktur.</span>';show('migration-btn',false);return;}
-  box.innerHTML=_legacy
-    ? `Altbestand vorhanden. Noch nicht übernommen: <b>${esc(open.join(', ')||'–')}</b>`
-    : `Kein Altbestand mehr vorhanden.`;
-  show('migration-btn',!!_legacy);
-}
-
-function setCloudStatus(s){
-  const map={
-    ok:['var(--gr)','ONLINE',4], err:['var(--re)','FEHLER — Verbindung prüfen',1],
-    loading:['var(--wa)','Lade …',2], saving:['var(--wa)','Speichert …',3], off:['var(--mu)','OFFLINE',0]
-  };
+function setLocalStatus(s){
+  const map={ok:['var(--gr)','LOKAL',4],err:['var(--re)','SPEICHERFEHLER',1],loading:['var(--wa)','Lade …',2],saving:['var(--wa)','Speichert …',3],off:['var(--mu)','LOKAL',0]};
   const [col,txt,bars]=map[s]||['var(--mu)',s,0];
-  ['cloud-status','cloud-status-cfg'].forEach(id=>{const el=$(id);if(el){el.style.color=col;el.textContent=txt;}});
-  const dot=$('cloud-dot');
-  if(dot) dot.querySelectorAll('span').forEach((b,i)=>{b.style.background=i<bars?col:'var(--bd2)';});
-  if(s==='ok'||s==='err') renderMigrationStatus();
+  ['local-status','local-status-cfg'].forEach(id=>{const el=$(id);if(el){el.style.color=col;el.textContent=txt;}});
+  const dot=$('local-dot');if(dot)dot.querySelectorAll('span').forEach((b,i)=>{b.style.background=i<bars?col:'var(--bd2)';});
 }
-
 // ===================== GOOGLE SHEETS LIVE SYNC =====================
 const SHEET_ID='1uzAA-_O2JtDBs3bpRG9Mqbva67dqh45LPDjPEf8-njQ';
 const SHEET_GID='1591796957';
@@ -269,6 +132,14 @@ function startSheetSync(){
 function stopSheetSync(){ clearInterval(sheetSyncInterval); sheetSyncInterval=null; }
 
 Object.assign(ACTIONS,{
-  'reload-data':()=>{ startStore(); syncFromSheet(); showToast('Daten werden neu geladen …',{type:'info'}); },
-  'finalize-migration':finalizeMigration
+  'reload-data':()=>{ startStore(); syncFromSheet(); showToast('Daten werden neu geladen …',{type:'info'}); }
 });
+
+
+
+
+
+
+
+
+
