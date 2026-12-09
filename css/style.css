@@ -646,7 +646,7 @@ code.pw{font-family:var(--mono);font-size:13.5px;color:var(--g);background:var(-
   .pan-tools,.pan-tools .sw{width:100%;}
   .pan-tools .sw{min-width:0;}
   .modal{padding:18px;border-radius:16px;}
-  #user-chip,.user-btn > i,#cloud-status{display:none;}
+  #user-chip,.user-btn > i,#local-status{display:none;}
   .user-btn{padding:3px;}
   .toast{left:16px;right:16px;bottom:16px;max-width:none;}
   .dept-bar{grid-template-columns:1fr auto;}
@@ -675,3 +675,5 @@ code.pw{font-family:var(--mono);font-size:13.5px;color:var(--g);background:var(-
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;}
 }
+
+
