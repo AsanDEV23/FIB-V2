@@ -13,7 +13,7 @@ async function klAdd(){
   }
   // "id" ist hier die Pass-ID (Altbestand) – der interne Schlüssel heißt "key"
   const entry={...v,key:uid('kl')};
-  await cloudMutate('kl',list=>{
+  await localMutate('kl',list=>{
     if(list.some(e=>e.orga===v.orga&&(e.name||'').toLowerCase()===v.name.toLowerCase()))return undefined;
     list.push(entry);return list;
   });
@@ -27,14 +27,14 @@ function klFind(list,k){ return list.find(e=>klKey(e)===k); }
 
 async function klDel(k){
   let removed=null,index=-1;
-  await cloudMutate('kl',list=>{
+  await localMutate('kl',list=>{
     index=list.findIndex(e=>klKey(e)===k);
     if(index<0)return undefined;
     removed=list.splice(index,1)[0];return list;
   });
   if(!removed)return;
   showToast(`${removed.name} gelöscht`,{action:{label:'Rückgängig',fn:()=>{
-    cloudMutate('kl',list=>{ if(klFind(list,klKey(removed)))return undefined; list.splice(Math.min(index,list.length),0,removed); return list; })
+    localMutate('kl',list=>{ if(klFind(list,klKey(removed)))return undefined; list.splice(Math.min(index,list.length),0,removed); return list; })
       .then(()=>showToast('Wiederhergestellt')).catch(()=>{});
   }}});
 }
@@ -77,7 +77,7 @@ function klRender(){
   });
 }
 function klDrop(fromK,toK,after){
-  cloudMutate('kl',list=>{
+  localMutate('kl',list=>{
     const from=list.findIndex(e=>klKey(e)===fromK);if(from<0)return undefined;
     const item=list.splice(from,1)[0];
     const to=list.findIndex(e=>klKey(e)===toK);if(to<0)return undefined;
@@ -95,7 +95,7 @@ async function klSaveModal(){
   const v=klFormValues('kl-edit');
   const k=_klEditKey;
   let found=false;
-  await cloudMutate('kl',list=>{
+  await localMutate('kl',list=>{
     const i=list.findIndex(e=>klKey(e)===k);
     if(i<0)return undefined;
     found=true;
@@ -127,3 +127,8 @@ Object.assign(ACTIONS,{
 });
 Object.assign(INPUTS,{'kl-search':klRender});
 onStore('kl',klRender);
+
+
+
+
+
