@@ -1,6 +1,7 @@
 // FIB Personalabteilung · Klassifizierung (Kontakte anderer Organisationen)
 let KL_ORGA='Alle';
 let _klEditKey=null;
+let _klImportRows=[];
 
 function klFormValues(p){
   return{orga:gv(p+'-orga'),name:gv(p+'-name').trim(),id:gv(p+'-id').trim(),rang:gv(p+'-rang').trim(),tel:gv(p+'-tel').trim(),info:gv(p+'-info').trim()};
@@ -116,16 +117,114 @@ function klCopyList(){
   copyText(out,'Liste für Discord kopiert');
 }
 
+// ---------- CSV-/JSON-Import ----------
+function klImportOpen(){
+  _klImportRows=[];
+  $('kl-import-file').value='';
+  $('kl-import-preview').textContent='Noch keine Datei ausgewählt.';
+  $('kl-import-apply').disabled=true;
+  $('kl-import-apply').innerHTML='<i class="ti ti-upload"></i> Importieren';
+  openModal('kl-import-modal');
+}
+function klHeader(value){
+  return String(value||'').replace(/^\uFEFF/,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+}
+function klReadField(row,aliases){
+  const keys=Object.keys(row||{}),wanted=aliases.map(klHeader);
+  const key=keys.find(k=>wanted.includes(klHeader(k)));
+  return key===undefined?'':String(row[key]??'').trim();
+}
+function klParseCsv(text){
+  const source=String(text||'').replace(/^\uFEFF/,'');
+  const firstLine=source.split(/\r?\n/,1)[0]||'';
+  const counts=[',',';','\t'].map(delimiter=>{
+    let count=0,quoted=false;
+    for(let i=0;i<firstLine.length;i++){
+      if(firstLine[i]==='"'){if(quoted&&firstLine[i+1]==='"'){i++;continue;}quoted=!quoted;}
+      else if(!quoted&&firstLine[i]===delimiter)count++;
+    }
+    return count;
+  });
+  const delimiter=[',',';','\t'][counts.indexOf(Math.max(...counts))];
+  const table=[];let row=[],cell='',quoted=false;
+  for(let i=0;i<source.length;i++){
+    const ch=source[i];
+    if(quoted){
+      if(ch==='"'){if(source[i+1]==='"'){cell+='"';i++;}else quoted=false;}
+      else cell+=ch;
+    }else if(ch==='"')quoted=true;
+    else if(ch===delimiter){row.push(cell.trim());cell='';}
+    else if(ch==='\n'||ch==='\r'){
+      if(ch==='\r'&&source[i+1]==='\n')i++;
+      row.push(cell.trim());if(row.some(v=>v!==''))table.push(row);row=[];cell='';
+    }else cell+=ch;
+  }
+  if(cell||row.length){row.push(cell.trim());if(row.some(v=>v!==''))table.push(row);}
+  if(!table.length)throw new Error('Die CSV-Datei ist leer.');
+  const headers=table.shift();
+  if(!headers.some(h=>['orga','organisation','organisationcode','org'].includes(klHeader(h)))||!headers.some(h=>['name','kontakt','person'].includes(klHeader(h))))
+    throw new Error('CSV-Kopfzeile braucht mindestens die Spalten „orga“ und „name“.');
+  return table.map(values=>Object.fromEntries(headers.map((h,i)=>[h,values[i]||''])));
+}
+function klParseImport(text,fileName){
+  const trimmed=String(text||'').trim();
+  if(!trimmed)throw new Error('Die Datei ist leer.');
+  let rows;
+  if(/\.json$/i.test(fileName)||trimmed[0]==='['||trimmed[0]==='{'){
+    const parsed=JSON.parse(trimmed);
+    rows=Array.isArray(parsed)?parsed:(parsed&& (parsed.kl||parsed.klassifizierung||parsed.records||parsed.data));
+    if(!Array.isArray(rows))throw new Error('JSON muss ein Array von Einträgen enthalten (oder ein Feld „kl“/„klassifizierung“).');
+  }else rows=klParseCsv(trimmed);
+  return rows;
+}
+function klIdentity(entry){return `${String(entry.orga||'').trim().toUpperCase()}|${String(entry.name||'').trim().toLocaleLowerCase()}`;}
+async function klLoadImport(_,input){
+  const file=input.files&&input.files[0];if(!file)return;
+  const preview=$('kl-import-preview'),button=$('kl-import-apply');
+  button.disabled=true;_klImportRows=[];preview.textContent='Datei wird gelesen …';
+  try{
+    const rows=klParseImport(await file.text(),file.name),existing=new Set((DB.kl||[]).map(klIdentity)),seen=new Set();
+    let invalid=0,duplicates=0;
+    rows.forEach(row=>{
+      const orga=klReadField(row,['orga','organisation','organisationcode','org']).toUpperCase();
+      const name=klReadField(row,['name','kontakt','person']);
+      if(!ORGAS.includes(orga)||!name){invalid++;return;}
+      const entry={orga,name,id:klReadField(row,['id','passid','passnummer']),rang:klReadField(row,['rang','rank','position']),tel:klReadField(row,['tel','telefon','telefonnummer','phone']),info:klReadField(row,['info','notiz','notizen','bemerkung','notes'])};
+      const identity=klIdentity(entry);
+      if(existing.has(identity)||seen.has(identity)){duplicates++;return;}
+      seen.add(identity);_klImportRows.push({...entry,key:uid('kl')});
+    });
+    if(!_klImportRows.length){preview.textContent=`Keine neuen gültigen Einträge gefunden. ${invalid} ungültig, ${duplicates} doppelt oder bereits vorhanden.`;return;}
+    preview.textContent=`${_klImportRows.length} neue Einträge bereit · ${invalid} ungültig · ${duplicates} doppelt/bereits vorhanden. Vorhandene Daten werden nicht überschrieben.`;
+    button.disabled=false;button.innerHTML=`<i class="ti ti-upload"></i> ${_klImportRows.length} importieren`;
+  }catch(e){preview.textContent='Import nicht möglich: '+(e.message||'Datei konnte nicht gelesen werden.');}
+  finally{input.value='';}
+}
+async function klImportApply(){
+  if(!_klImportRows.length)return;
+  const incoming=_klImportRows;let added=0,duplicates=0;
+  await localMutate('kl',list=>{
+    const seen=new Set(list.map(klIdentity));
+    incoming.forEach(entry=>{const key=klIdentity(entry);if(seen.has(key)){duplicates++;return;}seen.add(key);list.push(entry);added++;});
+    return list;
+  });
+  _klImportRows=[];closeModalById('kl-import-modal');klSwitch('Alle');
+  showToast(`${added} Einträge importiert${duplicates?` · ${duplicates} doppelte übersprungen`:''}`,{type:added?'ok':'info'});
+}
+
 Object.assign(ACTIONS,{
   'kl-add':klAdd,
   'kl-switch':klSwitch,
   'kl-del':klDel,
   'kl-edit':klOpenEdit,
   'kl-save':klSaveModal,
+  'kl-import-open':klImportOpen,
+  'kl-import-apply':klImportApply,
   'kl-copy-list':klCopyList,
   'kl-copy-name':(k)=>{const e=klFind(DB.kl,k);if(e)copyText(e.name,'Name kopiert: '+e.name);}
 });
 Object.assign(INPUTS,{'kl-search':klRender});
+Object.assign(CHANGES,{'kl-import-file':klLoadImport});
 onStore('kl',klRender);
 
 
