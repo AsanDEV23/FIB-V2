@@ -457,6 +457,7 @@
       <div class="pan-t"><i class="ti ti-address-book"></i> <span id="kl-list-title">Alle Einträge</span></div>
       <div class="pan-tools">
         <div class="sw"><i class="ti ti-search"></i><input class="fi si sm" id="kl-search" placeholder="Suche …" data-input="kl-search" aria-label="Suche"></div>
+        <button class="btn sm" data-action="kl-import-open"><i class="ti ti-upload"></i> Importieren</button>
         <button class="btn sm" data-action="kl-copy-list" title="Liste für Discord kopieren (Nummern geschwärzt)"><i class="ti ti-brand-discord"></i> Liste kopieren</button>
         <span class="count" id="kl-count"></span>
       </div>
@@ -877,6 +878,23 @@
   <div class="modal">
     <div class="modal-h"><h2>Personenkarte</h2><button class="btn sm icon ghost" data-action="close-modal" data-arg="person-modal" aria-label="Schließen"><i class="ti ti-x"></i></button></div>
     <div id="person-body"></div>
+  </div>
+</div>
+
+<!-- Klassifizierung importieren -->
+<div class="modal-bg" id="kl-import-modal" role="dialog" aria-modal="true" aria-labelledby="kl-import-title">
+  <div class="modal narrow">
+    <h2 id="kl-import-title">Klassifizierung importieren</h2>
+    <p class="hint">CSV oder JSON mit den Feldern <code>orga</code> und <code>name</code> (Pflicht) sowie optional <code>id</code>, <code>rang</code>, <code>tel</code> und <code>info</code>. CSV-Trenner Komma, Semikolon oder Tab werden erkannt. Doppelte Einträge werden übersprungen; vorhandene Einträge bleiben erhalten.</p>
+    <div class="f">
+      <label class="btn sm" for="kl-import-file"><i class="ti ti-file-upload"></i> CSV-/JSON-Datei auswählen</label>
+      <input id="kl-import-file" type="file" accept=".csv,.json,text/csv,application/json" class="visually-hidden" data-change="kl-import-file">
+    </div>
+    <div class="hint" id="kl-import-preview" aria-live="polite">Noch keine Datei ausgewählt.</div>
+    <div class="modal-foot">
+      <button class="btn ghost" data-action="close-modal" data-arg="kl-import-modal">Abbrechen</button>
+      <button class="btn ok" id="kl-import-apply" data-action="kl-import-apply" disabled><i class="ti ti-upload"></i> Importieren</button>
+    </div>
   </div>
 </div>
 
