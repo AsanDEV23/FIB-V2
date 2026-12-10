@@ -183,33 +183,40 @@ async function klLoadImport(_,input){
   const preview=$('kl-import-preview'),button=$('kl-import-apply');
   button.disabled=true;_klImportRows=[];preview.textContent='Datei wird gelesen …';
   try{
-    const rows=klParseImport(await file.text(),file.name),existing=new Set((DB.kl||[]).map(klIdentity)),seen=new Set();
-    let invalid=0,duplicates=0;
+    const rows=klParseImport(await file.text(),file.name),existing=new Map((DB.kl||[]).map(entry=>[klIdentity(entry),entry])),selected=new Map();
+    let invalid=0,repeated=0;
     rows.forEach(row=>{
       const orga=klReadField(row,['orga','organisation','organisationcode','org']).toUpperCase();
       const name=klReadField(row,['name','kontakt','person']);
       if(!ORGAS.includes(orga)||!name){invalid++;return;}
       const entry={orga,name,id:klReadField(row,['id','passid','passnummer']),rang:klReadField(row,['rang','rank','position']),tel:klReadField(row,['tel','telefon','telefonnummer','phone']),info:klReadField(row,['info','notiz','notizen','bemerkung','notes'])};
       const identity=klIdentity(entry);
-      if(existing.has(identity)||seen.has(identity)){duplicates++;return;}
-      seen.add(identity);_klImportRows.push({...entry,key:uid('kl')});
+      if(selected.has(identity))repeated++;
+      selected.set(identity,{...entry,key:(existing.get(identity)&&existing.get(identity).key)||uid('kl')});
     });
-    if(!_klImportRows.length){preview.textContent=`Keine neuen gültigen Einträge gefunden. ${invalid} ungültig, ${duplicates} doppelt oder bereits vorhanden.`;return;}
-    preview.textContent=`${_klImportRows.length} neue Einträge bereit · ${invalid} ungültig · ${duplicates} doppelt/bereits vorhanden. Vorhandene Daten werden nicht überschrieben.`;
-    button.disabled=false;button.innerHTML=`<i class="ti ti-upload"></i> ${_klImportRows.length} importieren`;
+    _klImportRows=Array.from(selected.values());
+    if(!_klImportRows.length){preview.textContent=`Keine gültigen Einträge gefunden. ${invalid} ungültig.`;return;}
+    const replacing=_klImportRows.filter(entry=>existing.has(klIdentity(entry))).length;
+    const adding=_klImportRows.length-replacing;
+    preview.textContent=`${adding} neu · ${replacing} vorhandene Einträge werden ersetzt · ${invalid} ungültig · ${repeated} Mehrfachzeilen (letzte Zeile gewinnt).`;
+    button.disabled=false;button.innerHTML=`<i class="ti ti-upload"></i> ${_klImportRows.length} übernehmen`;
   }catch(e){preview.textContent='Import nicht möglich: '+(e.message||'Datei konnte nicht gelesen werden.');}
   finally{input.value='';}
 }
 async function klImportApply(){
   if(!_klImportRows.length)return;
-  const incoming=_klImportRows;let added=0,duplicates=0;
+  const incoming=_klImportRows;let added=0,replaced=0;
   await localMutate('kl',list=>{
-    const seen=new Set(list.map(klIdentity));
-    incoming.forEach(entry=>{const key=klIdentity(entry);if(seen.has(key)){duplicates++;return;}seen.add(key);list.push(entry);added++;});
+    const indexes=new Map(list.map((entry,index)=>[klIdentity(entry),index]));
+    incoming.forEach(entry=>{
+      const key=klIdentity(entry),index=indexes.get(key);
+      if(index!==undefined){list[index]={...entry,key:list[index].key||entry.key};replaced++;}
+      else{indexes.set(key,list.length);list.push(entry);added++;}
+    });
     return list;
   });
   _klImportRows=[];closeModalById('kl-import-modal');klSwitch('Alle');
-  showToast(`${added} Einträge importiert${duplicates?` · ${duplicates} doppelte übersprungen`:''}`,{type:added?'ok':'info'});
+  showToast(`${added} neue Einträge · ${replaced} ersetzt`,{type:added||replaced?'ok':'info'});
 }
 
 Object.assign(ACTIONS,{
