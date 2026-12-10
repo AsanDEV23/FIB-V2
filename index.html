@@ -885,7 +885,7 @@
 <div class="modal-bg" id="kl-import-modal" role="dialog" aria-modal="true" aria-labelledby="kl-import-title">
   <div class="modal narrow">
     <h2 id="kl-import-title">Klassifizierung importieren</h2>
-    <p class="hint">CSV oder JSON mit den Feldern <code>orga</code> und <code>name</code> (Pflicht) sowie optional <code>id</code>, <code>rang</code>, <code>tel</code> und <code>info</code>. CSV-Trenner Komma, Semikolon oder Tab werden erkannt. Doppelte Einträge werden übersprungen; vorhandene Einträge bleiben erhalten.</p>
+    <p class="hint">CSV oder JSON mit den Feldern <code>orga</code> und <code>name</code> (Pflicht) sowie optional <code>id</code>, <code>rang</code>, <code>tel</code> und <code>info</code>. CSV-Trenner Komma, Semikolon oder Tab werden erkannt. Ein Treffer anhand von Orga + Name ersetzt den vorhandenen Eintrag vollständig; leere optionale Felder werden geleert. Bei mehrfachen Zeilen in der Datei gewinnt die letzte.</p>
     <div class="f">
       <label class="btn sm" for="kl-import-file"><i class="ti ti-file-upload"></i> CSV-/JSON-Datei auswählen</label>
       <input id="kl-import-file" type="file" accept=".csv,.json,text/csv,application/json" class="visually-hidden" data-change="kl-import-file">
