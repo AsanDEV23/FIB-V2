@@ -24,7 +24,7 @@ function _numberedRanks(list){return list.map((r,i)=>`${list.length-i}. ${r}`);}
 
 const ORG_LIST=[
   {
-    id:'fib',short:'FIB',name:'Federal Investigation Bureau',icon:'ti-shield-search',
+    id:'fib',logo:'assets/logos/fib.png',short:'FIB',name:'Federal Investigation Bureau',icon:'ti-shield-search',
     color:'#007aff',emoji:'🟡',
     welcome:'Willkommen im Federal Investigation Bureau!',
     memberWord:'Agenten',
@@ -37,7 +37,7 @@ const ORG_LIST=[
     seed:true
   },
   {
-    id:'lspd',short:'LSPD',name:'Los Santos Police Department',icon:'ti-shield',
+    id:'lspd',logo:'assets/logos/lspd.png',short:'LSPD',name:'Los Santos Police Department',icon:'ti-shield',
     color:'#5856d6',emoji:'🔵',
     welcome:'Willkommen beim Los Santos Police Department!',
     memberWord:'Officer',
@@ -47,7 +47,7 @@ const ORG_LIST=[
     dashDepts:[['HR','Human Resources'],['PD','Patrol Division'],['DB','Detective Bureau'],['SWAT','Special Weapons and Tactics'],['ASD','Air Support Division'],['ACA','Police Academy'],['IA','Internal Affairs']]
   },
   {
-    id:'sahp',short:'SAHP',name:'San Andreas Highway Patrol',icon:'ti-road',
+    id:'sahp',logo:'assets/logos/sahp.png',short:'SAHP',name:'San Andreas Highway Patrol',icon:'ti-road',
     color:'#34c759',emoji:'🟢',
     welcome:'Willkommen bei der San Andreas Highway Patrol!',
     memberWord:'Trooper',
@@ -57,7 +57,7 @@ const ORG_LIST=[
     dashDepts:[['HR','Human Resources'],['HP','Highway Patrol'],['MU','Motor Unit'],['AIR','Air Operations'],['ACA','Academy'],['IA','Internal Affairs']]
   },
   {
-    id:'li',short:'LI',name:'Lifeinvader',icon:'ti-broadcast',
+    id:'li',logo:'assets/logos/li.png',short:'LI',name:'Lifeinvader',icon:'ti-broadcast',
     color:'#af52de',emoji:'🟣',
     welcome:'Willkommen bei Lifeinvader!',
     memberWord:'Mitarbeiter',
@@ -67,7 +67,7 @@ const ORG_LIST=[
     dashDepts:[['HR','Human Resources'],['RED','Redaktion'],['WER','Werbung'],['EVT','Event & Social Media'],['TEC','Technik']]
   },
   {
-    id:'ems',short:'EMS',name:'Emergency Medical Services',icon:'ti-first-aid-kit',
+    id:'ems',logo:'assets/logos/ems.png',short:'EMS',name:'Emergency Medical Services',icon:'ti-first-aid-kit',
     color:'#ff3b30',emoji:'🔴',
     welcome:'Willkommen bei den Emergency Medical Services!',
     memberWord:'Mitarbeiter',
@@ -77,7 +77,7 @@ const ORG_LIST=[
     dashDepts:[['HR','Human Resources'],['RD','Rettungsdienst'],['ZNA','Notaufnahme'],['CHI','Chirurgie'],['PSY','Psychologie'],['AUS','Ausbildung'],['AIR','Air Rescue']]
   },
   {
-    id:'ng',short:'NG',name:'National Guard',icon:'ti-military-rank',
+    id:'ng',logo:'assets/logos/ng.png',short:'NG',name:'National Guard',icon:'ti-military-rank',
     color:'#30b0c7',emoji:'🩵',
     welcome:'Willkommen in der National Guard!',
     memberWord:'Soldaten',
@@ -87,7 +87,7 @@ const ORG_LIST=[
     dashDepts:[['HR','Human Resources'],['INF','Infanterie'],['SF','Special Forces'],['MP','Military Police'],['AF','Air Force'],['LOG','Logistik'],['AUS','Ausbildung']]
   },
   {
-    id:'gov',short:'GOV',name:'Government',icon:'ti-building-bank',
+    id:'gov',logo:'assets/logos/gov.png',short:'GOV',name:'Government',icon:'ti-building-bank',
     color:'#ff9500',emoji:'🟠',
     welcome:'Willkommen in der Regierung von San Andreas!',
     memberWord:'Mitarbeiter',
@@ -99,6 +99,15 @@ const ORG_LIST=[
 ];
 
 const ORG_BY_ID=Object.fromEntries(ORG_LIST.map(o=>[o.id,o]));
+
+// Spaltenaufbau des Mitarbeiter-Sheets (Buchstaben wie in Google Sheets).
+// Standard = Aufbau des FIB-Sheets; jede Orga kann ihn unter Einstellungen → Organisation ändern.
+const SHEET_COL_FIELDS=[
+  ['id','Pass-ID'],['name','Name'],['rank','Rang'],['dn','Dienstnr.'],['div','Division'],
+  ['strike','Strike'],['date','Eintritt'],['lastPromo','Letzte Beförderung'],['abt','Abteilungen']
+];
+const DEFAULT_SHEET_COLS={id:'B',name:'C',rank:'D',dn:'F',div:'I',strike:'K',date:'M',lastPromo:'N',abt:'Q,R',
+  trainings:'T=GA, U=EVS, W=AKS, X=TST, Y=VHF/EL, Z=JUR, AA=UC, AB=FTK'};
 
 // ---------- Aktive Orga bestimmen: ?org=… in der Adresse, sonst zuletzt gewählt ----------
 function _readChosenOrg(){
@@ -121,7 +130,14 @@ function loadOrgOverrides(){try{return JSON.parse(localStorage.getItem(ORG_CFG_K
   const o=loadOrgOverrides();
   if(Array.isArray(o.ranks)&&o.ranks.length)ORG.ranks=o.ranks.slice();
   if(o.sheet&&typeof o.sheet==='object'){ORG.sheet=o.sheet.id?{id:String(o.sheet.id),gid:String(o.sheet.gid||'0')}:null;}
+  if(o.cols&&typeof o.cols==='object')ORG.sheetCols={...o.cols};
+  if(Array.isArray(o.departments)&&o.departments.length){
+    ORG.dashDepts=o.departments.map(d=>[String(d[0]),String(d[1]||d[0])]);
+    ORG.hireDepts=ORG.dashDepts.map(d=>d[1]);
+  }
 })();
+// Ohne eigene Angabe: FIB-Aufbau (beim FIB inkl. Ausbildungs-Spalten)
+if(!ORG.sheetCols)ORG.sheetCols={...DEFAULT_SHEET_COLS,trainings:ORG.trainCols?DEFAULT_SHEET_COLS.trainings:''};
 
 // Rang-Stufen automatisch aus der Rangliste ableiten
 const ORG_RANK_MAX=ORG.ranks.length;
@@ -141,6 +157,7 @@ function orgHasLocalData(id){
 
 // Wechselt die Orga (lädt die Seite neu, damit alle Daten sauber getrennt bleiben)
 function switchOrg(id){
+  if(id&&typeof portalCarrySession==='function')portalCarrySession(id);
   try{
     if(id)localStorage.setItem('portal_org',id);
     else{if(ORG_CHOSEN)localStorage.setItem('portal_last_org',ORG_CHOSEN);localStorage.removeItem('portal_org');}
@@ -148,11 +165,26 @@ function switchOrg(id){
   location.href=location.pathname+(id?'?org='+encodeURIComponent(id):'');
 }
 
+// Logo einer Orga als <img>, sonst farbiges Symbol mit Kürzel
+function orgLogoHtml(o,cls){
+  return o.logo?`<img class="${cls||''} org-logo" src="${o.logo}" alt="${o.short}">`:'';
+}
+
 // Texte und Farben der aktiven Orga in die Seite eintragen
 function applyOrgBranding(){
   const map={short:ORG.short,name:ORG.name,server:SERVER_NAME,members:ORG.memberWord,leadrange:`Ränge ${ORG_LEAD_MIN}–${ORG_RANK_MAX}`,title:`${ORG.short} · Personalabteilung`};
   document.querySelectorAll('[data-org]').forEach(el=>{const v=map[el.dataset.org];if(v!=null)el.textContent=v;});
   document.querySelectorAll('[data-org-icon]').forEach(el=>{el.className='ti '+ORG.icon;});
+  // Logos: Embleme und Discord-Avatar zeigen das Orga-Logo, sonst das Kürzel
+  if(ORG.logo){
+    document.querySelectorAll('.emblem:not(.no-logo),.dc-avatar').forEach(el=>{
+      el.classList.add('has-logo');
+      el.innerHTML=`<img src="${ORG.logo}" alt="${ORG.short}">`;
+    });
+    let fav=document.querySelector('link[rel="icon"]');
+    if(!fav){fav=document.createElement('link');fav.rel='icon';document.head.appendChild(fav);}
+    fav.type='image/png';fav.href=ORG.logo;
+  }
   document.documentElement.style.setProperty('--org',ORG.color);
   document.documentElement.dataset.org=ORG.id;
   // Abteilungsmodule entfernen, die es in dieser Orga nicht gibt
@@ -172,7 +204,7 @@ function renderOrgPicker(){
                  :'<span class="org-state">Noch nicht eingerichtet</span>';
     return`<button type="button" class="org-card${o.id===last?' last':''}" style="--c:${o.color}" data-action="org-pick" data-arg="${o.id}">
       <span class="org-card-top">
-        <span class="org-mark" data-short="${o.short}"><i class="ti ${o.icon}"></i></span>
+        <span class="org-mark${o.logo?' has-logo':''}" data-short="${o.short}">${o.logo?orgLogoHtml(o):`<i class="ti ${o.icon}"></i>`}</span>
         <span class="org-short">${o.short}</span>
       </span>
       <span class="org-name">${o.name}${o.id===last?'<span class="org-last">zuletzt geöffnet</span>':''}</span>

@@ -93,39 +93,66 @@ const SHEET_GID=ORG.sheet?ORG.sheet.gid:'0';
 const SHEET_URL=SHEET_ID?`https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit`:'';
 let sheetSyncInterval=null;
 
-// Spalten im Sheet (0-basiert): B=ID(1) C=Name(2) D=Rang(3) F=DN(5) I=Division(8) K=Strike(10)
-// M=Eintritt(12) N=Letzte Beförderung(13) Q/R=Abteilungen(16/17)
-// Schulungs-Häkchen: T=GA U=EVS W=AKS X=TST Y=VHF/EL Z=JUR AA=UC AB=FTK (V ist ausgeblendet)
-const TRAIN_COLS=ORG.trainCols||[];
-function _checked(v){v=(v||'').trim().toUpperCase();return v==='TRUE'||v==='WAHR'||v==='JA'||v==='X'||v==='1';}
+// Spalten werden per Buchstabe angegeben (A, B, …, AA), siehe ORG.sheetCols.
+function colIndex(letter){
+  const l=String(letter||'').trim().toUpperCase();if(!/^[A-Z]{1,3}$/.test(l))return -1;
+  let n=0;for(const ch of l)n=n*26+(ch.charCodeAt(0)-64);return n-1;
+}
+function colList(v){return String(v||'').split(/[,;\s]+/).map(colIndex).filter(i=>i>=0);}
+// "T=GA, U=EVS" -> [[19,'GA'],[20,'EVS']]
+function trainColList(v){
+  return String(v||'').split(/[,;]+/).map(x=>x.split('=')).filter(x=>x.length===2&&colIndex(x[0])>=0&&x[1].trim())
+    .map(([c,n])=>[colIndex(c),n.trim()]);
+}
+function _checked(v){v=(v||'').trim().toUpperCase();return v==='TRUE'||v==='WAHR'||v==='JA'||v==='X'||v==='1'||v==='✓'||v==='✔';}
+// Rang aus dem Sheet der Rangliste zuordnen: "Captain" -> "5. Captain"
+function normalizeRank(r){
+  r=String(r||'').trim();if(!r||/^\d+\./.test(r))return r;
+  const hit=RANKS.find(x=>x.replace(/^\d+\.\s*/,'').toLowerCase()===r.toLowerCase());
+  return hit||r;
+}
+// Zeilen eines Sheets (CSV) in Mitarbeiter umwandeln
+function parseSheetRows(rows,cols){
+  const c={};SHEET_COL_FIELDS.forEach(([k])=>{c[k]=colList(cols[k]);});
+  const trains=trainColList(cols.trainings);
+  const nameIdx=c.name[0],idIdx=c.id[0];
+  const cell=(r,list)=>list.map(i=>(r[i]||'').trim()).filter(Boolean).join(' | ');
+  // Kopfzeile suchen: erste Zeile, in der die Namensspalte "Name" heißt
+  let start=-1;
+  for(let i=0;i<Math.min(rows.length,25);i++){
+    const v=String((rows[i]||[])[nameIdx]||'').trim().toUpperCase();
+    const up=(rows[i]||[]).map(x=>String(x).trim().toUpperCase());
+    if(v==='NAME'||v==='NAMEN'||v.startsWith('NAME ')||(up.includes('ID')&&up.includes('NAME'))){start=i+1;break;}
+  }
+  if(start<0)start=0;
+  const list=[];
+  for(let i=start;i<rows.length;i++){
+    const r=rows[i];
+    const id=(r[idIdx]||'').trim(),name=(r[nameIdx]||'').trim();
+    if(!name||(!id&&c.id.length))continue;
+    list.push({
+      id:id||name,name,
+      rank:normalizeRank(cell(r,c.rank)),dn:cell(r,c.dn),div:cell(r,c.div),
+      strike:cell(r,c.strike)||'0/3',date:cell(r,c.date),lastPromo:cell(r,c.lastPromo),abt:cell(r,c.abt),
+      trainings:trains.map(([idx,n])=>({name:n,passed:_checked(r[idx])}))
+    });
+  }
+  return list;
+}
+async function fetchSheet(id,gid){
+  const res=await fetch(`https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=${gid||0}`);
+  if(!res.ok)throw new Error(res.status===404?'Sheet nicht gefunden':'Sheet nicht freigegeben ('+res.status+')');
+  const text=await res.text();
+  if(/^\s*<!DOCTYPE html/i.test(text))throw new Error('Sheet ist nicht „für alle mit dem Link“ freigegeben');
+  return parseCSV(text);
+}
 
 async function syncFromSheet(){
   const ss=$('sheet-status');
   if(!SHEET_ID){if(ss){ss.textContent='Kein Sheet verbunden';ss.style.color='var(--mu)';}return;}
   try{
     if(ss){ss.textContent='Lade …';ss.style.color='var(--wa)';}
-    const res=await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${SHEET_GID}`);
-    if(!res.ok) throw new Error('Sheet nicht erreichbar');
-    const rows=parseCSV(await res.text());
-    let start=9;
-    for(let i=0;i<Math.min(rows.length,15);i++){
-      const r=rows[i].map(c=>c.toUpperCase());
-      if(r.includes('ID')&&r.includes('NAME')){start=i+1;break;}
-    }
-    const list=[];
-    for(let i=start;i<rows.length;i++){
-      const r=rows[i];
-      const id=(r[1]||'').trim(), name=(r[2]||'').trim();
-      if(!id&&!name) continue;
-      list.push({
-        id, name,
-        rank:(r[3]||'').trim(), dn:(r[5]||'').trim(), div:(r[8]||'').trim(),
-        strike:(r[10]||'0/3').trim()||'0/3',
-        date:(r[12]||'').trim(), lastPromo:(r[13]||'').trim(),
-        abt:[r[16],r[17]].map(x=>(x||'').trim()).filter(Boolean).join(' | '),
-        trainings:TRAIN_COLS.map(([idx,n])=>({name:n,passed:_checked(r[idx])}))
-      });
-    }
+    const list=parseSheetRows(await fetchSheet(SHEET_ID,SHEET_GID),ORG.sheetCols);
     if(list.length){
       MA=list;
       applyMaOrder();

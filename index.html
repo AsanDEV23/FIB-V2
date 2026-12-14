@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" onerror="document.documentElement.classList.add('no-icons')">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=20261214-3">
 </head>
 <body>
 
@@ -27,7 +27,7 @@
       <p>Personalverwaltung der Fraktionen auf GrandRP DE01. Jede Organisation hat eigene Konten und Daten.</p>
     </div>
     <div class="org-grid" id="org-grid"></div>
-    <p class="org-foot"><i class="ti ti-info-circle"></i> Zugangsdaten gelten nur für die jeweilige Organisation.</p>
+    <p class="org-foot"><i class="ti ti-info-circle"></i> Admin-Konten gelten in allen Organisationen. Alle anderen Zugänge gelten nur in ihrer eigenen Orga.</p>
   </main>
 </div>
 
@@ -90,7 +90,7 @@
 <!-- ===================== PFLICHT-PASSWORTWECHSEL ===================== -->
 <div id="pwchange-screen" class="fullscreen center-screen" hidden>
   <form class="login-box card-box">
-    <div class="emblem lg"><i class="ti ti-key"></i></div>
+    <div class="emblem lg no-logo"><i class="ti ti-key"></i></div>
     <h1 class="login-title">Neues Passwort festlegen</h1>
     <p class="login-sub">Dein bisheriges Passwort war nur übergangsweise gültig.</p>
     <div class="f">
@@ -813,15 +813,22 @@
       <div class="pan-h"><div class="pan-t"><i class="ti ti-building-community"></i> Organisation (Admin)</div><span class="count" id="org-cfg-state"></span></div>
       <div class="pan-b">
         <div class="org-cfg-grid">
-          <div class="f"><label class="fl" for="org-cfg-ranks">Ränge – höchster Rang oben, einer pro Zeile</label><textarea class="fi mono" id="org-cfg-ranks" rows="10" spellcheck="false"></textarea><p class="hint">Die Nummerierung wird automatisch vergeben.</p></div>
-          <div class="stack">
-            <div class="f"><label class="fl" for="org-cfg-sheet">Google-Sheet (Link) für das Mitarbeiterverzeichnis</label><input class="fi" id="org-cfg-sheet" placeholder="https://docs.google.com/spreadsheets/d/…/edit#gid=0"><p class="hint">Das Sheet muss „für alle mit dem Link“ lesbar sein und den gleichen Spaltenaufbau wie das FIB-Sheet haben (B = Pass-ID, C = Name, D = Rang, F = DN, I = Division, K = Strike, M = Eintritt, Q/R = Abteilungen). Leer lassen = kein Sheet.</p></div>
-            <div class="toolbar">
-              <button class="btn sm ok" data-action="org-cfg-save"><i class="ti ti-device-floppy"></i> Speichern</button>
-              <button class="btn sm ghost" data-action="org-cfg-reset"><i class="ti ti-restore"></i> Standard</button>
-            </div>
-          </div>
+          <div class="f"><label class="fl" for="org-cfg-ranks">Ränge – höchster oben, einer pro Zeile</label><textarea class="fi mono" id="org-cfg-ranks" rows="12" spellcheck="false"></textarea><p class="hint">Die Nummern werden automatisch vergeben. Ränge im Sheet ohne Nummer („Captain“) werden anhand dieser Liste zugeordnet.</p></div>
+          <div class="f"><label class="fl" for="org-cfg-depts">Abteilungen – „Kürzel | Name“, eine pro Zeile</label><textarea class="fi mono" id="org-cfg-depts" rows="12" spellcheck="false" placeholder="HR | Human Resources"></textarea><p class="hint">Das Kürzel wird in der Abteilungs-Spalte des Sheets gesucht (Dashboard). Die Namen erscheinen bei „Einstellung“.</p></div>
         </div>
+        <h3 class="form-section">Google Sheet</h3>
+        <div class="f"><label class="fl" for="org-cfg-sheet">Link zum Mitarbeiter-Sheet</label><input class="fi" id="org-cfg-sheet" placeholder="https://docs.google.com/spreadsheets/d/…/edit#gid=0"><p class="hint">Im Sheet „Teilen → Jeder mit dem Link → Betrachter“ einstellen. Der Link zum richtigen Tabellenblatt (mit <code>#gid=…</code>) wählt das Blatt aus. Leer lassen = kein Sheet.</p></div>
+        <span class="fl">Spalten im Sheet (Buchstaben, mehrere mit Komma)</span>
+        <div class="org-cols" id="org-cfg-cols"></div>
+        <div class="f"><label class="fl" for="org-cfg-trains">Ausbildungs-Häkchen (optional) – „Spalte=Name“, mit Komma getrennt</label><input class="fi mono" id="org-cfg-trains" placeholder="T=Grundausbildung, U=Erste Hilfe" spellcheck="false"></div>
+        <div class="toolbar">
+          <button class="btn sm" data-action="org-cfg-test"><i class="ti ti-plug-connected"></i> Verbindung testen</button>
+          <button class="btn sm ghost" data-action="org-cfg-cols-fib"><i class="ti ti-columns"></i> Spalten wie FIB-Sheet</button>
+          <span class="grow"></span>
+          <button class="btn sm ghost" data-action="org-cfg-reset"><i class="ti ti-restore"></i> Alles auf Standard</button>
+          <button class="btn sm ok" data-action="org-cfg-save"><i class="ti ti-device-floppy"></i> Speichern</button>
+        </div>
+        <div class="org-test" id="org-cfg-test" aria-live="polite"></div>
       </div>
     </div>
     <div class="pan span-all" data-roles="admin" data-dept="td"><div class="pan-h"><div class="pan-t"><i class="ti ti-school"></i> TD-Korrekturen (Admin)</div></div>
@@ -872,7 +879,7 @@
     <summary class="strong">Welche Rolle darf was?</summary>
     <p>Rollen steuern, welche Module ein Account sieht <b>und</b> welche Daten er laden darf (wird serverseitig geprüft):
     <b>HR</b> Personal-Module &amp; Vorlagen · <span data-dept="fibco"><b>FIBCO</b> Fallakten · </span><span data-dept="cid"><b>CID</b> Beweise · </span><span data-dept="td"><b>TD</b> Ausbildung · </span><span data-dept="cirg"><b>CIRG</b> Events/Logs · </span><span data-dept="law"><b>LAW</b> Aktensystem · </span>
-    <b>Leaderschaft</b> alle Abteilungen (ohne Benutzerverwaltung) · <b>Admin</b> alles.</p>
+    <b>Leaderschaft</b> alle Abteilungen (ohne Benutzerverwaltung) · <b>Admin</b> alles – und zwar in <b>allen Organisationen</b>: Ein Admin-Account gilt überall mit demselben Passwort.</p>
   </details>
 </section>
 
@@ -1066,19 +1073,19 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/orgs.js"></script>
-<script src="js/data.js"></script>
-<script src="js/util.js"></script>
-<script src="js/local.js?v=20261214-1"></script>
-<script src="js/store.js"></script>
-<script src="js/auth.js"></script>
-<script src="js/accounts.js"></script>
-<script src="js/personal.js"></script>
-<script src="js/hr.js"></script>
-<script src="js/klassifizierung.js"></script>
-<script src="js/departments.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/main.js"></script>
+<script src="js/orgs.js?v=20261214-3"></script>
+<script src="js/data.js?v=20261214-3"></script>
+<script src="js/util.js?v=20261214-3"></script>
+<script src="js/local.js?v=20261214-3"></script>
+<script src="js/store.js?v=20261214-3"></script>
+<script src="js/auth.js?v=20261214-3"></script>
+<script src="js/accounts.js?v=20261214-3"></script>
+<script src="js/personal.js?v=20261214-3"></script>
+<script src="js/hr.js?v=20261214-3"></script>
+<script src="js/klassifizierung.js?v=20261214-3"></script>
+<script src="js/departments.js?v=20261214-3"></script>
+<script src="js/ui.js?v=20261214-3"></script>
+<script src="js/main.js?v=20261214-3"></script>
 </body>
 </html>
 

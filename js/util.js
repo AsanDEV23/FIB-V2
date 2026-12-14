@@ -332,7 +332,7 @@ function buildTemplates(){
       </div>
       <div class="pan-b">
         <div class="discord">
-          <div class="dc-avatar">${esc(ORG.short)}</div>
+          <div class="dc-avatar${ORG.logo?' has-logo':''}">${ORG.logo?`<img src="${ORG.logo}" alt="">`:esc(ORG.short)}</div>
           <div class="dc-body">
             <div class="dc-head"><span class="dc-name">${esc(ORG.short)} Personalabteilung</span><span class="dc-time">Heute</span></div>
             <div class="dc-msg" id="${p}-md"></div>

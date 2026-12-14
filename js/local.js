@@ -31,7 +31,7 @@ async function _pbkdf2(password,saltHex,iter){
 }
 async function _makePasswordRecord(password){
   const salt=_hex(crypto.getRandomValues(new Uint8Array(16)));
-  return{algo:'pbkdf2-sha256',salt,iter:_PBKDF2_ITER,passwordHash:await _pbkdf2(password,salt,_PBKDF2_ITER)};
+  return{algo:'pbkdf2-sha256',salt,iter:_PBKDF2_ITER,passwordHash:await _pbkdf2(password,salt,_PBKDF2_ITER),pwAt:Date.now()};
 }
 function _sameHash(a,b){if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;}
 async function _verifyPassword(rec,password){
@@ -46,20 +46,22 @@ async function _upgradePasswordRecord(email,password){
   if(LOCAL._authUsers[email]){LOCAL._authUsers[email]={...LOCAL._authUsers[email],...fresh};_saveAuth();}
 }
 function _authContext(auth){return auth===LOCAL.secAuth?LOCAL.secAuth:LOCAL.auth;}
+// Konto-Datensätze bekommen einen Zeitstempel – damit gewinnt beim Admin-Abgleich die neueste Fassung
+function _stamp(col,data){return col==='fib_users'&&data&&typeof data==='object'?{...data,syncAt:Date.now()}:data;}
 function _merge(oldData,newData){const out={...(oldData||{})};for(const [k,v] of Object.entries(newData||{})){if(v&&v.__localDeleteField)delete out[k];else out[k]=v;}return out;}
 function initLocalMode(){if(LOCAL.ready)return Promise.resolve(true);LOCAL.db=_read(LOCAL_DB_KEY,{});LOCAL._authUsers=_read(LOCAL_AUTH_KEY,{});LOCAL.storeApi={
  doc:(_db,col,id)=>({col,id}),collection:(_db,col)=>({col}),
  getDoc:async ref=>{_refresh();return _snapshot(ref);},
  getDocs:async col=>(_refresh(),{forEach:fn=>Object.entries(LOCAL.db[col.col]||{}).forEach(([id,data])=>fn({id,data:()=>_clone(data)}))}),
- setDoc:async(ref,data,opts={})=>{_refresh();LOCAL.db[ref.col]??={};LOCAL.db[ref.col][ref.id]=opts.merge?_merge(LOCAL.db[ref.col][ref.id],data):_clone(data);_write(LOCAL_DB_KEY,LOCAL.db);_notify(ref);},
- updateDoc:async(ref,data)=>{_refresh();if(!LOCAL.db[ref.col]||!Object.hasOwn(LOCAL.db[ref.col],ref.id))throw _err('not-found','Dokument nicht gefunden');LOCAL.db[ref.col][ref.id]=_merge(LOCAL.db[ref.col][ref.id],data);_write(LOCAL_DB_KEY,LOCAL.db);_notify(ref);},
+ setDoc:async(ref,data,opts={})=>{_refresh();LOCAL.db[ref.col]??={};data=_stamp(ref.col,data);LOCAL.db[ref.col][ref.id]=opts.merge?_merge(LOCAL.db[ref.col][ref.id],data):_clone(data);_write(LOCAL_DB_KEY,LOCAL.db);_notify(ref);},
+ updateDoc:async(ref,data)=>{_refresh();if(!LOCAL.db[ref.col]||!Object.hasOwn(LOCAL.db[ref.col],ref.id))throw _err('not-found','Dokument nicht gefunden');LOCAL.db[ref.col][ref.id]=_merge(LOCAL.db[ref.col][ref.id],_stamp(ref.col,data));_write(LOCAL_DB_KEY,LOCAL.db);_notify(ref);},
  deleteDoc:async ref=>{_refresh();if(LOCAL.db[ref.col])delete LOCAL.db[ref.col][ref.id];_write(LOCAL_DB_KEY,LOCAL.db);_notify(ref);},
  deleteField:()=>_DELETE,
  onSnapshot:(ref,next,error)=>{const k=ref.col+'/'+ref.id;const list=_localListeners.get(k)||[];list.push(next);_localListeners.set(k,list);queueMicrotask(()=>{try{next(_snapshot(ref));}catch(e){if(error)error(e);}});return()=>_localListeners.set(k,(_localListeners.get(k)||[]).filter(f=>f!==next));},
  writeBatch:()=>{
   const ops=[];
   return {
-   set:(ref,data,opts={})=>{ops.push({type:'set',ref,data,opts});},
+   set:(ref,data,opts={})=>{ops.push({type:'set',ref,data:_stamp(ref.col,data),opts});},
    delete:ref=>{ops.push({type:'delete',ref});},
    commit:async()=>{
     _refresh();
@@ -115,3 +117,76 @@ function isPermissionError(e){return !!(e&&e.code==='permission-denied');}
 
 
 
+
+// ===================== GLOBALE ADMINS (alle Orgas) =====================
+// Jedes Konto mit der Rolle "admin" gilt in allen Orgas. Beim Laden der Seite wird
+// je Kennung die neueste Fassung (Konto oder Passwort) in alle Orgas übertragen.
+// Wurde einem Admin die Rolle in der neuesten Fassung entzogen, verliert er sie überall.
+function _orgStores(){
+  return ORG_LIST.map(o=>({id:o.id,dbKey:`${o.id}_local_db_v1`,authKey:`${o.id}_local_auth_v1`,
+    db:_read(`${o.id}_local_db_v1`,{}),auth:_read(`${o.id}_local_auth_v1`,{})}));
+}
+function _loginEmail(username,key){return `${username}+${key}@fib.local`;}
+function portalSyncAdmins(){
+  let stores;
+  try{stores=_orgStores();}catch(e){console.warn('Admin-Abgleich übersprungen (Daten nicht lesbar)',e);return;}
+  const names=new Set();
+  stores.forEach(st=>Object.entries((st.db.fib_users)||{}).forEach(([u,acc])=>{if((acc.roles||[]).includes('admin'))names.add(u);}));
+  const changed=new Set();
+  names.forEach(u=>{
+    // neueste Fassung über alle Orgas suchen
+    let best=null;
+    stores.forEach(st=>{
+      const acc=(st.db.fib_users||{})[u];if(!acc)return;
+      const rec=st.auth[_loginEmail(u,acc.authKey)];
+      const ver=Math.max(acc.syncAt||0,(rec&&rec.pwAt)||0);
+      if(!best||ver>best.ver)best={st,acc,rec,ver};
+    });
+    if(!best)return;
+    const isAdmin=(best.acc.roles||[]).includes('admin');
+    stores.forEach(st=>{
+      if(st===best.st)return;
+      const acc=(st.db.fib_users||{})[u];
+      if(!isAdmin){
+        // Admin-Rolle wurde entzogen: in den anderen Orgas ebenfalls entfernen
+        if(acc&&(acc.roles||[]).includes('admin')){
+          acc.roles=acc.roles.filter(r=>r!=='admin');
+          if(!acc.roles.length){delete st.db.fib_users[u];if(st.db.fib_login)delete st.db.fib_login[u];}
+          changed.add(st);
+        }
+        return;
+      }
+      const email=_loginEmail(u,best.acc.authKey);
+      const same=acc&&acc.authKey===best.acc.authKey&&JSON.stringify(acc.roles)===JSON.stringify(best.acc.roles)&&!!acc.mustChange===!!best.acc.mustChange
+        &&best.rec&&st.auth[email]&&st.auth[email].passwordHash===best.rec.passwordHash;
+      if(same)return;
+      st.db.fib_users=st.db.fib_users||{};st.db.fib_login=st.db.fib_login||{};st.db.fib_meta=st.db.fib_meta||{};
+      st.db.fib_users[u]={...(acc||{}),...best.acc};
+      st.db.fib_login[u]={key:best.acc.authKey};
+      if(best.rec)st.auth[email]={...best.rec};
+      const prof=(best.st.db.fib_profiles||{})[u];
+      if(prof&&!(st.db.fib_profiles||{})[u]){st.db.fib_profiles=st.db.fib_profiles||{};st.db.fib_profiles[u]={...prof};}
+      if(!st.db.fib_meta.bootstrap)st.db.fib_meta.bootstrap={by:u,at:Date.now(),global:true};
+      changed.add(st);
+    });
+  });
+  changed.forEach(st=>{try{_write(st.dbKey,st.db);_write(st.authKey,st.auth);}catch(e){console.error('Admin-Abgleich: Speichern fehlgeschlagen',st.id,e);}});
+}
+// Globalen Admin aus allen Orgas löschen
+function portalDeleteAdminEverywhere(username){
+  _orgStores().forEach(st=>{
+    if(!(st.db.fib_users||{})[username])return;
+    delete st.db.fib_users[username];
+    if(st.db.fib_login)delete st.db.fib_login[username];
+    if(st.db.fib_profiles)delete st.db.fib_profiles[username];
+    _write(st.dbKey,st.db);
+  });
+}
+// Beim Orga-Wechsel als Admin angemeldet bleiben
+function portalCarrySession(targetOrg){
+  try{
+    const email=localStorage.getItem(LOCAL_SESSION_KEY);if(!email)return;
+    const acc=((LOCAL.db.fib_users)||{})[email.split('+')[0]];
+    if(acc&&(acc.roles||[]).includes('admin')&&!acc.mustChange)localStorage.setItem(`${targetOrg}_local_session_v1`,email);
+  }catch(e){}
+}

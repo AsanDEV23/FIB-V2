@@ -741,11 +741,11 @@ code.pw{font-family:var(--mono);font-size:13.5px;color:var(--g);background:var(-
   padding:12px 16px;border:none;background:none;text-align:left;cursor:pointer;color:var(--tx);
   transition:background .2s var(--ease);
 }
-.org-card + .org-card::before{content:'';position:absolute;top:0;right:0;left:72px;border-top:.5px solid var(--bd);}
+.org-card + .org-card::before{content:'';position:absolute;top:0;right:0;left:76px;border-top:.5px solid var(--bd);}
 .org-card:hover{background:var(--hover);}
 .org-card:active{background:var(--fill);}
 .org-card-top{display:contents;}
-.org-mark{grid-row:span 2;width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;
+.org-mark{grid-row:span 2;width:46px;height:46px;border-radius:11px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;
   background:linear-gradient(180deg,color-mix(in srgb,var(--c) 82%,#fff),var(--c));}
 .org-mark::after{content:none;}
 .no-icons .org-mark::after{content:attr(data-short);font-size:11px;font-weight:700;}
@@ -944,3 +944,19 @@ code.pw{font-family:var(--mono);font-size:13.5px;color:var(--g);background:var(-
   .main{padding:20px 16px 40px;}
   .mh h1,.hero-title{font-size:28px;}
 }
+
+/* Orga-Logos */
+.emblem.has-logo,.dc-avatar.has-logo,.org-mark.has-logo{background:none!important;box-shadow:none;border:none;border-radius:0;overflow:visible;}
+.emblem.has-logo img,.dc-avatar.has-logo img,.org-mark.has-logo img{width:100%;height:100%;object-fit:contain;display:block;}
+.login-box .emblem.has-logo{width:112px;height:112px;}
+.sb-brand .emblem.has-logo{width:38px;height:38px;}
+.org-mark.has-logo{width:46px;height:46px;}
+.no-icons .org-mark.has-logo::after{content:none;}
+.dc-avatar.has-logo{border-radius:50%;}
+
+/* Einstellungen → Organisation */
+.org-cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:0 12px;margin-top:6px;}
+.org-cols .fi{text-transform:uppercase;}
+.org-test{margin-top:14px;display:flex;flex-direction:column;gap:8px;}
+.org-test:empty{display:none;}
+.org-test .tbl-wrap{border-radius:var(--r);background:var(--fill2);}
