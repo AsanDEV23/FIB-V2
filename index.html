@@ -9,7 +9,7 @@
 <script>/* Theme vor dem ersten Zeichnen setzen (kein Aufblitzen) */try{var t=localStorage.getItem('portal_theme')||localStorage.getItem('fib_theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" onerror="document.documentElement.classList.add('no-icons')">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -23,25 +23,24 @@
   </header>
   <main class="org-main">
     <div class="org-hero">
-      <span class="org-kicker"><i class="ti ti-sparkles"></i> Eine Plattform für alle Organisationen</span>
-      <h1>Wähle deine Organisation</h1>
-      <p>Personalverwaltung, HR-Nachrichten, Mitarbeiterverzeichnis und Klassifizierung – jede Orga mit eigenem Bereich, eigenen Rängen und eigenen Konten.</p>
+      <h1>Organisation auswählen</h1>
+      <p>Personalverwaltung der Fraktionen auf GrandRP DE01. Jede Organisation hat eigene Konten und Daten.</p>
     </div>
     <div class="org-grid" id="org-grid"></div>
-    <p class="org-foot"><i class="ti ti-lock"></i> Konten und Daten werden pro Organisation getrennt gespeichert. Ein Zugang gilt immer nur für die gewählte Orga.</p>
+    <p class="org-foot"><i class="ti ti-info-circle"></i> Zugangsdaten gelten nur für die jeweilige Organisation.</p>
   </main>
 </div>
 
 <!-- ===================== START / LADEN ===================== -->
 <div id="boot-screen" class="fullscreen center-screen">
-  <div class="boot"><div class="emblem lg"><i data-org-icon class="ti ti-building-community"></i></div><span class="spinner"></span></div>
+  <div class="boot"><div class="emblem lg"><span data-org="short"></span></div><span class="spinner"></span></div>
 </div>
 
 <!-- ===================== LOGIN ===================== -->
 <div id="login-screen" class="fullscreen auth-screen" hidden>
   <aside class="auth-brand">
     <div class="auth-brand-inner">
-      <div class="emblem xl"><i data-org-icon class="ti"></i></div>
+      <div class="emblem xl"><span data-org="short">ORG</span></div>
       <span class="auth-kicker" data-org="short">ORG</span>
       <h2 data-org="name">Organisation</h2>
       <p>Personalabteilung · <span data-org="server">GrandRP DE01</span></p>
@@ -55,7 +54,7 @@
   </aside>
   <div class="auth-main">
     <form class="login-box" autocomplete="on">
-      <div class="emblem lg auth-mobile-only"><i data-org-icon class="ti"></i></div>
+      <div class="emblem lg auth-mobile-only"><span data-org="short">ORG</span></div>
       <h1 class="login-title">Anmelden</h1>
       <p class="login-sub" id="login-sub">Lokaler Demo-Modus – Zugang nur in diesem Browser</p>
 
@@ -115,7 +114,7 @@
 <div class="sb-backdrop" data-action="sidebar-close"></div>
 <nav class="sb" aria-label="Hauptnavigation">
   <button type="button" class="sb-brand" data-action="org-switch" title="Organisation wechseln">
-    <span class="emblem"><i data-org-icon class="ti"></i></span>
+    <span class="emblem"><span data-org="short">ORG</span></span>
     <span class="sb-brand-text">
       <span class="sb-title" data-org="short">ORG</span>
       <span class="sb-sub" data-org="name">Organisation</span>
@@ -200,7 +199,7 @@
 <div class="content">
 <header class="topbar">
   <button class="sb-toggle" type="button" data-action="sidebar" aria-label="Menü öffnen" aria-expanded="false"><i class="ti ti-menu-2"></i></button>
-  <span class="org-chip"><i data-org-icon class="ti"></i><span data-org="short">ORG</span></span>
+  <span class="org-chip"><span data-org="short">ORG</span></span>
   <div class="crumbs" aria-label="Brotkrumen">
     <span id="crumb-group" class="muted">Übersicht</span>
     <i class="ti ti-chevron-right muted"></i>

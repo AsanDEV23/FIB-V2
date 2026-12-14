@@ -168,16 +168,15 @@ function renderOrgPicker(){
   const last=(()=>{try{return localStorage.getItem('portal_last_org')||'';}catch(e){return'';}})();
   grid.innerHTML=ORG_LIST.map(o=>{
     const n=orgHasLocalData(o.id);
-    const state=n?`<span class="org-state ok"><i class="ti ti-circle-check"></i> ${n} Konto${n===1?'':'en'} auf diesem Gerät</span>`
-                 :'<span class="org-state"><i class="ti ti-sparkles"></i> Noch nicht eingerichtet</span>';
+    const state=n?`<span class="org-state ok">${n} Konto${n===1?'':'en'} eingerichtet</span>`
+                 :'<span class="org-state">Noch nicht eingerichtet</span>';
     return`<button type="button" class="org-card${o.id===last?' last':''}" style="--c:${o.color}" data-action="org-pick" data-arg="${o.id}">
       <span class="org-card-top">
-        <span class="org-mark"><i class="ti ${o.icon}"></i></span>
+        <span class="org-mark" data-short="${o.short}"><i class="ti ${o.icon}"></i></span>
         <span class="org-short">${o.short}</span>
-        ${o.id===last?'<span class="org-last">Zuletzt</span>':''}
       </span>
-      <span class="org-name">${o.name}</span>
-      <span class="org-meta"><span><i class="ti ti-stairs"></i> ${o.ranks.length} Ränge</span><span><i class="ti ti-sitemap"></i> ${(o.dashDepts||[]).length} Abteilungen</span></span>
+      <span class="org-name">${o.name}${o.id===last?'<span class="org-last">zuletzt geöffnet</span>':''}</span>
+      <span class="org-meta"><span>${o.ranks.length} Ränge</span><span>${(o.dashDepts||[]).length} Abteilungen</span></span>
       ${state}
       <span class="org-go">Öffnen <i class="ti ti-arrow-right"></i></span>
     </button>`;
