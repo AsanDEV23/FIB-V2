@@ -8,7 +8,7 @@ const VIEW_ENTER={
   profil:renderMyProfile,
   benutzer:renderUserList,
   tpl:()=>showTplTab(curTplKey),
-  cfg:()=>{renderTdCorrections();renderThemeButtons();renderCloudSettings();},
+  cfg:()=>{renderTdCorrections();renderThemeButtons();renderDbSettings();},
   fibco:()=>{fcRender();fcPreview();},
   cid:cidRender,
   td:tdRenderList,

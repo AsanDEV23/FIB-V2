@@ -34,10 +34,12 @@ function startAppData(){
   startStore();      // lokale Daten im Browser
   startSheetSync();  // Mitarbeiterverzeichnis aus dem Google Sheet (alle 30 Sek.)
   renderReminders();
+  auditStartLive();
   if(!SHEET_ID){saveOrgStats();notifyDueReminders();}
 }
 function stopAppData(){
   _dataStarted=false;
+  auditStopLive();
   stopStore();
   stopSheetSync();
 }
@@ -132,19 +134,18 @@ async function saveOrgSettings(){
   const strikeDays=Math.max(1,Math.min(365,parseInt(gv('org-cfg-strike'))||14));
   const ok=await uiConfirm('Einstellungen für '+ORG.short+' speichern? Die Seite lädt danach neu.',{title:'Organisation speichern',okText:'Speichern'});
   if(!ok)return;
-  try{localStorage.setItem(ORG_CFG_KEY,JSON.stringify({ranks:_numberedRanks(names),departments,sheet:sheet||{id:''},cols,webhook,probation,strikeDays}));}
-  catch(e){showToast('Speichern fehlgeschlagen',{type:'err'});return;}
-  auditLog('settings',`Organisationseinstellungen gespeichert (${names.length} Ränge, ${departments.length} Abteilungen, Sheet ${sheet?'verbunden':'keins'}, Discord ${webhook?'an':'aus'})`);
-  await cloudFlush();
+  const cfgObj={ranks:_numberedRanks(names),departments,sheet:sheet||{id:''},cols,webhook,probation,strikeDays};
+  try{await orgCfgPersist(cfgObj);localStorage.setItem(ORG_CFG_KEY,JSON.stringify(cfgObj));}
+  catch(e){console.error(e);showToast('Speichern fehlgeschlagen'+(e.code?' ('+e.code+')':''),{type:'err'});return;}
+  await auditLog('settings',`Organisationseinstellungen gespeichert (${names.length} Ränge, ${departments.length} Abteilungen, Sheet ${sheet?'verbunden':'keins'}, Discord ${webhook?'an':'aus'})`);
   location.reload();
 }
 async function resetOrgSettings(){
   if(!hasRole('admin'))return;
   const ok=await uiConfirm('Ränge, Abteilungen und Sheet wieder auf den Standard der Orga-Konfiguration setzen?',{title:'Zurücksetzen',okText:'Zurücksetzen',danger:true});
   if(!ok)return;
-  try{localStorage.removeItem(ORG_CFG_KEY);}catch(e){}
-  auditLog('settings','Organisationseinstellungen auf Standard zurückgesetzt');
-  await cloudFlush();
+  try{await orgCfgPersist(null);localStorage.removeItem(ORG_CFG_KEY);}catch(e){showToast('Zurücksetzen fehlgeschlagen',{type:'err'});return;}
+  await auditLog('settings','Organisationseinstellungen auf Standard zurückgesetzt');
   location.reload();
 }
 function resetSheetCols(){
@@ -156,16 +157,14 @@ Object.assign(ACTIONS,{'org-cfg-save':saveOrgSettings,'org-cfg-reset':resetOrgSe
 
 // Anmeldestatus überwachen – Die Anmeldung bleibt lokal im Browser gespeichert (pro Orga).
 (async()=>{
-  await cloudHandleLink();   // Verbindungslink zur gemeinsamen Datenbank (#connect=…)
-  if(!ORG_CHOSEN){showOrgPicker();cloudBoot().then(()=>{if(CLOUD.ok){portalSyncAdmins();renderOrgPicker();}});return;}
-  await cloudBoot();    // gemeinsame Datenbank (falls eingerichtet) abgleichen
-  portalSyncAdmins();   // globale Admins in alle Orgas übernehmen
+  if(!ORG_CHOSEN){showOrgPicker();return;}
+  portalSyncAdmins();   // lokal: globale Admins in alle Orgas übernehmen (online: zentral)
   try{
     await initLocalMode();
   }catch(e){
     $('boot-screen').hidden=true;
     $('login-screen').hidden=false;
-    loginError('Lokaler Browser-Speicher ist nicht verfügbar.');
+    loginError(FBMODE?'Keine Verbindung zur Datenbank. Bitte Internet prüfen und die Seite neu laden.':'Lokaler Browser-Speicher ist nicht verfügbar.');
     return;
   }
   LOCAL.authApi.onAuthStateChanged(LOCAL.auth,user=>{

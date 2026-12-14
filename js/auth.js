@@ -67,14 +67,14 @@ async function prepareLoginScreen(){
   }catch(e){
     console.error(e);
     setAuthMode('login');
-    loginError('Lokaler Browser-Speicher ist nicht verfügbar.');
+    loginError(FBMODE?'Keine Verbindung zur Datenbank. Bitte Internet prüfen und neu laden.':'Lokaler Browser-Speicher ist nicht verfügbar.');
   }
 }
 function setAuthMode(mode){
   _authMode=mode;
   const boot=mode==='bootstrap';
   show('login-bootstrap',boot);
-  $('login-sub').textContent=boot?'Ersteinrichtung – lege den ersten Admin-Account an':'Lokaler Demo-Modus – Zugang nur in diesem Browser';
+  $('login-sub').textContent=boot?(FBMODE?'Ersteinrichtung – lege den ersten Admin an (gilt für alle Orgas)':'Ersteinrichtung – lege den ersten Admin-Account an'):(FBMODE?'Mit deinem Portal-Account anmelden':'Lokaler Demo-Modus – Zugang nur in diesem Browser');
   $('login-screen').querySelector('.login-title').textContent=boot?'Einrichten':'Anmelden';
   $('login-pass').autocomplete=boot?'new-password':'current-password';
   setLoginBusy(false);
@@ -144,6 +144,12 @@ async function handleSignedIn(fbUser){
     const {username,key}=usernameFromLocalAddress(fbUser);
     let acc=null;
     try{ acc=await loadAccount(username); }catch(e){ acc=null; }
+    if(FBMODE&&!acc){
+      // Angemeldet, aber kein Mitglied dieser Orga – Anmeldung für andere Orgas bleibt bestehen
+      loginError(`Dein Account „${username}“ hat keinen Zugang zu ${ORG.short}. Bitte bei einem Admin melden oder anders anmelden.`);
+      showLogin();
+      return;
+    }
     if(!acc||acc.authKey!==key||acc.disabled){
       await LOCAL.authApi.signOut(LOCAL.auth);
       loginError('Dieser Zugang ist nicht mehr gültig. Bitte mit dem aktuellen Passwort anmelden.');
@@ -161,6 +167,7 @@ async function completeLogin(){
   currentProfile=await loadProfile(currentUser);
   currentName=currentProfile.name||currentUser;
   if(currentProfile.themeColor){ setCol(currentProfile.themeColor); sv2('colpick',currentProfile.themeColor); }
+  await orgCfgSync();
   showApp();
 }
 
@@ -193,7 +200,7 @@ function showApp(){
 
 async function doLogout(){
   closeUserDropdown();
-  if(currentUser)auditLog('login','Abgemeldet');
+  if(currentUser)await Promise.race([auditLog('login','Abgemeldet'),new Promise(r=>setTimeout(r,1500))]);
   stopAppData();
   currentUser=null;currentRoles=[];currentName='';currentProfile={};currentAccount=null;
   try{ await LOCAL.authApi.signOut(LOCAL.auth); }catch(e){}

@@ -15,7 +15,7 @@
 <!-- Schrift und Icons liegen lokal im Repository (assets/vendor); fehlen sie, wird das CDN genutzt -->
 <link rel="stylesheet" href="assets/vendor/inter/inter.css" onerror="this.onerror=null;this.href='https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap'">
 <link rel="stylesheet" href="assets/vendor/tabler-icons/tabler-icons.min.css" onerror="this.onerror=function(){document.documentElement.classList.add('no-icons')};this.href='https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css'">
-<link rel="stylesheet" href="css/style.css?v=20261214-5">
+<link rel="stylesheet" href="css/style.css?v=20261214-6">
 </head>
 <body>
 
@@ -838,7 +838,7 @@
   </div>
   <div class="srow">
     <div class="sc"><span class="sc-icon"><i class="ti ti-users"></i></span><div><div class="lbl">Mitarbeiter gesamt</div><div class="val" id="ov-total-members">--</div><div class="sub">laut letztem Sheet-Abgleich</div></div></div>
-    <div class="sc"><span class="sc-icon"><i class="ti ti-user-cog"></i></span><div><div class="lbl">Accounts gesamt</div><div class="val" id="ov-total-accounts">--</div><div class="sub">in allen Orgas</div></div></div>
+    <div class="sc"><span class="sc-icon"><i class="ti ti-user-cog"></i></span><div><div class="lbl">Accounts gesamt</div><div class="val" id="ov-total-accounts">--</div><div class="sub" id="ov-admins-note">in allen Orgas</div></div></div>
     <div class="sc"><span class="sc-icon green"><i class="ti ti-activity"></i></span><div><div class="lbl">Aktiv (7 Tage)</div><div class="val" id="ov-total-active">--</div><div class="sub">Orgas mit Änderungen</div></div></div>
   </div>
   <div class="pan">
@@ -848,7 +848,7 @@
     <div class="pan-h"><div class="pan-t"><i class="ti ti-history"></i> Neueste Ereignisse aus allen Orgas</div></div>
     <div class="pan-b"><ul class="activity ov-feed" id="ov-feed"></ul></div>
   </div>
-  <p class="hint">Ohne gemeinsame Datenbank zeigt die Übersicht nur, was in diesem Browser gespeichert ist. Mitarbeiterzahlen erscheinen, sobald die Orga einmal geöffnet wurde.</p>
+  <p class="hint">Im lokalen Modus zeigt die Übersicht nur, was in diesem Browser gespeichert ist. Mitarbeiterzahlen erscheinen, sobald die Orga einmal geöffnet wurde.</p>
 </section>
 
 <!-- ===================== EINSTELLUNGEN ===================== -->
@@ -931,23 +931,18 @@
         <div class="org-test" id="org-cfg-test" aria-live="polite"></div>
       </div>
     </div>
-    <div class="pan span-all" data-roles="admin" id="cloud-pan">
-      <div class="pan-h"><div class="pan-t"><i class="ti ti-cloud"></i> Gemeinsame Datenbank (Admin)</div><span class="count" id="cloud-state">aus</span></div>
+    <div class="pan span-all" data-roles="admin" id="db-pan">
+      <div class="pan-h"><div class="pan-t"><i class="ti ti-cloud"></i> Datenbank (Admin)</div></div>
       <div class="pan-b stack">
-        <p class="hint top">Ohne gemeinsame Datenbank liegen Konten und Daten nur in diesem Browser. Mit einer kostenlosen Firebase-Datenbank teilen sich alle Geräte denselben Stand – Konten, Berichte, Audit-Log und Einstellungen aller Orgas. Anleitung: <code>SETUP.md</code> im Repository.</p>
-        <div id="cloud-off">
-          <div class="f"><label class="fl" for="cloud-cfg">Firebase-Konfiguration (aus der Firebase-Konsole, „firebaseConfig“)</label><textarea class="fi mono" id="cloud-cfg" rows="7" spellcheck="false" placeholder="const firebaseConfig = {&#10;  apiKey: &quot;…&quot;,&#10;  authDomain: &quot;….firebaseapp.com&quot;,&#10;  projectId: &quot;…&quot;,&#10;  appId: &quot;…&quot;&#10;};"></textarea></div>
-          <div class="f"><label class="fl" for="cloud-space">Datenraum-Schlüssel <span class="muted">– leer lassen, um einen neuen zu erzeugen</span></label><input class="fi mono" id="cloud-space" spellcheck="false" autocomplete="off" placeholder="wird automatisch erzeugt"></div>
-          <div class="toolbar"><span class="grow"></span><button class="btn sm ok" data-action="cloud-connect"><i class="ti ti-plug-connected"></i> Verbinden &amp; Daten hochladen</button></div>
+        <div id="db-online" hidden>
+          <dl class="kv"><dt>Modus</dt><dd class="ok-text">Online – Firebase</dd><dt>Projekt</dt><dd id="db-project" class="mono">--</dd></dl>
+          <p class="hint">Anmeldung und Daten laufen über Firebase: Jeder nutzt einfach den normalen Link, auf jedem Gerät derselbe Stand. Rechte prüft die Datenbank selbst. Admins gelten in allen Orgas; normale Accounts können Mitglied in mehreren Orgas sein (gleiche Kennung, gleiches Passwort).</p>
+          <p class="hint">Daten aus dem früheren lokalen Modus (Klassifizierung, Berichte, Vorlagen …) lassen sich aus diesem Browser hochladen. Konten müssen online neu angelegt werden.</p>
+          <div class="toolbar"><button class="btn sm" data-action="db-migrate"><i class="ti ti-cloud-upload"></i> Lokale Daten hochladen</button></div>
         </div>
-        <div id="cloud-on" hidden>
-          <dl class="kv"><dt>Projekt</dt><dd id="cloud-project" class="mono">--</dd><dt>Status</dt><dd id="cloud-status">--</dd></dl>
-          <p class="hint">Andere Geräte verbinden sich über diesen Link. Er enthält den geheimen Datenraum-Schlüssel – nur an vertrauenswürdige Personen geben (wie ein Passwort).</p>
-          <div class="toolbar">
-            <button class="btn sm" data-action="cloud-link"><i class="ti ti-link"></i> Verbindungslink kopieren</button>
-            <span class="grow"></span>
-            <button class="btn sm danger" data-action="cloud-disconnect"><i class="ti ti-plug-connected-x"></i> Trennen</button>
-          </div>
+        <div id="db-local">
+          <dl class="kv"><dt>Modus</dt><dd class="warn-text">Lokal – nur dieser Browser</dd></dl>
+          <p class="hint">Damit alle Geräte denselben Stand haben, wird Firebase eingerichtet und die Konfiguration in <code>js/firebase-config.js</code> eingetragen (Anleitung in <code>SETUP.md</code>).</p>
         </div>
       </div>
     </div>
@@ -1193,22 +1188,23 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/orgs.js?v=20261214-5"></script>
-<script src="js/data.js?v=20261214-5"></script>
-<script src="js/util.js?v=20261214-5"></script>
-<script src="js/cloud.js?v=20261214-5"></script>
-<script src="js/audit.js?v=20261214-5"></script>
-<script src="js/local.js?v=20261214-5"></script>
-<script src="js/store.js?v=20261214-5"></script>
-<script src="js/auth.js?v=20261214-5"></script>
-<script src="js/accounts.js?v=20261214-5"></script>
-<script src="js/personal.js?v=20261214-5"></script>
-<script src="js/hr.js?v=20261214-5"></script>
-<script src="js/klassifizierung.js?v=20261214-5"></script>
-<script src="js/departments.js?v=20261214-5"></script>
-<script src="js/features.js?v=20261214-5"></script>
-<script src="js/ui.js?v=20261214-5"></script>
-<script src="js/main.js?v=20261214-5"></script>
+<script src="js/orgs.js?v=20261214-6"></script>
+<script src="js/data.js?v=20261214-6"></script>
+<script src="js/util.js?v=20261214-6"></script>
+<script src="js/firebase-config.js?v=20261214-6"></script>
+<script src="js/fbmode.js?v=20261214-6"></script>
+<script src="js/audit.js?v=20261214-6"></script>
+<script src="js/local.js?v=20261214-6"></script>
+<script src="js/store.js?v=20261214-6"></script>
+<script src="js/auth.js?v=20261214-6"></script>
+<script src="js/accounts.js?v=20261214-6"></script>
+<script src="js/personal.js?v=20261214-6"></script>
+<script src="js/hr.js?v=20261214-6"></script>
+<script src="js/klassifizierung.js?v=20261214-6"></script>
+<script src="js/departments.js?v=20261214-6"></script>
+<script src="js/features.js?v=20261214-6"></script>
+<script src="js/ui.js?v=20261214-6"></script>
+<script src="js/main.js?v=20261214-6"></script>
 </body>
 </html>
 

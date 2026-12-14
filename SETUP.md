@@ -43,32 +43,36 @@ Die FIB-Spezialbereiche (FIBCO, CID, TD, CIRG, LAW) gibt es nur beim FIB. Die Da
 des FIB liegen weiter unter den bisherigen `fib_…`-Schlüsseln, bestehende Konten
 und Daten bleiben also erhalten.
 
-## Gemeinsame Datenbank (Firebase) – alle Geräte mit demselben Stand
+## Online-Modus (Firebase) – ein Link für alle, auf jedem Gerät derselbe Stand
 
-Ohne Einrichtung liegen Konten und Daten nur im jeweiligen Browser (siehe „Lokaler Demo-Modus“).
-Mit einer kostenlosen Firebase-Datenbank teilen sich alle Geräte denselben Stand – live:
-Konten, Profile, Berichte, Erinnerungen, Audit-Log und Orga-Einstellungen aller Orgas.
+Ist in `js/firebase-config.js` eine Firebase-Konfiguration eingetragen, laufen Anmeldung und
+alle Daten über Firebase. Jeder nutzt einfach den normalen Link der Website (GitHub Pages) und
+meldet sich mit Kennung + Passwort an. Rechte (Orga, Rollen, Einzelrechte) prüft die Datenbank
+selbst über `firestore.rules` – nicht nur die Oberfläche. Ohne Konfiguration (`null`) bleibt
+alles im lokalen Browser-Modus.
+
+### Einrichtung (einmalig, kostenlos)
 
 1. <https://console.firebase.google.com> → **Projekt hinzufügen** (Google Analytics nicht nötig).
-2. **Build → Firestore Database → Datenbank erstellen** (Standort z. B. `europe-west3`, Produktionsmodus).
-3. Unter **Regeln** den Inhalt der Datei `firestore.rules` aus diesem Repository einfügen → **Veröffentlichen**.
-4. **Projekteinstellungen → Allgemein → Meine Apps → Web-App (`</>`)** hinzufügen. Den angezeigten
-   Block `const firebaseConfig = { … }` kopieren.
-5. Im Portal als Admin: **Einstellungen → Gemeinsame Datenbank** → Block einfügen →
-   **Verbinden & Daten hochladen**. Dabei wird ein geheimer *Datenraum-Schlüssel* erzeugt und
-   alle Daten dieses Browsers (alle Orgas) werden hochgeladen.
-6. **Verbindungslink kopieren** und an die anderen Geräte/Personen geben. Wer den Link öffnet,
-   wird nach einer Bestätigung verbunden und arbeitet ab dann mit dem gemeinsamen Stand.
+2. **Build → Authentication → Jetzt starten → Anbietermethode „E-Mail/Passwort“ aktivieren.**
+3. **Build → Firestore Database → Datenbank erstellen** (Standort z. B. `europe-west3`, Produktionsmodus).
+4. Firestore → **Regeln**: Inhalt von `firestore.rules` einfügen → **Veröffentlichen**.
+5. **Projekteinstellungen → Allgemein → Meine Apps → Web-App (`</>`)** hinzufügen und den Block
+   `firebaseConfig = { … }` in `js/firebase-config.js` eintragen (statt `null`).
+6. Authentication → Einstellungen → **Autorisierte Domains**: `asandev23.github.io` hinzufügen.
+7. Seite öffnen → **Ersteinrichtung**: Der erste Admin gilt für alle Orgas. Das bitte direkt nach
+   dem Veröffentlichen machen – wer zuerst einrichtet, wird Admin.
 
-Wichtig:
-- Der Verbindungslink enthält den Datenraum-Schlüssel – wie ein Passwort behandeln. Wer ihn hat,
-  kann die gespeicherten Daten (auch Passwort-Hashes) lesen. Die Anmeldung mit Kennung und
-  Passwort gilt zusätzlich wie gewohnt.
-- Gleichzeitige Änderungen: App-Daten werden pro Bereich zusammengeführt, das Audit-Log wird
-  vereinigt; bei Konten und Einstellungen gewinnt die neueste Änderung.
-- Ist die Datenbank nicht erreichbar, arbeitet die Seite mit dem Stand des Browsers weiter und
-  lädt Änderungen hoch, sobald die Verbindung wieder steht.
-- Trennen (Einstellungen) betrifft nur den jeweiligen Browser; die Daten in Firebase bleiben.
+### Konten und Rechte
+
+- **Admins** gelten in allen Orgas (`admins/…`).
+- Normale Accounts sind **Mitglied einer oder mehrerer Orgas** mit eigenen Rollen je Orga. Legt ein
+  Admin einer anderen Orga eine schon vorhandene Kennung an, wird der Account nur hinzugefügt –
+  die Person meldet sich mit ihrem bisherigen Passwort an.
+- „Neues Passwort vergeben“ macht den alten Login sofort ungültig.
+- Konten aus dem lokalen Modus lassen sich nicht übertragen (Passwörter liegen nur verschlüsselt im
+  Browser) und werden online neu angelegt. App-Daten (Klassifizierung, Berichte, Vorlagen …) lädt
+  ein Admin unter **Einstellungen → Datenbank → Lokale Daten hochladen** hoch.
 
 ## Weitere Funktionen
 
@@ -117,7 +121,7 @@ komplette lokale Stand ersetzt. Die Datei bitte sicher aufbewahren.
 
 ### Grenzen des Demo-Modus
 
-- Nutzerkonten und Daten werden nicht zwischen Geräten oder Browsern geteilt (dafür: gemeinsame Datenbank, siehe oben).
+- Nutzerkonten und Daten werden nicht zwischen Geräten oder Browsern geteilt (dafür: Online-Modus, siehe oben).
 - Vorhandene Daten in Firebase werden durch diese Umstellung weder übernommen noch gelöscht.
 - Alte Firebase-Zugangsdaten funktionieren im lokalen Demo-Modus nicht; richte hier einen neuen Admin ein.
 - Browserdaten löschen entfernt auch die lokalen Konten und App-Daten (vorher ein Backup herunterladen).

@@ -49,7 +49,7 @@ function _authContext(auth){return auth===LOCAL.secAuth?LOCAL.secAuth:LOCAL.auth
 // Konto-Datensätze bekommen einen Zeitstempel – damit gewinnt beim Admin-Abgleich die neueste Fassung
 function _stamp(col,data){return col==='fib_users'&&data&&typeof data==='object'?{...data,syncAt:Date.now()}:data;}
 function _merge(oldData,newData){const out={...(oldData||{})};for(const [k,v] of Object.entries(newData||{})){if(v&&v.__localDeleteField)delete out[k];else out[k]=v;}return out;}
-function initLocalMode(){if(LOCAL.ready)return Promise.resolve(true);LOCAL.db=_read(LOCAL_DB_KEY,{});LOCAL._authUsers=_read(LOCAL_AUTH_KEY,{});LOCAL.storeApi={
+function initLocalMode(){if(FBMODE)return initFirebaseMode();if(LOCAL.ready)return Promise.resolve(true);LOCAL.db=_read(LOCAL_DB_KEY,{});LOCAL._authUsers=_read(LOCAL_AUTH_KEY,{});LOCAL.storeApi={
  doc:(_db,col,id)=>({col,id}),collection:(_db,col)=>({col}),
  getDoc:async ref=>{_refresh();return _snapshot(ref);},
  getDocs:async col=>(_refresh(),{forEach:fn=>Object.entries(LOCAL.db[col.col]||{}).forEach(([id,data])=>fn({id,data:()=>_clone(data)}))}),
@@ -93,7 +93,7 @@ function initLocalMode(){if(LOCAL.ready)return Promise.resolve(true);LOCAL.db=_r
 // Änderungen aus anderen Tabs: Daten neu laden, offene Listener benachrichtigen,
 // Abmeldung bzw. Kontowechsel übernehmen.
 window.addEventListener('storage',e=>{
- if(!LOCAL.ready||e.storageArea!==localStorage)return;
+ if(FBMODE||!LOCAL.ready||e.storageArea!==localStorage)return;
  if(e.key===LOCAL_DB_KEY||e.key===LOCAL_AUTH_KEY||e.key===null){
   try{_refresh();}catch(err){console.error('Lokale Konten nicht lesbar',err);return;}
   for(const k of _localListeners.keys()){const i=k.indexOf('/');_notify({col:k.slice(0,i),id:k.slice(i+1)});}
@@ -105,7 +105,7 @@ window.addEventListener('storage',e=>{
  }
 });
 function localDoc(col,id){return LOCAL.storeApi.doc(LOCAL.db,col,id);}
-function localLoginAddress(username,key){return `${username}+${key}@fib.local`;}
+function localLoginAddress(username,key){return `${username}+${key}@${FBMODE?(FIREBASE_CONFIG.authDomain||FIREBASE_CONFIG.projectId+'.firebaseapp.com'):'fib.local'}`;}
 function usernameFromLocalAddress(user){const local=(user&&user.email||'').split('@')[0]||'';const [username,key]=local.split('+');return{username:(username||'').toLowerCase(),key:key||''};}
 function newLocalKey(){return Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');}
 function isPermissionError(e){return !!(e&&e.code==='permission-denied');}
@@ -127,7 +127,7 @@ function _orgStores(){
     db:_read(`${o.id}_local_db_v1`,{}),auth:_read(`${o.id}_local_auth_v1`,{})}));
 }
 function _loginEmail(username,key){return `${username}+${key}@fib.local`;}
-function portalSyncAdmins(){
+function portalSyncAdmins(){if(FBMODE)return;
   let stores;
   try{stores=_orgStores();}catch(e){console.warn('Admin-Abgleich übersprungen (Daten nicht lesbar)',e);return;}
   const names=new Set();
@@ -173,7 +173,7 @@ function portalSyncAdmins(){
   changed.forEach(st=>{try{_write(st.dbKey,st.db);_write(st.authKey,st.auth);}catch(e){console.error('Admin-Abgleich: Speichern fehlgeschlagen',st.id,e);}});
 }
 // Globalen Admin aus allen Orgas löschen
-function portalDeleteAdminEverywhere(username){
+function portalDeleteAdminEverywhere(username){if(FBMODE)return fbDeleteAdminEverywhere(username);
   _orgStores().forEach(st=>{
     if(!(st.db.fib_users||{})[username])return;
     delete st.db.fib_users[username];
@@ -183,7 +183,7 @@ function portalDeleteAdminEverywhere(username){
   });
 }
 // Beim Orga-Wechsel als Admin angemeldet bleiben
-function portalCarrySession(targetOrg){
+function portalCarrySession(targetOrg){if(FBMODE)return;
   try{
     const email=localStorage.getItem(LOCAL_SESSION_KEY);if(!email)return;
     const acc=((LOCAL.db.fib_users)||{})[email.split('+')[0]];

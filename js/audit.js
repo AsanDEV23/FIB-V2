@@ -15,11 +15,18 @@ const AUDIT_TYPES={
   settings:['Einstellungen','ti-settings']
 };
 
+let _auditCache=[],_auditUnsub=null;
 function auditRead(org){
+  if(FBMODE)return _auditCache;
   try{const v=JSON.parse(localStorage.getItem(org?`${org}_audit_v1`:AUDIT_KEY)||'[]');return Array.isArray(v)?v:[];}catch(e){return[];}
 }
 // type: siehe AUDIT_TYPES · text: was passiert ist · by: optional (sonst angemeldeter Nutzer)
 function auditLog(type,text,by){
+  if(FBMODE){
+    const e={at:Date.now(),by:by||(typeof currentUser!=='undefined'&&currentUser)||'',type,text:String(text||'').slice(0,500)};
+    if(!FBX.ready||!FBX.auth.currentUser)return Promise.resolve();
+    return FBX.fs.addDoc(fbCol(fbp.audit()),e).catch(err=>console.warn('Audit-Log nicht gespeichert',err.code||err));
+  }
   try{
     const list=auditRead();
     list.push({at:Date.now(),by:by||(typeof currentUser!=='undefined'&&currentUser)||'',type,text:String(text||'').slice(0,500)});
@@ -27,7 +34,18 @@ function auditLog(type,text,by){
     localStorage.setItem(AUDIT_KEY,JSON.stringify(list));
   }catch(e){console.warn('Audit-Log nicht gespeichert',e);}
   if($('v-audit')&&$('v-audit').classList.contains('act'))renderAudit();
+  return Promise.resolve();
 }
+// Online: Protokoll live abonnieren (nur wer es sehen darf)
+function auditStartLive(){
+  if(!FBMODE||_auditUnsub||!hasRole('audit'))return;
+  const q=FBX.fs.query(fbCol(fbp.audit()),FBX.fs.orderBy('at','desc'),FBX.fs.limit(AUDIT_MAX));
+  _auditUnsub=FBX.fs.onSnapshot(q,snap=>{
+    const l=[];snap.forEach(d=>l.push(d.data()));_auditCache=l.reverse();
+    if($('v-audit')&&$('v-audit').classList.contains('act'))renderAudit();
+  },err=>console.warn('Audit-Log nicht lesbar',err.code||err));
+}
+function auditStopLive(){if(_auditUnsub){_auditUnsub();_auditUnsub=null;}_auditCache=[];}
 
 let _auditPage=0;
 const AUDIT_PER_PAGE=50;

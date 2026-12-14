@@ -1,27 +1,145 @@
 rules_version = '2';
 
-// Orga-Portal · Firestore-Regeln für die gemeinsame Datenbank
-// In der Firebase-Konsole unter Firestore Database → Regeln einfügen und veröffentlichen.
+// =====================================================================
+// Orga-Portal · Firestore-Sicherheitsregeln (Online-Modus)
+// In der Firebase-Konsole unter Firestore Database → Regeln einfügen und
+// veröffentlichen (siehe SETUP.md).
 //
-// Alle Daten liegen unter portal_spaces/<datenraum-schlüssel>/kv/<speicherstand>.
-// Der Datenraum-Schlüssel ist ein langer Zufallswert (mind. 32 Zeichen) und wirkt
-// wie ein Passwort: Einzelne Dokumente dürfen nur gelesen/geschrieben werden, wenn
-// man den Schlüssel kennt – Auflisten oder Löschen ist für niemanden erlaubt.
+// Prinzip:
+//  - Angemeldet wird über Firebase Authentication. Die Login-Adresse hat die Form
+//    <kennung>+<schlüssel>@… . Der Schlüssel muss mit login/<kennung>.key
+//    übereinstimmen – vergibt ein Admin ein neues Passwort, wird der alte Login
+//    damit sofort ungültig.
+//  - admins/<kennung> = globaler Admin (alle Orgas).
+//  - orgs/<orga>/users/<kennung>.roles = Mitgliedschaft und Rollen in einer Orga.
+//    Die Rollen werden HIER geprüft, nicht nur in der Oberfläche.
+// =====================================================================
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /portal_spaces/{space}/kv/{key} {
-      function validSpace() { return space.size() >= 32 && space.size() <= 128; }
-      function validKey() { return key.matches('^[a-z]{2,8}_(local_db_v1|local_auth_v1|local_data_v1|org_cfg_v1|audit_v1)$'); }
-      allow get: if validSpace() && validKey();
-      allow create, update: if validSpace() && validKey()
-        && request.resource.data.keys().hasOnly(['v', 'at', 'dev', 'by'])
-        && (request.resource.data.v == null || request.resource.data.v is string)
-        && request.resource.data.at is number
-        && request.resource.data.dev is string
-        && request.resource.data.by is string;
-      allow list, delete: if false;
+
+    // ---------- Hilfsfunktionen ----------
+    function orgIds() { return ['fib', 'lspd', 'sahp', 'li', 'ems', 'ng', 'gov']; }
+    function signedIn() { return request.auth != null && request.auth.token.email != null; }
+    function localPart() { return request.auth.token.email.split('@')[0]; }
+    function uname() { return localPart().split('[+]')[0]; }
+    function ukey() { return localPart().split('[+]').size() > 1 ? localPart().split('[+]')[1] : ''; }
+
+    function loginPath(u) { return /databases/$(database)/documents/login/$(u); }
+    function adminPath(u) { return /databases/$(database)/documents/admins/$(u); }
+    function memberPath(org, u) { return /databases/$(database)/documents/orgs/$(org)/users/$(u); }
+    function bootPath() { return /databases/$(database)/documents/meta/bootstrap; }
+
+    // Angemeldet und Login-Schlüssel aktuell
+    function active() {
+      return signedIn() && ukey() != ''
+        && exists(loginPath(uname()))
+        && get(loginPath(uname())).data.key == ukey();
     }
-    // alles andere gesperrt
+    function isAdmin() { return active() && exists(adminPath(uname())); }
+    function member(org) {
+      return active() && exists(memberPath(org, uname()))
+        && get(memberPath(org, uname())).data.get('disabled', false) != true;
+    }
+    function myRoles(org) { return get(memberPath(org, uname())).data.get('roles', []); }
+    // Admin, oder Mitglied mit einer der Rollen (Leaderschaft darf alles außer Admin-Sachen).
+    // Leere Liste = jedes Mitglied der Orga.
+    function can(org, roles) {
+      return isAdmin() || (member(org) && (roles.size() == 0 || myRoles(org).hasAny(roles.concat(['leader']))));
+    }
+
+    // Ersteinrichtung: schreibt der Nutzer gerade (im selben Batch) den Bootstrap-Marker?
+    function bootstrapping() {
+      return signedIn() && !exists(bootPath()) && existsAfter(bootPath())
+        && getAfter(bootPath()).data.by == uname();
+    }
+
+    // Rechte je Datenbereich (wie STORE_KEYS in js/store.js)
+    function hrAny() { return ['hr', 'hr:rang', 'hr:ein', 'hr:kue', 'hr:san', 'hr:pa', 'hr:az', 'hr:tpl', 'hr:send']; }
+    function storeKeys() { return ['kl', 'maOrder', 'extraTrainings', 'tpls', 'fc', 'cid', 'cirgEvents', 'cirgLogs', 'lawCases', 'reports', 'reminders']; }
+    function deptRole(key) {
+      return key == 'fc' ? ['fibco']
+        : key == 'cid' ? ['cid']
+        : (key == 'cirgEvents' || key == 'cirgLogs') ? ['cirg']
+        : key == 'lawCases' ? ['law']
+        : key == 'reports' ? ['rep']
+        : key == 'reminders' ? hrAny().concat(['rep'])
+        : [];
+    }
+    function readRoles(key) { return key == 'tpls' ? hrAny() : deptRole(key); }
+    function writeRoles(key) {
+      return key == 'tpls' ? ['hr', 'hr:tpl']
+        : key == 'extraTrainings' ? ['td']
+        : deptRole(key);
+    }
+
+    // ---------- Globale Dokumente ----------
+    match /meta/bootstrap {
+      allow get: if true;
+      allow create: if signedIn() && !exists(bootPath())
+        && request.resource.data.by == uname()
+        && existsAfter(adminPath(uname()))
+        && getAfter(loginPath(uname())).data.key == ukey();
+      allow update, delete: if false;
+    }
+
+    match /login/{u} {
+      allow get: if true;                 // nötig, um vor der Anmeldung den Schlüssel zu finden
+      allow list: if false;
+      allow create, update: if isAdmin()
+        || (bootstrapping() && u == uname() && request.resource.data.key == ukey());
+      // Pflicht-Passwortwechsel: nur "mustChange" auf false setzen
+      allow update: if active() && u == uname()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mustChange'])
+        && request.resource.data.mustChange == false;
+      allow delete: if isAdmin();
+    }
+
+    match /admins/{u} {
+      allow get: if signedIn();
+      allow list: if isAdmin();
+      allow create, update: if (isAdmin() || (bootstrapping() && u == uname()))
+        && request.resource.data.keys().hasOnly(['at']);
+      allow delete: if isAdmin();
+    }
+
+    // ---------- Daten je Orga ----------
+    match /orgs/{org} {
+      match /users/{u} {
+        allow get: if isAdmin() || (active() && u == uname());
+        allow list: if isAdmin();
+        allow write: if isAdmin() && org in orgIds();
+      }
+      match /profiles/{u} {
+        allow read: if isAdmin() || member(org);
+        allow write: if isAdmin() || (member(org) && u == uname());
+      }
+      match /data/{key} {
+        allow read: if key in storeKeys() && can(org, readRoles(key));
+        allow write: if key in storeKeys() && org in orgIds() && can(org, writeRoles(key))
+          && request.resource.data.keys().hasOnly(['v', 'at', 'by'])
+          && request.resource.data.v is string;
+      }
+      match /meta/cfg {
+        allow read: if isAdmin() || member(org);
+        allow write: if isAdmin() && org in orgIds();
+      }
+      match /meta/stats {
+        allow read: if isAdmin() || member(org);
+        allow write: if (isAdmin() || member(org)) && org in orgIds()
+          && request.resource.data.keys().hasOnly(['members', 'at']);
+      }
+      match /audit/{id} {
+        allow read: if isAdmin() || (member(org) && myRoles(org).hasAny(['leader', 'audit']));
+        allow create: if (isAdmin() || member(org)) && org in orgIds()
+          && request.resource.data.keys().hasOnly(['at', 'by', 'type', 'text'])
+          && request.resource.data.by == uname()
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 600;
+        allow update, delete: if false;
+      }
+    }
+
+    // Alles andere gesperrt
     match /{document=**} {
       allow read, write: if false;
     }

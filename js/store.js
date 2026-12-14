@@ -15,7 +15,40 @@ function storeActivity(){return Object.values(_activity).sort((a,b)=>b.at-a.at);
 // Bereiche von Abteilungen, die es in dieser Orga nicht gibt, werden nicht gezeichnet
 function _deptMissing(key){if(key==='reports'&&!ORG.reports)return true;const d=STORE_KEYS[key][1];return !!(d&&DEPT_MODULES[d]&&!DEPTS[d]);}
 function _publish(key){if(typeof renderActivity==='function')renderActivity();if(_deptMissing(key))return;(STORE_HOOKS[key]||[]).forEach(fn=>{try{fn(DB[key]);}catch(e){console.error('Render-Fehler',key,e);}});}
-function stopStore(){Object.keys(STORE_KEYS).forEach(k=>{DB[k]=clone(STORE_KEYS[k][2]);});}
+function stopStore(){_fbUnsubs.forEach(f=>{try{f();}catch(e){}});_fbUnsubs=[];Object.keys(STORE_KEYS).forEach(k=>{DB[k]=clone(STORE_KEYS[k][2]);});}
+// ---------- Online-Modus: jeder Bereich ist ein eigenes Dokument, live abonniert ----------
+let _fbUnsubs=[];
+function _fbParse(k,d){try{return d&&typeof d.v==='string'?JSON.parse(d.v):clone(STORE_KEYS[k][2]);}catch(e){console.error('Daten beschädigt',k,e);return clone(STORE_KEYS[k][2]);}}
+function _fbStartStore(){
+  setLocalStatus('loading');
+  stopStore();
+  const keys=Object.keys(STORE_KEYS).filter(k=>canReadKey(k)&&!_deptMissing(k));
+  Object.keys(STORE_KEYS).filter(k=>!keys.includes(k)).forEach(_publish);
+  const first=new Set(keys);if(!first.size)setLocalStatus('ok');
+  keys.forEach(k=>{
+    _fbUnsubs.push(FBX.fs.onSnapshot(fbDoc(fbp.data(k)),snap=>{
+      const d=snap.exists()?snap.data():null;
+      const next=_fbParse(k,d);
+      if(d&&d.at)_activity[k]={key:k,at:d.at,by:d.by||''};else delete _activity[k];
+      const changed=first.has(k)||JSON.stringify(next)!==JSON.stringify(DB[k]);
+      DB[k]=next;
+      if(changed)_publish(k);
+      if(first.delete(k)&&!first.size)setLocalStatus('ok');
+    },err=>{console.error('Live-Daten',k,err);setLocalStatus('err');}));
+  });
+}
+async function _fbMutate(key,fn){
+  const ref=fbDoc(fbp.data(key)),at=Date.now();let next,cancelled=false;
+  await FBX.fs.runTransaction(FBX.db,async tx=>{
+    const s=await tx.get(ref);
+    next=fn(clone(_fbParse(key,s.exists()?s.data():null)));
+    cancelled=next===undefined;
+    if(!cancelled)tx.set(ref,{v:JSON.stringify(next),at,by:currentUser||''});
+  });
+  if(cancelled)return undefined;
+  DB[key]=next;_activity[key]={key,at,by:currentUser||''};
+  return next;
+}
 // Wirft bei beschädigten Daten absichtlich einen Fehler, damit nie ein „leerer“
 // Stand über vorhandene Daten geschrieben wird.
 function _readLocalData(){
@@ -33,6 +66,7 @@ function _applyLocalData(stored,force){
   });
 }
 async function startStore(){
+  if(FBMODE)return _fbStartStore();
   setLocalStatus('loading');
   try{
     _applyLocalData(_readLocalData(),true);
@@ -43,6 +77,18 @@ async function localMutate(key,fn,auditText){
   if(!STORE_KEYS[key])throw new Error('unknown-store-key');
   if(!canWriteKey(key)){showToast('Keine Berechtigung für diesen Bereich',{type:'err'});throw new Error('no-permission');}
   setLocalStatus('saving');
+  if(FBMODE){
+    try{
+      const next=await _fbMutate(key,fn);
+      setLocalStatus('ok');
+      if(next===undefined)return clone(DB[key]);
+      _publish(key);_auditMutation(key,auditText);return next;
+    }catch(e){
+      console.error('Speichern',key,e);setLocalStatus('err');
+      showToast(fbIsPermission(e)?'Keine Berechtigung – die Datenbank hat das Speichern abgelehnt':'Speichern fehlgeschlagen – Verbindung prüfen',{type:'err'});
+      throw e;
+    }
+  }
   try{
     // Immer vom aktuell gespeicherten Stand ausgehen – ein anderer Tab kann
     // inzwischen etwas geändert haben. Sonst würden dessen Änderungen überschrieben.
@@ -55,10 +101,7 @@ async function localMutate(key,fn,auditText){
     const data={...(stored.data||{})};Object.keys(STORE_KEYS).forEach(k=>data[k]=DB[k]);
     localStorage.setItem(_LOCAL_DATA_KEY,JSON.stringify({data,activity:_activity}));
     _publish(key);setLocalStatus('ok');
-    if(typeof auditLog==='function'&&auditText!==false){
-      const lbl=(typeof AREA_LABELS!=='undefined'&&AREA_LABELS[key]||[key])[0];
-      auditLog(key==='reports'?'report':key==='reminders'?'reminder':'data',auditText||`${lbl} geändert`);
-    }
+    _auditMutation(key,auditText);
     return next;
   }catch(e){
     console.error('localMutate',key,e);setLocalStatus('err');
@@ -69,9 +112,14 @@ async function localMutate(key,fn,auditText){
     throw e;
   }
 }
+function _auditMutation(key,auditText){
+  if(typeof auditLog!=='function'||auditText===false)return;
+  const lbl=(typeof AREA_LABELS!=='undefined'&&AREA_LABELS[key]||[key])[0];
+  auditLog(key==='reports'?'report':key==='reminders'?'reminder':'data',auditText||`${lbl} geändert`);
+}
 // Änderungen aus anderen Tabs desselben Browsers übernehmen
 window.addEventListener('storage',e=>{
-  if(e.storageArea!==localStorage)return;
+  if(FBMODE||e.storageArea!==localStorage)return;
   if(e.key===_LOCAL_DATA_KEY||e.key===null){
     if(typeof currentUser==='undefined'||!currentUser)return;
     try{_applyLocalData(_readLocalData(),false);}catch(err){console.error('Daten aus anderem Tab nicht lesbar',err);setLocalStatus('err');}
@@ -86,7 +134,7 @@ async function removeWithUndo(key,itemK,label){
   }}});
 }
 function setLocalStatus(s){
-  const map={ok:['var(--gr)',CLOUD.ok?'SYNC':'LOKAL',4],'cloud-err':['var(--wa)','OFFLINE',2],err:['var(--re)','SPEICHERFEHLER',1],loading:['var(--wa)','Lade …',2],saving:['var(--wa)','Speichert …',3],off:['var(--mu)','LOKAL',0]};
+  const map={ok:['var(--gr)',FBMODE?'ONLINE':'LOKAL',4],err:['var(--re)','SPEICHERFEHLER',1],loading:['var(--wa)','Lade …',2],saving:['var(--wa)','Speichert …',3],off:['var(--mu)','LOKAL',0]};
   const [col,txt,bars]=map[s]||['var(--mu)',s,0];
   ['local-status','local-status-cfg'].forEach(id=>{const el=$(id);if(el){el.style.color=col;el.textContent=txt;}});
   const pill=$('local-pill');if(pill){pill.hidden=s!=='err';pill.classList.toggle('err',s==='err');}
@@ -199,8 +247,22 @@ document.addEventListener('visibilitychange',()=>{
 // Profile und App-Daten. Wiederherstellen ersetzt den kompletten lokalen Stand.
 const _BACKUP_KEYS=[LOCAL_DB_KEY,LOCAL_AUTH_KEY,_LOCAL_DATA_KEY];
 const _BACKUP_OPTIONAL=[ORG_CFG_KEY,`${ORG_PREFIX}_audit_v1`];
+function _download(name,obj){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));
+  a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
 function backupExport(){
   if(!hasRole('admin')){showToast('Nur für Admins',{type:'err'});return;}
+  if(FBMODE){
+    const data={};Object.keys(STORE_KEYS).forEach(k=>{data[k]=DB[k];});
+    let cfg=null;try{cfg=JSON.parse(localStorage.getItem(ORG_CFG_KEY)||'null');}catch(e){}
+    _download(`${ORG.id}-daten-${new Date().toISOString().slice(0,10)}.json`,{app:'fib-v2',version:2,mode:'online',org:ORG.id,exportedAt:new Date().toISOString(),exportedBy:currentUser||'',data,cfg});
+    auditLog('settings','Daten-Backup heruntergeladen');
+    showToast('Backup heruntergeladen (App-Daten und Einstellungen, ohne Konten)');
+    return;
+  }
   const keys={};
   try{_BACKUP_KEYS.concat(_BACKUP_OPTIONAL).forEach(k=>{const raw=localStorage.getItem(k);keys[k]=raw==null?null:JSON.parse(raw);});}
   catch(e){showToast('Lokale Daten sind beschädigt und konnten nicht gesichert werden',{type:'err'});throw e;}
@@ -220,10 +282,22 @@ async function backupImport(_,input){
   if(!hasRole('admin')){showToast('Nur für Admins',{type:'err'});return;}
   let payload;
   try{payload=JSON.parse(await file.text());}catch(_){showToast('Datei ist kein gültiges JSON',{type:'err'});return;}
-  if(!payload||payload.app!=='fib-v2'||!payload.keys||typeof payload.keys!=='object'||!_BACKUP_KEYS.every(k=>k in payload.keys)){
+  if(!payload||payload.app!=='fib-v2'||(!FBMODE&&(!payload.keys||typeof payload.keys!=='object'||!_BACKUP_KEYS.every(k=>k in payload.keys)))){
     showToast('Das ist keine gültige Backup-Datei',{type:'err'});return;
   }
-  const bOrg=payload.org||'fib';
+  const bOrg0=payload.org||'fib';
+  if(FBMODE){
+    if(bOrg0!==ORG.id){showToast(`Dieses Backup gehört zur Orga ${(ORG_BY_ID[bOrg0]||{}).short||bOrg0}`,{type:'err'});return;}
+    // Online-Backup (data) oder Backup aus dem lokalen Modus (keys[…_local_data_v1].data)
+    const data=payload.data||((payload.keys||{})[_LOCAL_DATA_KEY]||{}).data;
+    if(!data){showToast('Das Backup enthält keine App-Daten',{type:'err'});return;}
+    const ok2=await uiConfirm('App-Daten aus dem Backup in die Online-Datenbank übernehmen? Gleichnamige Bereiche werden ersetzt. Konten sind nicht enthalten.',{title:'Backup wiederherstellen',okText:'Übernehmen',danger:true});
+    if(!ok2)return;
+    try{const n=await fbWriteSections(ORG.id,data);auditLog('settings',`Backup eingespielt (${n} Bereiche)`);showToast(`${n} Bereiche wiederhergestellt`);}
+    catch(e){showToast('Wiederherstellen fehlgeschlagen: '+(e.code||e.message),{type:'err'});}
+    return;
+  }
+  const bOrg=bOrg0;
   if(bOrg!==ORG.id){showToast(`Dieses Backup gehört zur Orga ${(ORG_BY_ID[bOrg]||{}).short||bOrg} – bitte dort wiederherstellen`,{type:'err'});return;}
   const users=Object.keys((payload.keys[LOCAL_DB_KEY]||{}).fib_users||{});
   const when=payload.exportedAt?new Date(payload.exportedAt).toLocaleString('de-DE'):'unbekannt';
@@ -233,7 +307,6 @@ async function backupImport(_,input){
     _BACKUP_KEYS.concat(_BACKUP_OPTIONAL.filter(k=>k in payload.keys)).forEach(k=>{const v=payload.keys[k];if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));});
   }catch(e){showToast('Wiederherstellen fehlgeschlagen: '+(e.message||e),{type:'err'});throw e;}
   auditLog('settings',`Backup vom ${when} wiederhergestellt`);
-  await cloudFlush();
   location.reload();
 }
 Object.assign(CHANGES,{'backup-import':backupImport});

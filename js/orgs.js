@@ -241,7 +241,7 @@ function renderOrgPicker(){
   const last=(()=>{try{return localStorage.getItem('portal_last_org')||'';}catch(e){return'';}})();
   grid.innerHTML=ORG_LIST.map(o=>{
     const n=orgHasLocalData(o.id);
-    const state=n?`<span class="org-state ok">${n} Konto${n===1?'':'en'} eingerichtet</span>`
+    const state=(typeof FBMODE!=='undefined'&&FBMODE)?'<span class="org-state ok">Online</span>':n?`<span class="org-state ok">${n} Konto${n===1?'':'en'} eingerichtet</span>`
                  :'<span class="org-state">Noch nicht eingerichtet</span>';
     return`<button type="button" class="org-card${o.id===last?' last':''}" style="--c:${o.color}" data-action="org-pick" data-arg="${o.id}">
       <span class="org-card-top">
