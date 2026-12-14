@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" onerror="document.documentElement.classList.add('no-icons')">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -188,7 +188,7 @@
     <i class="ti ti-search"></i><span>Suchen …</span><kbd>Strg K</kbd>
   </button>
   <div class="topbar-right">
-    <div class="status-pill" title="Verbindungsstatus">
+    <div class="status-pill" id="local-pill" title="Speicherstatus" hidden>
       <span class="signal" id="local-dot" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
       <span id="local-status">LOKAL</span>
     </div>
@@ -223,7 +223,6 @@
     </div>
     <div class="hero-side">
       <span class="clock-lg" id="clk">00:00:00</span>
-      <button class="btn" data-action="palette"><i class="ti ti-search"></i> Schnellsuche</button>
     </div>
   </div>
 
@@ -264,7 +263,7 @@
 
 <!-- ===================== MITARBEITERVERZEICHNIS ===================== -->
 <section class="view" id="v-ma">
-  <div class="mh"><div><h1>Mitarbeiterverzeichnis</h1><p class="mh-sub">Live aus dem Google Sheet · aktualisiert alle 30 Sekunden</p></div><span class="badge" id="ma-badge">-- AGENTEN</span></div>
+  <div class="mh"><div><h1>Mitarbeiterverzeichnis</h1><p class="mh-sub">Live aus dem Google Sheet · aktualisiert alle 30 Sekunden</p></div></div>
   <div class="toolbar">
     <div class="sw grow"><i class="ti ti-search"></i>
       <input class="fi si" id="ma-search" placeholder="Name, Pass-ID, Rang, DN, Abteilung …" data-input="ma-filter" aria-label="Suche">
@@ -290,7 +289,7 @@
 
 <!-- ===================== HR-MODULE (Formular links, Discord-Vorschau rechts) ===================== -->
 <section class="view" id="v-rang" data-roles="hr">
-  <div class="mh"><div><h1>Ranganpassung</h1><p class="mh-sub">Beförderung oder Degradierung bekanntgeben</p></div><span class="badge">HR</span></div>
+  <div class="mh"><div><h1>Ranganpassung</h1><p class="mh-sub">Beförderung oder Degradierung bekanntgeben</p></div></div>
   <div class="hr-grid">
     <div class="pan"><div class="pan-h"><div class="pan-t"><i class="ti ti-forms"></i> Angaben</div></div><div class="pan-b">
       <div data-lookup="ra"></div>
@@ -314,7 +313,7 @@
 </section>
 
 <section class="view" id="v-ein" data-roles="hr">
-  <div class="mh"><div><h1>Einstellung</h1><p class="mh-sub">Neue Mitarbeiter im Bureau willkommen heißen</p></div><span class="badge">HR</span></div>
+  <div class="mh"><div><h1>Einstellung</h1><p class="mh-sub">Neue Mitarbeiter im Bureau willkommen heißen</p></div></div>
   <div class="hr-grid">
     <div class="pan"><div class="pan-h"><div class="pan-t"><i class="ti ti-forms"></i> Angaben</div></div><div class="pan-b">
       <div data-lookup="es"></div>
@@ -343,7 +342,7 @@
 </section>
 
 <section class="view" id="v-kue" data-roles="hr">
-  <div class="mh"><div><h1>Kündigung</h1><p class="mh-sub">Entlassung mit Begründung bekanntgeben</p></div><span class="badge">HR</span></div>
+  <div class="mh"><div><h1>Kündigung</h1><p class="mh-sub">Entlassung mit Begründung bekanntgeben</p></div></div>
   <div class="hr-grid">
     <div class="pan"><div class="pan-h"><div class="pan-t"><i class="ti ti-forms"></i> Angaben</div></div><div class="pan-b">
       <div data-lookup="ku"></div>
@@ -363,7 +362,7 @@
 </section>
 
 <section class="view" id="v-san" data-roles="hr">
-  <div class="mh"><div><h1>Sanktion</h1><p class="mh-sub">Verwarnungen und Sanktionen ausstellen</p></div><span class="badge">HR</span></div>
+  <div class="mh"><div><h1>Sanktion</h1><p class="mh-sub">Verwarnungen und Sanktionen ausstellen</p></div></div>
   <div class="hr-grid">
     <div class="pan"><div class="pan-h"><div class="pan-t"><i class="ti ti-forms"></i> Angaben</div></div><div class="pan-b">
       <div data-lookup="sa"></div>
@@ -391,7 +390,7 @@
 </section>
 
 <section class="view" id="v-pa" data-roles="hr">
-  <div class="mh"><div><h1>Personalakte</h1><p class="mh-sub">Personalakte aus dem Verzeichnis erstellen</p></div><span class="badge">HR</span></div>
+  <div class="mh"><div><h1>Personalakte</h1><p class="mh-sub">Personalakte aus dem Verzeichnis erstellen</p></div></div>
   <div class="hr-grid">
     <div class="pan"><div class="pan-h"><div class="pan-t"><i class="ti ti-forms"></i> Angaben</div></div><div class="pan-b">
       <div data-lookup="pa"></div>
@@ -412,7 +411,7 @@
 </section>
 
 <section class="view" id="v-az" data-roles="hr">
-  <div class="mh"><div><h1>AZ-System</h1><p class="mh-sub">Arbeitszeugnis übermitteln – Zeugnis als Anhang beifügen</p></div><span class="badge">ARBEITSZEUGNIS</span></div>
+  <div class="mh"><div><h1>AZ-System</h1><p class="mh-sub">Arbeitszeugnis übermitteln – Zeugnis als Anhang beifügen</p></div></div>
   <div class="hr-grid">
     <div class="pan"><div class="pan-h"><div class="pan-t"><i class="ti ti-forms"></i> Angaben</div></div><div class="pan-b">
       <div data-lookup="az"></div>
@@ -433,28 +432,13 @@
 
 <!-- ===================== KLASSIFIZIERUNG ===================== -->
 <section class="view" id="v-kl">
-  <div class="mh"><div><h1>Klassifizierung</h1><p class="mh-sub">Kontakte anderer Organisationen</p></div><span class="badge">ORGA-KONTAKTE</span></div>
-  <details class="pan collapsible-pan" id="kl-form-pan" open>
-    <summary class="pan-h"><div class="pan-t"><i class="ti ti-plus"></i> Neuen Eintrag anlegen</div><i class="ti ti-chevron-down muted"></i></summary>
-    <div class="pan-b">
-      <div class="ir">
-        <div class="f"><label class="fl" for="kl-orga">Organisation *</label><select class="fi" id="kl-orga" data-options="orgas" data-placeholder="-- wählen --"></select></div>
-        <div class="f"><label class="fl" for="kl-name">Name *</label><input class="fi" id="kl-name" placeholder="Vor- u. Nachname" data-enter="kl-add"></div>
-      </div>
-      <div class="ir3">
-        <div class="f"><label class="fl" for="kl-id">Pass-ID</label><input class="fi" id="kl-id" placeholder="z. B. 12345"></div>
-        <div class="f"><label class="fl" for="kl-rang">Rang</label><input class="fi" id="kl-rang" placeholder="z. B. Officer I"></div>
-        <div class="f"><label class="fl" for="kl-tel">Telefonnummer</label><input class="fi" id="kl-tel" placeholder="z. B. 555-1234"></div>
-      </div>
-      <div class="f"><label class="fl" for="kl-info">Info</label><textarea class="fi" id="kl-info" rows="2" placeholder="Zusätzliche Infos, Notizen …"></textarea></div>
-      <div class="brow"><button class="btn ok" data-action="kl-add"><i class="ti ti-plus"></i> Eintrag hinzufügen</button></div>
-    </div>
-  </details>
+  <div class="mh"><div><h1>Klassifizierung</h1><p class="mh-sub">Kontakte anderer Organisationen</p></div></div>
   <div class="pan">
     <div class="pan-h">
       <div class="pan-t"><i class="ti ti-address-book"></i> <span id="kl-list-title">Alle Einträge</span></div>
       <div class="pan-tools">
         <div class="sw"><i class="ti ti-search"></i><input class="fi si sm" id="kl-search" placeholder="Suche …" data-input="kl-search" aria-label="Suche"></div>
+        <button class="btn sm ok" data-action="kl-new"><i class="ti ti-plus"></i> Neuer Eintrag</button>
         <button class="btn sm" data-action="kl-import-open"><i class="ti ti-upload"></i> Importieren</button>
         <button class="btn sm" data-action="kl-copy-list" title="Liste für Discord kopieren (Nummern geschwärzt)"><i class="ti ti-brand-discord"></i> Liste kopieren</button>
         <span class="count" id="kl-count"></span>
@@ -473,7 +457,7 @@
 
 <!-- ===================== FIBCO ===================== -->
 <section class="view" id="v-fibco" data-roles="fibco">
-  <div class="mh"><div><h1>FIBCO Fallakten</h1><p class="mh-sub">Corruption Office · Fälle anlegen und verwalten</p></div><span class="badge">ABTEILUNG</span></div>
+  <div class="mh"><div><h1>FIBCO Fallakten</h1><p class="mh-sub">Corruption Office · Fälle anlegen und verwalten</p></div></div>
   <div class="orga-tabs">
     <button type="button" class="orga-tab dept-tab act" data-tab="main" data-action="dept-tab" data-arg="fibco:main"><i class="ti ti-folder-open"></i> Fallakten</button>
     <button type="button" class="orga-tab dept-tab" data-tab="members" data-action="dept-tab" data-arg="fibco:members"><i class="ti ti-users-group"></i> Mitglieder</button>
@@ -540,7 +524,7 @@
 
 <!-- ===================== CID ===================== -->
 <section class="view" id="v-cid" data-roles="cid">
-  <div class="mh"><div><h1>CID Beweise</h1><p class="mh-sub">Criminal Investigative Division · Beweismittel erfassen</p></div><span class="badge">ABTEILUNG</span></div>
+  <div class="mh"><div><h1>CID Beweise</h1><p class="mh-sub">Criminal Investigative Division · Beweismittel erfassen</p></div></div>
   <div class="orga-tabs">
     <button type="button" class="orga-tab dept-tab act" data-tab="main" data-action="dept-tab" data-arg="cid:main"><i class="ti ti-microscope"></i> Beweise</button>
     <button type="button" class="orga-tab dept-tab" data-tab="members" data-action="dept-tab" data-arg="cid:members"><i class="ti ti-users-group"></i> Mitglieder</button>
@@ -592,7 +576,7 @@
 
 <!-- ===================== TD ===================== -->
 <section class="view" id="v-td" data-roles="td">
-  <div class="mh"><div><h1>TD Ausbildung</h1><p class="mh-sub">Training Division · Ausbildungen eintragen und korrigieren</p></div><span class="badge">ABTEILUNG</span></div>
+  <div class="mh"><div><h1>TD Ausbildung</h1><p class="mh-sub">Training Division · Ausbildungen eintragen und korrigieren</p></div></div>
   <div class="orga-tabs">
     <button type="button" class="orga-tab dept-tab act" data-tab="main" data-action="dept-tab" data-arg="td:main"><i class="ti ti-school"></i> Ausbildung</button>
     <button type="button" class="orga-tab dept-tab" data-tab="members" data-action="dept-tab" data-arg="td:members"><i class="ti ti-users-group"></i> Mitglieder</button>
@@ -634,7 +618,7 @@
 
 <!-- ===================== CIRG ===================== -->
 <section class="view" id="v-cirg" data-roles="cirg">
-  <div class="mh"><div><h1>CIRG Events</h1><p class="mh-sub">Critical Incident Response Group · Events und Einsatz-Logs</p></div><span class="badge">ABTEILUNG</span></div>
+  <div class="mh"><div><h1>CIRG Events</h1><p class="mh-sub">Critical Incident Response Group · Events und Einsatz-Logs</p></div></div>
   <div class="orga-tabs">
     <button type="button" class="orga-tab dept-tab act" data-tab="main" data-action="dept-tab" data-arg="cirg:main"><i class="ti ti-calendar-event"></i> Events</button>
     <button type="button" class="orga-tab dept-tab" data-tab="logs" data-action="dept-tab" data-arg="cirg:logs"><i class="ti ti-notes"></i> Event-Logs</button>
@@ -682,7 +666,7 @@
 
 <!-- ===================== LAW ===================== -->
 <section class="view" id="v-law" data-roles="law">
-  <div class="mh"><div><h1>LAW Aktensystem</h1><p class="mh-sub">LAW Department · Mandanten-Akten</p></div><span class="badge">ABTEILUNG</span></div>
+  <div class="mh"><div><h1>LAW Aktensystem</h1><p class="mh-sub">LAW Department · Mandanten-Akten</p></div></div>
   <div class="orga-tabs">
     <button type="button" class="orga-tab dept-tab act" data-tab="main" data-action="dept-tab" data-arg="law:main"><i class="ti ti-scale"></i> Aktensystem</button>
     <button type="button" class="orga-tab dept-tab" data-tab="members" data-action="dept-tab" data-arg="law:members"><i class="ti ti-users-group"></i> Mitglieder</button>
@@ -726,7 +710,7 @@
 
 <!-- ===================== VORLAGEN-EDITOR ===================== -->
 <section class="view" id="v-tpl" data-roles="hr">
-  <div class="mh"><div><h1>Vorlagen-Editor</h1><p class="mh-sub">Nachrichtentexte der HR-Module – gelten für die ganze HR</p></div><span class="badge">HR</span></div>
+  <div class="mh"><div><h1>Vorlagen-Editor</h1><p class="mh-sub">Nachrichtentexte der HR-Module – gelten für die ganze HR</p></div></div>
   <div class="orga-tabs" id="tpl-tabs">
     <button type="button" class="orga-tab act" data-action="tpl-tab" data-arg="rang"><i class="ti ti-award"></i> Ranganpassung</button>
     <button type="button" class="orga-tab" data-action="tpl-tab" data-arg="ein"><i class="ti ti-user-plus"></i> Einstellung</button>
@@ -762,7 +746,7 @@
 
 <!-- ===================== EINSTELLUNGEN ===================== -->
 <section class="view" id="v-cfg">
-  <div class="mh"><div><h1>Einstellungen</h1><p class="mh-sub">Darstellung, Absender-Profil und Daten</p></div><span class="badge">SYSTEM</span></div>
+  <div class="mh"><div><h1>Einstellungen</h1><p class="mh-sub">Darstellung, Absender-Profil und Daten</p></div></div>
   <div class="settings-grid">
     <div class="pan"><div class="pan-h"><div class="pan-t"><i class="ti ti-palette"></i> Darstellung</div></div>
       <div class="pan-b">
@@ -914,17 +898,17 @@
     <h2 id="kl-modal-title">Eintrag bearbeiten</h2>
     <div class="ir">
       <div class="f"><label class="fl" for="kl-edit-orga">Organisation *</label><select class="fi" id="kl-edit-orga" data-options="orgas" data-placeholder="-- wählen --"></select></div>
-      <div class="f"><label class="fl" for="kl-edit-name">Name *</label><input class="fi" id="kl-edit-name"></div>
+      <div class="f"><label class="fl" for="kl-edit-name">Name *</label><input class="fi" id="kl-edit-name" placeholder="Vor- u. Nachname" data-enter="kl-save"></div>
     </div>
     <div class="ir3">
-      <div class="f"><label class="fl" for="kl-edit-id">Pass-ID</label><input class="fi" id="kl-edit-id"></div>
-      <div class="f"><label class="fl" for="kl-edit-rang">Rang</label><input class="fi" id="kl-edit-rang"></div>
-      <div class="f"><label class="fl" for="kl-edit-tel">Telefonnummer</label><input class="fi" id="kl-edit-tel"></div>
+      <div class="f"><label class="fl" for="kl-edit-id">Pass-ID</label><input class="fi" id="kl-edit-id" placeholder="z. B. 12345"></div>
+      <div class="f"><label class="fl" for="kl-edit-rang">Rang</label><input class="fi" id="kl-edit-rang" placeholder="z. B. Officer I"></div>
+      <div class="f"><label class="fl" for="kl-edit-tel">Telefonnummer</label><input class="fi" id="kl-edit-tel" placeholder="z. B. 555-1234"></div>
     </div>
     <div class="f"><label class="fl" for="kl-edit-info">Info</label><textarea class="fi" id="kl-edit-info" rows="2"></textarea></div>
     <div class="modal-foot">
       <button class="btn ghost" data-action="close-modal" data-arg="kl-modal">Abbrechen</button>
-      <button class="btn ok" data-action="kl-save"><i class="ti ti-device-floppy"></i> Speichern</button>
+      <button class="btn ok" data-action="kl-save" id="kl-save-btn"><i class="ti ti-device-floppy"></i> Speichern</button>
     </div>
   </div>
 </div>

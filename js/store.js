@@ -81,6 +81,7 @@ function setLocalStatus(s){
   const map={ok:['var(--gr)','LOKAL',4],err:['var(--re)','SPEICHERFEHLER',1],loading:['var(--wa)','Lade …',2],saving:['var(--wa)','Speichert …',3],off:['var(--mu)','LOKAL',0]};
   const [col,txt,bars]=map[s]||['var(--mu)',s,0];
   ['local-status','local-status-cfg'].forEach(id=>{const el=$(id);if(el){el.style.color=col;el.textContent=txt;}});
+  const pill=$('local-pill');if(pill){pill.hidden=s!=='err';pill.classList.toggle('err',s==='err');}
   const dot=$('local-dot');if(dot)dot.querySelectorAll('span').forEach((b,i)=>{b.style.background=i<bars?col:'var(--bd2)';});
 }
 // ===================== GOOGLE SHEETS LIVE SYNC =====================

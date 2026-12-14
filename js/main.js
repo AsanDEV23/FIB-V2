@@ -11,6 +11,11 @@ loadAbsIntoFields();
 updateAllPreviews();
 fcPreview();
 refreshDirectory();
+// Lädt die Icon-Schrift nicht (CDN blockiert/offline), zeigen Knöpfe Text statt leerer Kästchen
+window.addEventListener('load',()=>{
+  if(!document.fonts||!document.fonts.load)return;
+  document.fonts.load('16px "tabler-icons"').then(f=>{if(!f.length)document.documentElement.classList.add('no-icons');}).catch(()=>document.documentElement.classList.add('no-icons'));
+});
 
 let _dataStarted=false;
 function startAppData(){

@@ -6,20 +6,32 @@ let _klImportRows=[];
 function klFormValues(p){
   return{orga:gv(p+'-orga'),name:gv(p+'-name').trim(),id:gv(p+'-id').trim(),rang:gv(p+'-rang').trim(),tel:gv(p+'-tel').trim(),info:gv(p+'-info').trim()};
 }
+// Neuer Eintrag: gleiches Fenster wie „Bearbeiten“, nur ohne Schlüssel
+function klOpenNew(){
+  _klEditKey=null;
+  ['name','id','rang','tel','info'].forEach(f=>{sv2('kl-edit-'+f,'');clearFieldError($('kl-edit-'+f));});
+  sv2('kl-edit-orga',KL_ORGA!=='Alle'?KL_ORGA:'');clearFieldError($('kl-edit-orga'));
+  setOb('kl-modal-title','Neuer Eintrag');
+  $('kl-save-btn').innerHTML='<i class="ti ti-plus"></i> Hinzufügen';
+  openModal('kl-modal');
+  setTimeout(()=>$(gv('kl-edit-orga')?'kl-edit-name':'kl-edit-orga').focus(),30);
+}
 async function klAdd(){
-  if(!requireFields([['kl-orga','Organisation wählen'],['kl-name','Name eingeben']]))return;
-  const v=klFormValues('kl');
+  if(!requireFields([['kl-edit-orga','Organisation wählen'],['kl-edit-name','Name eingeben']]))return;
+  const v=klFormValues('kl-edit');
   if(DB.kl.some(e=>klIdentity(e)===klIdentity(v))){
-    fieldError('kl-name',`${v.name} ist in ${v.orga} bereits eingetragen`);return;
+    fieldError('kl-edit-name',`${v.name} ist in ${v.orga} bereits eingetragen`);return;
   }
   // "id" ist hier die Pass-ID (Altbestand) – der interne Schlüssel heißt "key"
   const entry={...v,key:uid('kl')};
+  let dup=false;
   await localMutate('kl',list=>{
-    if(list.some(e=>klIdentity(e)===klIdentity(v)))return undefined;
+    if(list.some(e=>klIdentity(e)===klIdentity(v))){dup=true;return undefined;}
     list.push(entry);return list;
   });
-  clearForm(['kl-name','kl-id','kl-rang','kl-tel','kl-info']);
-  klSwitch(v.orga);
+  if(dup){fieldError('kl-edit-name',`${v.name} ist in ${v.orga} bereits eingetragen`);return;}
+  closeModalById('kl-modal');
+  if(KL_ORGA!=='Alle'&&KL_ORGA!==v.orga)klSwitch(v.orga);
   showToast('Eintrag hinzugefügt');
 }
 // Klassifizierungs-Einträge nutzen "id" für die Pass-ID → eigener Schlüssel
@@ -89,9 +101,12 @@ function klOpenEdit(k){
   const e=klFind(DB.kl,k);if(!e)return;
   _klEditKey=k;
   ['orga','name','id','rang','tel','info'].forEach(f=>{sv2('kl-edit-'+f,e[f]);clearFieldError($('kl-edit-'+f));});
+  setOb('kl-modal-title','Eintrag bearbeiten');
+  $('kl-save-btn').innerHTML='<i class="ti ti-device-floppy"></i> Speichern';
   openModal('kl-modal');
 }
 async function klSaveModal(){
+  if(_klEditKey==null)return klAdd();
   if(!requireFields([['kl-edit-orga','Organisation wählen'],['kl-edit-name','Name eingeben']]))return;
   const v=klFormValues('kl-edit');
   const k=_klEditKey;
@@ -304,7 +319,7 @@ async function klImportApply(){
 }
 
 Object.assign(ACTIONS,{
-  'kl-add':klAdd,
+  'kl-new':klOpenNew,
   'kl-switch':klSwitch,
   'kl-del':klDel,
   'kl-edit':klOpenEdit,

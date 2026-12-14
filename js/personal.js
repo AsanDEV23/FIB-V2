@@ -177,11 +177,12 @@ function renderDashboard(){
   const rows=DASH_DEPTS.map(([code,label])=>({code,label,n:deptMembers(code).length})).sort((a,b)=>b.n-a.n);
   const max=Math.max(1,...rows.map(r=>r.n));
   const box=$('dash-depts');
-  if(box)box.innerHTML=rows.map(r=>`<div class="dept-bar">
+  const active=rows.filter(r=>r.n>0),empty=rows.filter(r=>!r.n);
+  if(box)box.innerHTML=active.map(r=>`<div class="dept-bar">
       <div class="dept-bar-label"><span class="strong">${esc(r.code)}</span><span class="muted small">${esc(r.label)}</span></div>
       <div class="dept-bar-track"><span style="width:${(r.n/max*100).toFixed(1)}%"></span></div>
       <div class="dept-bar-val mono">${r.n}<span class="muted small"> · ${r.n&&r.n/total<.01?'<1':Math.round(r.n/total*100)}%</span></div>
-    </div>`).join('');
+    </div>`).join('')+(empty.length?`<div class="dept-empty"><span class="muted small">${active.length?'Ohne Mitglieder:':'Noch keine Abteilungsmitglieder im Verzeichnis:'}</span>${empty.map(r=>`<span class="dept-empty-chip" title="${esc(r.label)}">${esc(r.code)}</span>`).join('')}</div>`:'');
   // Kennzahlen
   animateCount($('dash-count'),MA.length);
   animateCount($('dash-lead'),MA.filter(m=>parseInt(m.rank)>=28).length);

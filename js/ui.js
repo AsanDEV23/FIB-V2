@@ -31,7 +31,8 @@ function sv(name){
   setOb('crumb-group',groupLabel);
   setOb('crumb-page',VIEW_TITLES[name]||name);
   document.title=(VIEW_TITLES[name]||'FIB')+' · FIB Personalabteilung';
-  if(group&&group.classList.contains('collapsed'))toggleNavGroup(group.dataset.group,false);
+  // Nur die Gruppe der aktuellen Seite bleibt offen
+  document.querySelectorAll('.nav-group[data-group]').forEach(g=>toggleNavGroup(g.dataset.group,g!==group));
   toggleSidebar(false);
   const main=document.querySelector('.main');if(main)main.scrollTop=0;
   if(DEPTS[name])deptTabSwitch(name,'main');
@@ -70,7 +71,8 @@ function toggleNavGroup(g,force){
 }
 function restoreNavGroups(){
   const state=_lsGet('fib_nav_collapsed',{});
-  Object.keys(state).forEach(g=>{const el=document.querySelector(`.nav-group[data-group="${g}"]`);if(el)el.classList.toggle('collapsed',!!state[g]);});
+  // Standard: eingeklappt; geöffnet wird die Gruppe der aktuellen Seite (siehe sv)
+  document.querySelectorAll('.nav-group[data-group]').forEach(el=>el.classList.toggle('collapsed',state[el.dataset.group]!==false));
   document.body.classList.toggle('sb-mini',!!_lsGet('fib_sb_mini',false));
 }
 function toggleSidebar(force){
