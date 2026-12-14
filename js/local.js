@@ -1,9 +1,10 @@
 // Lokaler Demo-Speicher: Authentifizierung und Daten bleiben in diesem Browser.
 // Dies ist keine serverseitige Anmeldung und schützt keine sensiblen Daten vor
 // Personen mit Zugriff auf das Gerät oder die Entwicklerwerkzeuge.
-const LOCAL_DB_KEY='fib_local_db_v1';
-const LOCAL_AUTH_KEY='fib_local_auth_v1';
-const LOCAL_SESSION_KEY='fib_local_session_v1';
+// Pro Orga getrennt (Präfix = Orga-ID, z. B. fib_local_db_v1 / lspd_local_db_v1)
+const LOCAL_DB_KEY=`${ORG_PREFIX}_local_db_v1`;
+const LOCAL_AUTH_KEY=`${ORG_PREFIX}_local_auth_v1`;
+const LOCAL_SESSION_KEY=`${ORG_PREFIX}_local_session_v1`;
 const LOCAL={ready:false,app:null,db:{},auth:{currentUser:null},secAuth:{currentUser:null},storeApi:{},authApi:{}};
 const _localListeners=new Map(),_authListeners=new Map();
 const _DELETE={__localDeleteField:true};

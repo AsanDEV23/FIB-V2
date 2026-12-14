@@ -1,4 +1,4 @@
-// FIB Personalabteilung · Mein Profil + Benutzerverwaltung (Admin)
+// Orga-Portal · Mein Profil + Benutzerverwaltung (Admin)
 
 // ===================== AUSBILDUNGEN ZUSAMMENFÜHREN =====================
 // Sheet-Ausbildungen + zusätzlich von TD erfasste Einträge (DB.extraTrainings).

@@ -1,4 +1,4 @@
-// FIB Personalabteilung · Navigation, Breadcrumbs, Theme, Seitenleiste, Schnellsuche
+// Orga-Portal · Navigation, Breadcrumbs, Theme, Seitenleiste, Schnellsuche
 
 // Beim Öffnen einer Ansicht: was neu gezeichnet werden soll
 const VIEW_ENTER={
@@ -30,7 +30,7 @@ function sv(name){
   const groupLabel=name==='profil'?'Account':(group?group.dataset.label:'Übersicht');
   setOb('crumb-group',groupLabel);
   setOb('crumb-page',VIEW_TITLES[name]||name);
-  document.title=(VIEW_TITLES[name]||'FIB')+' · FIB Personalabteilung';
+  document.title=(VIEW_TITLES[name]||ORG.short)+' · '+ORG.short+' Personalabteilung';
   // Nur die Gruppe der aktuellen Seite bleibt offen
   document.querySelectorAll('.nav-group[data-group]').forEach(g=>toggleNavGroup(g.dataset.group,g!==group));
   toggleSidebar(false);
@@ -67,13 +67,13 @@ function toggleNavGroup(g,force){
   const el=document.querySelector(`.nav-group[data-group="${g}"]`);if(!el)return;
   const collapsed=typeof force==='boolean'?force:!el.classList.contains('collapsed');
   el.classList.toggle('collapsed',collapsed);
-  const state=_lsGet('fib_nav_collapsed',{});state[g]=collapsed;_lsSet('fib_nav_collapsed',state);
+  const state=_lsGet('portal_nav_collapsed',{});state[g]=collapsed;_lsSet('portal_nav_collapsed',state);
 }
 function restoreNavGroups(){
-  const state=_lsGet('fib_nav_collapsed',{});
+  const state=_lsGet('portal_nav_collapsed',_lsGet('fib_nav_collapsed',{}));
   // Standard: eingeklappt; geöffnet wird die Gruppe der aktuellen Seite (siehe sv)
   document.querySelectorAll('.nav-group[data-group]').forEach(el=>el.classList.toggle('collapsed',state[el.dataset.group]!==false));
-  document.body.classList.toggle('sb-mini',!!_lsGet('fib_sb_mini',false));
+  document.body.classList.toggle('sb-mini',!!_lsGet('portal_sb_mini',_lsGet('fib_sb_mini',false)));
 }
 function toggleSidebar(force){
   const open=typeof force==='boolean'?force:!document.body.classList.contains('sb-open');
@@ -83,13 +83,13 @@ function toggleSidebar(force){
 function toggleSidebarMini(){
   const mini=!document.body.classList.contains('sb-mini');
   document.body.classList.toggle('sb-mini',mini);
-  _lsSet('fib_sb_mini',mini);
+  _lsSet('portal_sb_mini',mini);
 }
 
 // ---------- Theme (hell / dunkel) ----------
 function setTheme(t){
   document.documentElement.dataset.theme=t;
-  try{localStorage.setItem('fib_theme',t);}catch(e){}
+  try{localStorage.setItem('portal_theme',t);}catch(e){}
   renderThemeButtons();
 }
 function toggleTheme(){ setTheme(document.documentElement.dataset.theme==='light'?'dark':'light'); }
@@ -110,7 +110,7 @@ function setCol(h){
   setOb('colhex',h);
   sv2('colpick',h);
   document.querySelectorAll('.swatch').forEach(s=>s.classList.toggle('act',s.dataset.arg===h));
-  try{localStorage.setItem('fib_color',h);}catch(e){}
+  try{localStorage.setItem(`${ORG_PREFIX}_color`,h);}catch(e){}
 }
 async function saveColToAccount(h){
   setCol(h);
@@ -123,7 +123,7 @@ async function saveColToAccount(h){
 }
 function renderColorPresets(){
   const box=$('col-presets');if(!box)return;
-  const presets=[['#4a90e2','Blau'],['#6366f1','Indigo'],['#14b8a6','Teal'],['#a855f7','Violett'],['#f59e0b','Amber'],['#f43f5e','Rot'],['#22c55e','Grün']];
+  const presets=[[ORG.color,ORG.short+'-Farbe'],['#4a90e2','Blau'],['#6366f1','Indigo'],['#14b8a6','Teal'],['#a855f7','Violett'],['#f59e0b','Amber'],['#f43f5e','Rot'],['#22c55e','Grün']];
   box.innerHTML=presets.map(([c,l])=>`<button type="button" class="swatch" style="--c:${c}" data-action="set-color" data-arg="${c}" title="${l}"><span></span>${l}</button>`).join('');
 }
 
