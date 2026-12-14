@@ -8,7 +8,7 @@ renderColorPresets();
 restoreNavGroups();
 renderThemeButtons();
 renderTplVars();
-try{ setCol(localStorage.getItem(`${ORG_PREFIX}_color`)||ORG.color); }catch(e){ setCol(ORG.color); }
+try{ setCol(localStorage.getItem(`${ORG_PREFIX}_accent`)||ORG.color); }catch(e){ setCol(ORG.color); }
 tick(); setInterval(tick,1000);
 loadAbsIntoFields();
 updateAllPreviews();
