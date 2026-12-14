@@ -55,6 +55,41 @@ function isoToDmy(v){return v?v.split('-').reverse().join('.'):'';}
 function dmyToIso(str){if(!str)return'';return String(str).includes('.')?str.split('.').reverse().join('-'):str;}
 function rankCls(r){const n=parseInt(r);if(n>=26)return'rh';if(n>=20)return'rm';return'rl';}
 function clone(v){return v===undefined?v:JSON.parse(JSON.stringify(v));}
+// Gemeinsamer CSV-Parser (Anführungszeichen, Trenner und Zeilenumbrüche in Zellen).
+// delimiter: ',' | ';' | '\t' | 'auto' (anhand der ersten Zeile erkannt)
+// skipEmpty: komplett leere Zeilen weglassen
+function parseCSV(text,opts){
+  const o=opts||{};
+  const source=String(text||'').replace(/^﻿/,'');
+  let delimiter=o.delimiter||',';
+  if(delimiter==='auto'){
+    const firstLine=source.split(/\r?\n/,1)[0]||'';
+    const cands=[',',';','\t'];
+    const counts=cands.map(d=>{
+      let count=0,quoted=false;
+      for(let i=0;i<firstLine.length;i++){
+        if(firstLine[i]==='"'){if(quoted&&firstLine[i+1]==='"'){i++;continue;}quoted=!quoted;}
+        else if(!quoted&&firstLine[i]===d)count++;
+      }
+      return count;
+    });
+    delimiter=cands[counts.indexOf(Math.max(...counts))];
+  }
+  const rows=[];let row=[],cell='',quoted=false;
+  const pushRow=()=>{row.push(cell.trim());if(!o.skipEmpty||row.some(v=>v!==''))rows.push(row);row=[];cell='';};
+  for(let i=0;i<source.length;i++){
+    const ch=source[i];
+    if(quoted){
+      if(ch==='"'){if(source[i+1]==='"'){cell+='"';i++;}else quoted=false;}
+      else cell+=ch;
+    }else if(ch==='"')quoted=true;
+    else if(ch===delimiter){row.push(cell.trim());cell='';}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&source[i+1]==='\n')i++;pushRow();}
+    else cell+=ch;
+  }
+  if(cell||row.length)pushRow();
+  return rows;
+}
 function copyText(txt,msg){
   return navigator.clipboard.writeText(txt)
     .then(()=>showToast(msg||'In Zwischenablage kopiert'))

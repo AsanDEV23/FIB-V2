@@ -9,13 +9,13 @@ function klFormValues(p){
 async function klAdd(){
   if(!requireFields([['kl-orga','Organisation wählen'],['kl-name','Name eingeben']]))return;
   const v=klFormValues('kl');
-  if(DB.kl.some(e=>e.orga===v.orga&&(e.name||'').toLowerCase()===v.name.toLowerCase())){
+  if(DB.kl.some(e=>klIdentity(e)===klIdentity(v))){
     fieldError('kl-name',`${v.name} ist in ${v.orga} bereits eingetragen`);return;
   }
   // "id" ist hier die Pass-ID (Altbestand) – der interne Schlüssel heißt "key"
   const entry={...v,key:uid('kl')};
   await localMutate('kl',list=>{
-    if(list.some(e=>e.orga===v.orga&&(e.name||'').toLowerCase()===v.name.toLowerCase()))return undefined;
+    if(list.some(e=>klIdentity(e)===klIdentity(v)))return undefined;
     list.push(entry);return list;
   });
   clearForm(['kl-name','kl-id','kl-rang','kl-tel','kl-info']);
@@ -95,14 +95,18 @@ async function klSaveModal(){
   if(!requireFields([['kl-edit-orga','Organisation wählen'],['kl-edit-name','Name eingeben']]))return;
   const v=klFormValues('kl-edit');
   const k=_klEditKey;
-  let found=false;
+  const isDup=list=>list.some(e=>klKey(e)!==k&&klIdentity(e)===klIdentity(v));
+  if(isDup(DB.kl||[])){fieldError('kl-edit-name',`${v.name} ist in ${v.orga} bereits eingetragen`);return;}
+  let found=false,dup=false;
   await localMutate('kl',list=>{
     const i=list.findIndex(e=>klKey(e)===k);
     if(i<0)return undefined;
+    if(isDup(list)){dup=true;return undefined;}
     found=true;
     list[i]={...list[i],...v,key:list[i].key||uid('kl')};
     return list;
   });
+  if(dup){fieldError('kl-edit-name',`${v.name} ist in ${v.orga} bereits eingetragen`);return;}
   closeModalById('kl-modal');
   showToast(found?'Eintrag gespeichert':'Eintrag existiert nicht mehr',{type:found?'ok':'err'});
 }
@@ -117,90 +121,170 @@ function klCopyList(){
   copyText(out,'Liste für Discord kopiert');
 }
 
-// ---------- CSV-/JSON-Import ----------
+// ---------- Import (Text aus Discord, CSV oder JSON) ----------
+// Text wird ins Feld eingefügt (oder per Datei geladen) und live ausgewertet.
+// Erkannt werden:
+//  • JSON-Array / {kl:[…]}
+//  • CSV/TSV mit Kopfzeile (mind. „orga“ und „name“)
+//  • Discord-Listen, z. B. das Format von „Liste für Discord kopieren“:
+//      🟡 **FIB**
+//      Max Muster | 12. Agent | ID: ||12345|| | Tel: ||555-1234|| | Notiz
+//    Eine Zeile mit nur einem Orga-Kürzel setzt die Orga für die folgenden Zeilen.
+//    Felder können mit „ID:“, „Tel:“, „Rang:“, „Info:“ beschriftet sein; ohne
+//    Beschriftung gilt: 1. Feld Name, 2. Feld Rang, Rest Info.
+let _klImportTimer=null;
+const KL_ORGA_ALIASES=['orga','organisation','organisationcode','org'];
+const KL_NAME_ALIASES=['name','kontakt','person'];
 function klImportOpen(){
   _klImportRows=[];
   $('kl-import-file').value='';
-  $('kl-import-preview').textContent='Noch keine Datei ausgewählt.';
+  sv2('kl-import-text','');
+  sv2('kl-import-orga','');
+  $('kl-import-preview').textContent='Text einfügen oder Datei auswählen.';
+  $('kl-import-table').innerHTML='';
   $('kl-import-apply').disabled=true;
   $('kl-import-apply').innerHTML='<i class="ti ti-upload"></i> Importieren';
   openModal('kl-import-modal');
+  setTimeout(()=>$('kl-import-text').focus(),30);
 }
 function klHeader(value){
-  return String(value||'').replace(/^\uFEFF/,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  return String(value||'').replace(/^﻿/,'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 }
 function klReadField(row,aliases){
   const keys=Object.keys(row||{}),wanted=aliases.map(klHeader);
   const key=keys.find(k=>wanted.includes(klHeader(k)));
   return key===undefined?'':String(row[key]??'').trim();
 }
+function klLooksLikeCsv(text){
+  const first=(String(text).replace(/^﻿/,'').split(/\r?\n/).find(l=>l.trim())||'');
+  const cells=first.split(/[,;\t]/).map(klHeader);
+  return cells.length>1&&cells.some(c=>KL_ORGA_ALIASES.includes(c))&&cells.some(c=>KL_NAME_ALIASES.includes(c));
+}
 function klParseCsv(text){
-  const source=String(text||'').replace(/^\uFEFF/,'');
-  const firstLine=source.split(/\r?\n/,1)[0]||'';
-  const counts=[',',';','\t'].map(delimiter=>{
-    let count=0,quoted=false;
-    for(let i=0;i<firstLine.length;i++){
-      if(firstLine[i]==='"'){if(quoted&&firstLine[i+1]==='"'){i++;continue;}quoted=!quoted;}
-      else if(!quoted&&firstLine[i]===delimiter)count++;
-    }
-    return count;
-  });
-  const delimiter=[',',';','\t'][counts.indexOf(Math.max(...counts))];
-  const table=[];let row=[],cell='',quoted=false;
-  for(let i=0;i<source.length;i++){
-    const ch=source[i];
-    if(quoted){
-      if(ch==='"'){if(source[i+1]==='"'){cell+='"';i++;}else quoted=false;}
-      else cell+=ch;
-    }else if(ch==='"')quoted=true;
-    else if(ch===delimiter){row.push(cell.trim());cell='';}
-    else if(ch==='\n'||ch==='\r'){
-      if(ch==='\r'&&source[i+1]==='\n')i++;
-      row.push(cell.trim());if(row.some(v=>v!==''))table.push(row);row=[];cell='';
-    }else cell+=ch;
-  }
-  if(cell||row.length){row.push(cell.trim());if(row.some(v=>v!==''))table.push(row);}
-  if(!table.length)throw new Error('Die CSV-Datei ist leer.');
+  const table=parseCSV(text,{delimiter:'auto',skipEmpty:true});
+  if(!table.length)throw new Error('Die CSV-Daten sind leer.');
   const headers=table.shift();
-  if(!headers.some(h=>['orga','organisation','organisationcode','org'].includes(klHeader(h)))||!headers.some(h=>['name','kontakt','person'].includes(klHeader(h))))
-    throw new Error('CSV-Kopfzeile braucht mindestens die Spalten „orga“ und „name“.');
   return table.map(values=>Object.fromEntries(headers.map((h,i)=>[h,values[i]||''])));
 }
-function klParseImport(text,fileName){
+// Markdown/Spoiler aus Discord entfernen
+function klClean(v){
+  v=String(v||'').replace(/\|\|/g,'').replace(/\*\*|__|`|~~/g,'').replace(/^[*_]+|[*_]+$/g,'').trim();
+  return(v==='--'||v==='-'||v==='—'||v==='/')?'':v;
+}
+// Gibt das Orga-Kürzel zurück, wenn die Zeile nur aus einer Orga-Überschrift besteht
+function klOrgaHeading(line){
+  const bare=line.replace(/[\p{Extended_Pictographic}️‍]/gu,'').replace(/[#>*_`~:\[\]()|•\-–—=]/g,' ').trim().toUpperCase();
+  return ORGAS.includes(bare)?bare:'';
+}
+const KL_LABELS=[
+  ['id',/^(?:pass[\s-]*(?:id|nr\.?|nummer)?|id|ausweis(?:nummer)?)\s*[:=#]\s*/i],
+  ['tel',/^(?:tel(?:efon)?(?:nummer|nr\.?)?|handy(?:nummer)?|nummer|phone|nr\.?)\s*[:=#.]?\s*(?=[\d+(])/i],
+  ['tel',/^(?:tel(?:efon)?(?:nummer|nr\.?)?|handy(?:nummer)?|phone)\s*[:=]\s*/i],
+  ['rang',/^(?:rang|rank|dienstgrad|position)\s*[:=]\s*/i],
+  ['info',/^(?:info|notiz(?:en)?|bemerkung|notes?)\s*[:=]\s*/i],
+  ['name',/^(?:name)\s*[:=]\s*/i],
+  ['orga',/^(?:orga(?:nisation)?|org)\s*[:=]\s*/i],
+];
+function klParseDiscord(text,defaultOrga){
+  const rows=[],ignored=[];
+  let orga=defaultOrga||'';
+  String(text||'').split(/\r?\n/).forEach(raw=>{
+    let line=raw.replace(/^\s*(?:>+\s*)?(?:[-*•·]\s+|\d+[.)]\s+)?/,'').trim();
+    if(!line)return;
+    const heading=klOrgaHeading(line);
+    if(heading){orga=heading;return;}
+    // Spoiler zuerst auflösen, sonst stören deren „||“ beim Trennen an „|“
+    const unspoiled=line.replace(/\|\|([^|]*)\|\|/g,'$1');
+    let parts;
+    if(unspoiled.includes('|'))parts=unspoiled.split('|');
+    else if(/\s[-–—]\s/.test(unspoiled))parts=unspoiled.split(/\s[-–—]\s/);
+    else parts=[unspoiled];
+    parts=parts.map(p=>p.trim()).filter(Boolean);
+    const entry={orga,name:'',id:'',rang:'',tel:'',info:''},extra=[];
+    let unlabeled=0;
+    parts.forEach((part,i)=>{
+      // Orga-Kürzel als erstes Feld („LSPD | Max Muster | …“)
+      if(i===0&&parts.length>1&&ORGAS.includes(klClean(part).toUpperCase())){entry.orga=klClean(part).toUpperCase();return;}
+      const label=KL_LABELS.find(([,re])=>re.test(part));
+      if(label){
+        const val=klClean(part.replace(label[1],''));
+        if(label[0]==='orga')entry.orga=val.toUpperCase();
+        else if(label[0]==='info')extra.push(val);
+        else entry[label[0]]=val;
+        return;
+      }
+      const val=klClean(part);
+      if(unlabeled===0&&!entry.name)entry.name=val;
+      else if(unlabeled<=1&&!entry.rang)entry.rang=val;
+      else if(val)extra.push(val);
+      unlabeled++;
+    });
+    entry.info=extra.filter(Boolean).join(' | ');
+    // Typische Discord-Kopfzeilen („Name — Heute um 14:03“) überspringen
+    const isMsgHeader=/(heute|gestern|today|yesterday)\s+(um|at)\s+\d{1,2}:\d{2}/i.test(line)||/^\[?\d{1,2}:\d{2}\]?$/.test(line);
+    if(!entry.name||isMsgHeader){ignored.push(line);return;}
+    rows.push(entry);
+  });
+  return{rows,ignored};
+}
+// Liefert {rows, ignored, format}
+function klParseImport(text,defaultOrga){
   const trimmed=String(text||'').trim();
-  if(!trimmed)throw new Error('Die Datei ist leer.');
-  let rows;
-  if(/\.json$/i.test(fileName)||trimmed[0]==='['||trimmed[0]==='{'){
-    const parsed=JSON.parse(trimmed);
-    rows=Array.isArray(parsed)?parsed:(parsed&& (parsed.kl||parsed.klassifizierung||parsed.records||parsed.data));
-    if(!Array.isArray(rows))throw new Error('JSON muss ein Array von Einträgen enthalten (oder ein Feld „kl“/„klassifizierung“).');
-  }else rows=klParseCsv(trimmed);
-  return rows;
+  if(!trimmed)return{rows:[],ignored:[],format:''};
+  if(trimmed[0]==='['||trimmed[0]==='{'){
+    let parsed;
+    try{parsed=JSON.parse(trimmed);}catch(_){parsed=undefined;}
+    if(parsed!==undefined){
+      const rows=Array.isArray(parsed)?parsed:(parsed&&(parsed.kl||parsed.klassifizierung||parsed.records||parsed.data));
+      if(!Array.isArray(rows))throw new Error('JSON muss ein Array von Einträgen enthalten (oder ein Feld „kl“/„klassifizierung“).');
+      return{rows,ignored:[],format:'JSON'};
+    }
+  }
+  if(klLooksLikeCsv(trimmed))return{rows:klParseCsv(trimmed),ignored:[],format:'CSV'};
+  return{...klParseDiscord(trimmed,defaultOrga),format:'Discord-Text'};
 }
 function klIdentity(entry){return `${String(entry.orga||'').trim().toUpperCase()}|${String(entry.name||'').trim().toLocaleLowerCase()}`;}
-async function klLoadImport(_,input){
-  const file=input.files&&input.files[0];if(!file)return;
-  const preview=$('kl-import-preview'),button=$('kl-import-apply');
-  button.disabled=true;_klImportRows=[];preview.textContent='Datei wird gelesen …';
+function klImportEvaluate(){
+  const preview=$('kl-import-preview'),button=$('kl-import-apply'),tableBox=$('kl-import-table');
+  button.disabled=true;_klImportRows=[];tableBox.innerHTML='';
+  button.innerHTML='<i class="ti ti-upload"></i> Importieren';
+  const text=gv('kl-import-text'),defaultOrga=gv('kl-import-orga');
+  if(!text.trim()){preview.textContent='Text einfügen oder Datei auswählen.';return;}
   try{
-    const rows=klParseImport(await file.text(),file.name),existing=new Map((DB.kl||[]).map(entry=>[klIdentity(entry),entry])),selected=new Map();
-    let invalid=0,repeated=0;
-    rows.forEach(row=>{
-      const orga=klReadField(row,['orga','organisation','organisationcode','org']).toUpperCase();
-      const name=klReadField(row,['name','kontakt','person']);
-      if(!ORGAS.includes(orga)||!name){invalid++;return;}
+    const parsed=klParseImport(text,defaultOrga);
+    const existing=new Map((DB.kl||[]).map(entry=>[klIdentity(entry),entry])),selected=new Map();
+    let invalid=0,noOrga=0,repeated=0;
+    parsed.rows.forEach(row=>{
+      const orga=klReadField(row,KL_ORGA_ALIASES).toUpperCase()||defaultOrga;
+      const name=klReadField(row,KL_NAME_ALIASES);
+      if(!name){invalid++;return;}
+      if(!ORGAS.includes(orga)){noOrga++;return;}
       const entry={orga,name,id:klReadField(row,['id','passid','passnummer']),rang:klReadField(row,['rang','rank','position']),tel:klReadField(row,['tel','telefon','telefonnummer','phone']),info:klReadField(row,['info','notiz','notizen','bemerkung','notes'])};
       const identity=klIdentity(entry);
       if(selected.has(identity))repeated++;
       selected.set(identity,{...entry,key:(existing.get(identity)&&existing.get(identity).key)||uid('kl')});
     });
     _klImportRows=Array.from(selected.values());
-    if(!_klImportRows.length){preview.textContent=`Keine gültigen Einträge gefunden. ${invalid} ungültig.`;return;}
+    const ignored=parsed.ignored.length+invalid;
+    const parts=[];
+    if(noOrga)parts.push(`${noOrga} ohne erkennbare Organisation – oben eine Standard-Orga wählen oder eine Zeile wie „**LSPD**“ davor setzen`);
+    if(ignored)parts.push(`${ignored} Zeilen ignoriert`);
+    if(repeated)parts.push(`${repeated} doppelt (letzte gewinnt)`);
+    if(!_klImportRows.length){preview.textContent=`Erkannt als ${parsed.format}: keine gültigen Einträge.`+(parts.length?' '+parts.join(' · ')+'.':'');return;}
     const replacing=_klImportRows.filter(entry=>existing.has(klIdentity(entry))).length;
     const adding=_klImportRows.length-replacing;
-    preview.textContent=`${adding} neu · ${replacing} vorhandene Einträge werden ersetzt · ${invalid} ungültig · ${repeated} Mehrfachzeilen (letzte Zeile gewinnt).`;
+    preview.textContent=`Erkannt als ${parsed.format}: ${adding} neu · ${replacing} werden ersetzt`+(parts.length?' · '+parts.join(' · '):'')+'.';
+    tableBox.innerHTML=`<table class="tbl"><thead><tr><th></th><th>Orga</th><th>Name</th><th>Pass-ID</th><th>Rang</th><th>Telefon</th><th>Info</th></tr></thead><tbody>${
+      _klImportRows.map(e=>`<tr><td class="small ${existing.has(klIdentity(e))?'muted':'ok-text'}">${existing.has(klIdentity(e))?'ersetzt':'neu'}</td><td>${orgaBadge(e.orga)}</td><td class="strong">${esc(e.name)}</td><td class="mono muted">${esc(e.id||'--')}</td><td>${esc(e.rang||'--')}</td><td>${esc(e.tel||'--')}</td><td class="muted small clip" title="${esc(e.info)}">${esc(e.info||'--')}</td></tr>`).join('')
+    }</tbody></table>`+(parsed.ignored.length?`<p class="hint">Ignoriert: ${parsed.ignored.slice(0,5).map(l=>`<code>${esc(l.length>60?l.slice(0,60)+'…':l)}</code>`).join(', ')}${parsed.ignored.length>5?' …':''}</p>`:'');
     button.disabled=false;button.innerHTML=`<i class="ti ti-upload"></i> ${_klImportRows.length} übernehmen`;
-  }catch(e){preview.textContent='Import nicht möglich: '+(e.message||'Datei konnte nicht gelesen werden.');}
+  }catch(e){preview.textContent='Import nicht möglich: '+(e.message||'Text konnte nicht gelesen werden.');}
+}
+function klImportTextChanged(){clearTimeout(_klImportTimer);_klImportTimer=setTimeout(klImportEvaluate,200);}
+async function klLoadImport(_,input){
+  const file=input.files&&input.files[0];if(!file)return;
+  try{sv2('kl-import-text',await file.text());klImportEvaluate();}
+  catch(e){$('kl-import-preview').textContent='Datei konnte nicht gelesen werden.';}
   finally{input.value='';}
 }
 async function klImportApply(){
@@ -230,8 +314,8 @@ Object.assign(ACTIONS,{
   'kl-copy-list':klCopyList,
   'kl-copy-name':(k)=>{const e=klFind(DB.kl,k);if(e)copyText(e.name,'Name kopiert: '+e.name);}
 });
-Object.assign(INPUTS,{'kl-search':klRender});
-Object.assign(CHANGES,{'kl-import-file':klLoadImport});
+Object.assign(INPUTS,{'kl-search':klRender,'kl-import-text':klImportTextChanged});
+Object.assign(CHANGES,{'kl-import-file':klLoadImport,'kl-import-orga':klImportEvaluate});
 onStore('kl',klRender);
 
 

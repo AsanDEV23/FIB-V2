@@ -13,15 +13,26 @@ function canWriteKey(k){const r=STORE_KEYS[k][1];return !r||hasRole(r);}
 function storeActivity(){return Object.values(_activity).sort((a,b)=>b.at-a.at);}
 function _publish(key){if(typeof renderActivity==='function')renderActivity();(STORE_HOOKS[key]||[]).forEach(fn=>{try{fn(DB[key]);}catch(e){console.error('Render-Fehler',key,e);}});}
 function stopStore(){Object.keys(STORE_KEYS).forEach(k=>{DB[k]=clone(STORE_KEYS[k][2]);});}
+// Wirft bei beschädigten Daten absichtlich einen Fehler, damit nie ein „leerer“
+// Stand über vorhandene Daten geschrieben wird.
+function _readLocalData(){
+  return JSON.parse(localStorage.getItem(_LOCAL_DATA_KEY)||'{}')||{};
+}
+// Übernimmt den gespeicherten Stand in DB; ruft Render-Hooks nur für geänderte Bereiche auf
+// (bzw. für alle, wenn force gesetzt ist).
+function _applyLocalData(stored,force){
+  Object.keys(STORE_KEYS).forEach(k=>{
+    const next=stored.data&&Object.prototype.hasOwnProperty.call(stored.data,k)?stored.data[k]:clone(STORE_KEYS[k][2]);
+    const changed=force||JSON.stringify(next)!==JSON.stringify(DB[k]);
+    DB[k]=next;
+    if(stored.activity&&stored.activity[k])_activity[k]=stored.activity[k];else delete _activity[k];
+    if(changed)_publish(k);
+  });
+}
 async function startStore(){
   setLocalStatus('loading');
   try{
-    const stored=JSON.parse(localStorage.getItem(_LOCAL_DATA_KEY)||'{}');
-    Object.keys(STORE_KEYS).forEach(k=>{
-      DB[k]=stored.data&&Object.prototype.hasOwnProperty.call(stored.data,k)?stored.data[k]:clone(STORE_KEYS[k][2]);
-      if(stored.activity&&stored.activity[k])_activity[k]=stored.activity[k];else delete _activity[k];
-      _publish(k);
-    });
+    _applyLocalData(_readLocalData(),true);
     setLocalStatus('ok');
   }catch(e){console.error('Lokale Daten konnten nicht geladen werden',e);setLocalStatus('err');}
 }
@@ -30,15 +41,34 @@ async function localMutate(key,fn){
   if(!canWriteKey(key)){showToast('Keine Berechtigung für diesen Bereich',{type:'err'});throw new Error('no-permission');}
   setLocalStatus('saving');
   try{
+    // Immer vom aktuell gespeicherten Stand ausgehen – ein anderer Tab kann
+    // inzwischen etwas geändert haben. Sonst würden dessen Änderungen überschrieben.
+    const stored=_readLocalData();
+    _applyLocalData(stored,false);
     const next=fn(clone(DB[key]));
     if(next===undefined){setLocalStatus('ok');return clone(DB[key]);}
     DB[key]=next;
     _activity[key]={key,at:Date.now(),by:currentUser||''};
-    const data={};Object.keys(STORE_KEYS).forEach(k=>data[k]=DB[k]);
+    const data={...(stored.data||{})};Object.keys(STORE_KEYS).forEach(k=>data[k]=DB[k]);
     localStorage.setItem(_LOCAL_DATA_KEY,JSON.stringify({data,activity:_activity}));
     _publish(key);setLocalStatus('ok');return next;
-  }catch(e){console.error('localMutate',key,e);setLocalStatus('err');showToast('Speichern im Browser fehlgeschlagen',{type:'err'});throw e;}
+  }catch(e){
+    console.error('localMutate',key,e);setLocalStatus('err');
+    const full=e&&(e.name==='QuotaExceededError'||e.code===22);
+    showToast(full?'Browser-Speicher ist voll – bitte Backup exportieren und aufräumen':'Speichern im Browser fehlgeschlagen',{type:'err'});
+    // Speicher und Anzeige wieder auf den gespeicherten Stand bringen
+    try{_applyLocalData(_readLocalData(),false);}catch(_){}
+    throw e;
+  }
 }
+// Änderungen aus anderen Tabs desselben Browsers übernehmen
+window.addEventListener('storage',e=>{
+  if(e.storageArea!==localStorage)return;
+  if(e.key===_LOCAL_DATA_KEY||e.key===null){
+    if(typeof currentUser==='undefined'||!currentUser)return;
+    try{_applyLocalData(_readLocalData(),false);}catch(err){console.error('Daten aus anderem Tab nicht lesbar',err);setLocalStatus('err');}
+  }
+});
 async function removeWithUndo(key,itemK,label){
   let removed=null,index=-1;
   await localMutate(key,list=>{index=list.findIndex(e=>itemKey(e)===itemK);if(index<0)return undefined;removed=list.splice(index,1)[0];return list;});
@@ -58,25 +88,6 @@ const SHEET_ID='1uzAA-_O2JtDBs3bpRG9Mqbva67dqh45LPDjPEf8-njQ';
 const SHEET_GID='1591796957';
 const SHEET_URL=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit`;
 let sheetSyncInterval=null;
-
-function parseCSV(text){
-  // Robuster CSV-Parser (Anführungszeichen, Kommas und Zeilenumbrüche in Zellen)
-  const rows=[];let row=[],cur='',inQ=false;
-  for(let i=0;i<text.length;i++){
-    const c=text[i];
-    if(inQ){
-      if(c==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else inQ=false; }
-      else cur+=c;
-    }else if(c==='"') inQ=true;
-    else if(c===','){row.push(cur.trim());cur='';}
-    else if(c==='\n'||c==='\r'){
-      if(c==='\r'&&text[i+1]==='\n')i++;
-      row.push(cur.trim());rows.push(row);row=[];cur='';
-    }else cur+=c;
-  }
-  if(cur||row.length){row.push(cur.trim());rows.push(row);}
-  return rows;
-}
 
 // Spalten im Sheet (0-basiert): B=ID(1) C=Name(2) D=Rang(3) F=DN(5) I=Division(8) K=Strike(10)
 // M=Eintritt(12) N=Letzte Beförderung(13) Q/R=Abteilungen(16/17)
@@ -124,14 +135,65 @@ async function syncFromSheet(){
     if(ss){ss.textContent='Sheet: ✗ Fehler';ss.style.color='var(--re)';}
   }
 }
-function startSheetSync(){
-  syncFromSheet();
+// Abgleich läuft nur, solange der Tab sichtbar ist. Beim Zurückkehren wird sofort
+// neu geladen, danach wieder alle 30 Sekunden.
+let _sheetSyncWanted=false;
+function _sheetTimerStart(){
   clearInterval(sheetSyncInterval);
   sheetSyncInterval=setInterval(syncFromSheet,30000);
 }
-function stopSheetSync(){ clearInterval(sheetSyncInterval); sheetSyncInterval=null; }
+function startSheetSync(){
+  _sheetSyncWanted=true;
+  syncFromSheet();
+  if(!document.hidden)_sheetTimerStart();
+}
+function stopSheetSync(){ _sheetSyncWanted=false; clearInterval(sheetSyncInterval); sheetSyncInterval=null; }
+document.addEventListener('visibilitychange',()=>{
+  if(!_sheetSyncWanted)return;
+  if(document.hidden){ clearInterval(sheetSyncInterval); sheetSyncInterval=null; }
+  else { syncFromSheet(); _sheetTimerStart(); }
+});
+
+// ===================== BACKUP (Admin) =====================
+// Sichert alles, was dieser Browser lokal hält: Konten (inkl. Passwort-Hashes),
+// Profile und App-Daten. Wiederherstellen ersetzt den kompletten lokalen Stand.
+const _BACKUP_KEYS=[LOCAL_DB_KEY,LOCAL_AUTH_KEY,_LOCAL_DATA_KEY];
+function backupExport(){
+  if(!hasRole('admin')){showToast('Nur für Admins',{type:'err'});return;}
+  const keys={};
+  try{_BACKUP_KEYS.forEach(k=>{const raw=localStorage.getItem(k);keys[k]=raw==null?null:JSON.parse(raw);});}
+  catch(e){showToast('Lokale Daten sind beschädigt und konnten nicht gesichert werden',{type:'err'});throw e;}
+  const payload={app:'fib-v2',version:1,exportedAt:new Date().toISOString(),exportedBy:currentUser||'',keys};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`fib-backup-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  showToast('Backup heruntergeladen – enthält Passwort-Hashes, sicher aufbewahren');
+}
+async function backupImport(_,input){
+  const file=input.files&&input.files[0];input.value='';
+  if(!file)return;
+  if(!hasRole('admin')){showToast('Nur für Admins',{type:'err'});return;}
+  let payload;
+  try{payload=JSON.parse(await file.text());}catch(_){showToast('Datei ist kein gültiges JSON',{type:'err'});return;}
+  if(!payload||payload.app!=='fib-v2'||!payload.keys||typeof payload.keys!=='object'||!_BACKUP_KEYS.every(k=>k in payload.keys)){
+    showToast('Das ist keine FIB-Backup-Datei',{type:'err'});return;
+  }
+  const users=Object.keys((payload.keys[LOCAL_DB_KEY]||{}).fib_users||{});
+  const when=payload.exportedAt?new Date(payload.exportedAt).toLocaleString('de-DE'):'unbekannt';
+  const ok=await uiConfirm(`Backup vom ${when} (${users.length} Accounts) wiederherstellen? Alle aktuellen Daten und Konten in diesem Browser werden dabei ersetzt. Danach lädt die Seite neu und du musst dich ggf. erneut anmelden.`,{title:'Backup wiederherstellen',okText:'Ersetzen',danger:true});
+  if(!ok)return;
+  try{
+    _BACKUP_KEYS.forEach(k=>{const v=payload.keys[k];if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));});
+  }catch(e){showToast('Wiederherstellen fehlgeschlagen: '+(e.message||e),{type:'err'});throw e;}
+  location.reload();
+}
+Object.assign(CHANGES,{'backup-import':backupImport});
 
 Object.assign(ACTIONS,{
+  'backup-export':backupExport,
   'reload-data':()=>{ startStore(); syncFromSheet(); showToast('Daten werden neu geladen …',{type:'info'}); }
 });
 
