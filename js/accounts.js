@@ -292,6 +292,15 @@ async function submitUserForm(){
     }else{
       const exists=await LOCAL.storeApi.getDoc(localDoc('fib_users',username));
       if(exists.exists()){fieldError('ue-username','Zugangskennung bereits vergeben');msg.textContent='';return;}
+      // Online: Kennung gibt es schon (andere Orga) -> nur Mitgliedschaft hier anlegen
+      if(FBMODE&&(await LOCAL.storeApi.getDoc(localDoc('fib_login',username))).exists()){
+        msg.textContent='';
+        const add=await uiConfirm(`Die Kennung „${username}“ gibt es bereits (Account einer anderen Orga). Diesen Account zusätzlich zu ${ORG.short} hinzufügen? Die Person meldet sich mit ihrem bisherigen Passwort an.`,{title:'Account hinzufügen',okText:'Hinzufügen'});
+        if(!add)return;
+        await LOCAL.storeApi.setDoc(localDoc('fib_users',username),{roles},{merge:true});
+        auditLog('account',`Bestehenden Account „${username}“ zu ${ORG.short} hinzugefügt (${roleLabels(roles)})`);
+        closeModalById('useredit-modal');showToast('Account hinzugefügt');renderUserList();return;
+      }
       const pass=gv('ue-pass');
       const key=await createLocalLogin(username,pass);
       const b=LOCAL.storeApi.writeBatch(LOCAL.db);

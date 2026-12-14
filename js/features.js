@@ -264,12 +264,41 @@ function _orgSummary(o){
     members:stats.members,membersAt:stats.at,last,lastAudit,reports,
     sheet:!!((cfg.sheet&&cfg.sheet.id)||(cfg.sheet===undefined&&o.sheet)),webhook:!!cfg.webhook,audit};
 }
-function renderOrgOverview(){
+// Online: Kennzahlen aus der Datenbank (Admins dürfen alle Orgas lesen)
+async function _fbOrgSummary(o,adminCount){
+  const fs=FBX.fs,safe=p=>p.catch(e=>{console.warn('Übersicht',o.id,e.code||e);return null;});
+  const [us,st,au,rep,cfg]=await Promise.all([
+    safe(fs.getDocs(fbCol(fbp.users(o.id)))),safe(fs.getDoc(fbDoc(fbp.stats(o.id)))),
+    safe(fs.getDocs(fs.query(fbCol(fbp.audit(o.id)),fs.orderBy('at','desc'),fs.limit(30)))),
+    o.reports?safe(fs.getDoc(fbDoc(fbp.data('reports',o.id)))):Promise.resolve(null),
+    safe(fs.getDoc(fbDoc(fbp.cfg(o.id))))]);
+  const audit=[];if(au)au.forEach(d=>audit.push(d.data()));audit.reverse();
+  const lastAudit=audit.length?audit[audit.length-1]:null;
+  const stats=st&&st.exists()?st.data():{};
+  let reports=0;try{if(rep&&rep.exists())reports=JSON.parse(rep.data().v).length;}catch(e){}
+  let c={};try{if(cfg&&cfg.exists())c=JSON.parse(cfg.data().v)||{};}catch(e){}
+  return{o,accounts:us?us.size:0,admins:adminCount,members:stats.members,membersAt:stats.at,
+    last:lastAudit?lastAudit.at:0,lastAudit,reports,
+    sheet:!!((c.sheet&&c.sheet.id)||(c.sheet===undefined&&o.sheet)),webhook:!!c.webhook,audit};
+}
+async function renderOrgOverview(){
   const box=$('ov-list');if(!box)return;
-  const rows=ORG_LIST.map(_orgSummary);
+  let rows;
+  if(FBMODE){
+    box.innerHTML='<tr><td colspan="7" class="empty">Lade …</td></tr>';
+    let admins=0;try{admins=(await FBX.fs.getDocs(fbCol(fbp.admins()))).size;}catch(e){}
+    rows=await Promise.all(ORG_LIST.map(o=>_fbOrgSummary(o,0)));
+    setOb('ov-total-accounts',String(rows.reduce((s,r)=>s+r.accounts,0)+admins));
+    _ovRender(box,rows,admins);return;
+  }
+  rows=ORG_LIST.map(_orgSummary);
+  _ovRender(box,rows);
+}
+function _ovRender(box,rows,globalAdmins){
   const sum=(k)=>rows.reduce((s,r)=>s+(r[k]||0),0);
   setOb('ov-total-members',String(sum('members')));
-  setOb('ov-total-accounts',String(sum('accounts')));
+  if(globalAdmins==null)setOb('ov-total-accounts',String(sum('accounts')));
+  setOb('ov-admins-note',globalAdmins==null?'in allen Orgas':`davon ${globalAdmins} globale Admins`);
   setOb('ov-total-active',String(rows.filter(r=>r.last>Date.now()-7*864e5).length)+' / '+rows.length);
   box.innerHTML=rows.map(r=>`<tr>
       <td><span class="ov-org">${orgLogoHtml(r.o,'ov-logo')}<span><span class="strong">${esc(r.o.short)}</span><span class="muted small">${esc(r.o.name)}</span></span></span></td>
@@ -286,7 +315,14 @@ function renderOrgOverview(){
   if(fb)fb.innerHTML=feed.length?feed.map(e=>`<li><span class="ov-feed-org" style="--c:${e.org.color}">${esc(e.org.short)}</span><span class="activity-text"><span>${esc(e.text)}</span><span class="muted small">${esc(e.by||'')} · ${esc(timeAgo(e.at))}</span></span></li>`).join(''):'<li class="empty">Noch keine Ereignisse.</li>';
 }
 // Kennzahlen dieser Orga für die Übersicht merken (Mitarbeiter aus dem Sheet)
+let _statsSent=-1;
 function saveOrgStats(){
+  const members=(typeof MA!=='undefined'?MA.length:0);
+  if(FBMODE){
+    if(members===_statsSent||!FBX.ready)return;_statsSent=members;
+    FBX.fs.setDoc(fbDoc(fbp.stats()),{members,at:Date.now()}).catch(e=>console.warn('Kennzahlen',e.code||e));
+    return;
+  }
   try{localStorage.setItem(`${ORG_PREFIX}_stats_v1`,JSON.stringify({members:(typeof MA!=='undefined'?MA.length:0),at:Date.now()}));}catch(e){}
 }
 
