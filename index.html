@@ -7,11 +7,15 @@
 <meta name="referrer" content="no-referrer">
 <title>Orga-Portal · Personalabteilung</title>
 <script>/* Theme vor dem ersten Zeichnen setzen (kein Aufblitzen) */try{var t=localStorage.getItem('portal_theme')||localStorage.getItem('fib_theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" onerror="document.documentElement.classList.add('no-icons')">
-<link rel="stylesheet" href="css/style.css?v=20261214-4">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>/* App-Manifest + App-Icon der gewählten Orga (Liste wie in js/orgs.js) */(function(){var ids=['fib','lspd','sahp','li','ems','ng','gov'],o='';try{o=(new URLSearchParams(location.search).get('org')||localStorage.getItem('portal_org')||'').toLowerCase();}catch(e){}if(ids.indexOf(o)<0)o='portal';var m=document.createElement('link');m.rel='manifest';m.href='manifest/'+o+'.webmanifest';document.head.appendChild(m);var a=document.createElement('link');a.rel='apple-touch-icon';a.href='assets/icons/'+o+'-180.png';document.head.appendChild(a);})();</script>
+<!-- Schrift und Icons liegen lokal im Repository (assets/vendor); fehlen sie, wird das CDN genutzt -->
+<link rel="stylesheet" href="assets/vendor/inter/inter.css" onerror="this.onerror=null;this.href='https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap'">
+<link rel="stylesheet" href="assets/vendor/tabler-icons/tabler-icons.min.css" onerror="this.onerror=function(){document.documentElement.classList.add('no-icons')};this.href='https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css'">
+<link rel="stylesheet" href="css/style.css?v=20261214-5">
 </head>
 <body>
 
@@ -131,16 +135,16 @@
       <button class="ni" data-action="nav" data-arg="kl" data-view="kl" title="Klassifizierung"><i class="ti ti-shield-lock"></i><span>Klassifizierung</span></button>
     </div>
 
-    <div class="nav-group collapsible" data-roles="hr" data-label="Human Resources" data-group="hr">
+    <div class="nav-group collapsible" data-roles="hr*" data-label="Human Resources" data-group="hr">
       <button class="nl-sub" data-action="nav-group" data-arg="hr"><span>Human Resources</span><i class="ti ti-chevron-down"></i></button>
       <div class="nav-items">
-        <button class="ni" data-action="nav" data-arg="rang" data-view="rang" title="Ranganpassung"><i class="ti ti-award"></i><span>Ranganpassung</span></button>
-        <button class="ni" data-action="nav" data-arg="ein" data-view="ein" title="Einstellung"><i class="ti ti-user-plus"></i><span>Einstellung</span></button>
-        <button class="ni" data-action="nav" data-arg="kue" data-view="kue" title="Kündigung"><i class="ti ti-user-minus"></i><span>Kündigung</span></button>
-        <button class="ni" data-action="nav" data-arg="san" data-view="san" title="Sanktion"><i class="ti ti-gavel"></i><span>Sanktion</span></button>
-        <button class="ni" data-action="nav" data-arg="pa" data-view="pa" title="Personalakte"><i class="ti ti-id-badge"></i><span>Personalakte</span></button>
-        <button class="ni" data-action="nav" data-arg="az" data-view="az" title="AZ-System"><i class="ti ti-file-certificate"></i><span>AZ-System</span></button>
-        <button class="ni" data-action="nav" data-arg="tpl" data-view="tpl" title="Vorlagen-Editor"><i class="ti ti-template"></i><span>Vorlagen-Editor</span></button>
+        <button class="ni" data-roles="hr:rang" data-action="nav" data-arg="rang" data-view="rang" title="Ranganpassung"><i class="ti ti-award"></i><span>Ranganpassung</span></button>
+        <button class="ni" data-roles="hr:ein" data-action="nav" data-arg="ein" data-view="ein" title="Einstellung"><i class="ti ti-user-plus"></i><span>Einstellung</span></button>
+        <button class="ni" data-roles="hr:kue" data-action="nav" data-arg="kue" data-view="kue" title="Kündigung"><i class="ti ti-user-minus"></i><span>Kündigung</span></button>
+        <button class="ni" data-roles="hr:san" data-action="nav" data-arg="san" data-view="san" title="Sanktion"><i class="ti ti-gavel"></i><span>Sanktion</span></button>
+        <button class="ni" data-roles="hr:pa" data-action="nav" data-arg="pa" data-view="pa" title="Personalakte"><i class="ti ti-id-badge"></i><span>Personalakte</span></button>
+        <button class="ni" data-roles="hr:az" data-action="nav" data-arg="az" data-view="az" title="AZ-System"><i class="ti ti-file-certificate"></i><span>AZ-System</span></button>
+        <button class="ni" data-roles="hr:tpl" data-action="nav" data-arg="tpl" data-view="tpl" title="Vorlagen-Editor"><i class="ti ti-template"></i><span>Vorlagen-Editor</span></button>
       </div>
     </div>
 
@@ -180,9 +184,16 @@
       </div>
     </div>
 
+    <div class="nav-group" data-roles="rep" data-rep="nav" data-label="Bereich">
+      <div class="nl" data-rep="title">Berichte</div>
+      <button class="ni" data-action="nav" data-arg="rep" data-view="rep" title="Berichte"><i data-rep="icon" class="ti ti-report"></i><span data-rep="title">Berichte</span></button>
+    </div>
+
     <div class="nav-group" data-label="System">
       <div class="nl">System</div>
+      <button class="ni" data-roles="admin" data-action="nav" data-arg="orgs" data-view="orgs" title="Alle Organisationen"><i class="ti ti-building-community"></i><span>Alle Organisationen</span></button>
       <button class="ni" data-roles="admin" data-action="nav" data-arg="benutzer" data-view="benutzer" title="Benutzerverwaltung"><i class="ti ti-user-cog"></i><span>Benutzerverwaltung</span></button>
+      <button class="ni" data-roles="audit" data-action="nav" data-arg="audit" data-view="audit" title="Audit-Log"><i class="ti ti-history"></i><span>Audit-Log</span></button>
       <button class="ni" data-action="nav" data-arg="cfg" data-view="cfg" title="Einstellungen"><i class="ti ti-settings"></i><span>Einstellungen</span></button>
     </div>
   </div>
@@ -265,16 +276,29 @@
       <div class="pan-h"><div class="pan-t"><i class="ti ti-activity"></i> Letzte Aktivität</div></div>
       <div class="pan-b"><ul class="activity" id="dash-activity"></ul></div>
     </div>
+    <div class="pan span-all" data-roles="hr*|rep">
+      <div class="pan-h"><div class="pan-t"><i class="ti ti-bell"></i> Erinnerungen <span class="count" id="dash-rem-count"></span></div></div>
+      <div class="pan-b">
+        <ul class="activity" id="dash-reminders"></ul>
+        <div class="rem-form" data-roles="hr*">
+          <input class="fi" id="rem-text" placeholder="Neue Erinnerung, z. B. „Gespräch mit Max Mustermann“" data-enter="rem-add" aria-label="Erinnerung">
+          <input class="fi" id="rem-due" type="date" aria-label="Fällig am">
+          <button class="btn sm" data-action="rem-add"><i class="ti ti-plus"></i> Hinzufügen</button>
+        </div>
+        <p class="hint">Automatisch: Ende der Probezeit (<span id="rem-probation">14</span> Tage nach Eintritt), auslaufende Sanktionen<span data-rep="nav"> und ablaufende Lizenzen</span>.</p>
+      </div>
+    </div>
   </div>
 
   <h2 class="section-title">Schnellzugriff</h2>
   <div class="mg">
-    <button class="mc" data-roles="hr" data-action="nav" data-arg="rang"><span class="mc-icon"><i class="ti ti-award"></i></span><span><span class="mt">Ranganpassung</span><span class="md">Beförderungen &amp; Degradierungen</span></span></button>
-    <button class="mc" data-roles="hr" data-action="nav" data-arg="ein"><span class="mc-icon"><i class="ti ti-user-plus"></i></span><span><span class="mt">Einstellung</span><span class="md">Neue Mitarbeiter aufnehmen</span></span></button>
-    <button class="mc" data-roles="hr" data-action="nav" data-arg="kue"><span class="mc-icon"><i class="ti ti-user-minus"></i></span><span><span class="mt">Kündigung</span><span class="md">Entlassungen mit Begründung</span></span></button>
-    <button class="mc" data-roles="hr" data-action="nav" data-arg="san"><span class="mc-icon"><i class="ti ti-gavel"></i></span><span><span class="mt">Sanktion</span><span class="md">Verwarnungen &amp; Sanktionen</span></span></button>
-    <button class="mc" data-roles="hr" data-action="nav" data-arg="pa"><span class="mc-icon"><i class="ti ti-id-badge"></i></span><span><span class="mt">Personalakte</span><span class="md">Personalakten erstellen</span></span></button>
-    <button class="mc" data-roles="hr" data-action="nav" data-arg="az"><span class="mc-icon"><i class="ti ti-file-certificate"></i></span><span><span class="mt">AZ-System</span><span class="md">Arbeitszeugnisse ausstellen</span></span></button>
+    <button class="mc" data-roles="rep" data-rep="nav" data-action="nav" data-arg="rep"><span class="mc-icon"><i data-rep="icon" class="ti ti-report"></i></span><span><span class="mt" data-rep="title">Berichte</span><span class="md">Einträge anlegen &amp; durchsuchen</span></span></button>
+    <button class="mc" data-roles="hr:rang" data-action="nav" data-arg="rang"><span class="mc-icon"><i class="ti ti-award"></i></span><span><span class="mt">Ranganpassung</span><span class="md">Beförderungen &amp; Degradierungen</span></span></button>
+    <button class="mc" data-roles="hr:ein" data-action="nav" data-arg="ein"><span class="mc-icon"><i class="ti ti-user-plus"></i></span><span><span class="mt">Einstellung</span><span class="md">Neue Mitarbeiter aufnehmen</span></span></button>
+    <button class="mc" data-roles="hr:kue" data-action="nav" data-arg="kue"><span class="mc-icon"><i class="ti ti-user-minus"></i></span><span><span class="mt">Kündigung</span><span class="md">Entlassungen mit Begründung</span></span></button>
+    <button class="mc" data-roles="hr:san" data-action="nav" data-arg="san"><span class="mc-icon"><i class="ti ti-gavel"></i></span><span><span class="mt">Sanktion</span><span class="md">Verwarnungen &amp; Sanktionen</span></span></button>
+    <button class="mc" data-roles="hr:pa" data-action="nav" data-arg="pa"><span class="mc-icon"><i class="ti ti-id-badge"></i></span><span><span class="mt">Personalakte</span><span class="md">Personalakten erstellen</span></span></button>
+    <button class="mc" data-roles="hr:az" data-action="nav" data-arg="az"><span class="mc-icon"><i class="ti ti-file-certificate"></i></span><span><span class="mt">AZ-System</span><span class="md">Arbeitszeugnisse ausstellen</span></span></button>
     <button class="mc" data-roles="fibco" data-action="nav" data-arg="fibco"><span class="mc-icon"><i class="ti ti-folder-open"></i></span><span><span class="mt">FIBCO Fallakten</span><span class="md">Fälle anlegen &amp; verwalten</span></span></button>
     <button class="mc" data-roles="cid" data-action="nav" data-arg="cid"><span class="mc-icon"><i class="ti ti-microscope"></i></span><span><span class="mt">CID Beweise</span><span class="md">Beweise erfassen</span></span></button>
     <button class="mc" data-roles="td" data-action="nav" data-arg="td"><span class="mc-icon"><i class="ti ti-school"></i></span><span><span class="mt">TD Ausbildung</span><span class="md">Ausbildungen eintragen</span></span></button>
@@ -307,7 +331,7 @@
 </section>
 
 <!-- ===================== HR-MODULE (Formular links, Discord-Vorschau rechts) ===================== -->
-<section class="view" id="v-rang" data-roles="hr">
+<section class="view" id="v-rang" data-roles="hr:rang">
   <div class="mh"><div><h1>Ranganpassung</h1><p class="mh-sub">Beförderung oder Degradierung bekanntgeben</p></div></div>
   <div class="hr-grid">
     <div class="pan"><div class="pan-h"><div class="pan-t"><i class="ti ti-forms"></i> Angaben</div></div><div class="pan-b">
@@ -331,7 +355,7 @@
   </div>
 </section>
 
-<section class="view" id="v-ein" data-roles="hr">
+<section class="view" id="v-ein" data-roles="hr:ein">
   <div class="mh"><div><h1>Einstellung</h1><p class="mh-sub">Neue Mitarbeiter aufnehmen und willkommen heißen</p></div></div>
   <div class="hr-grid">
     <div class="pan"><div class="pan-h"><div class="pan-t"><i class="ti ti-forms"></i> Angaben</div></div><div class="pan-b">
@@ -354,7 +378,7 @@
   </div>
 </section>
 
-<section class="view" id="v-kue" data-roles="hr">
+<section class="view" id="v-kue" data-roles="hr:kue">
   <div class="mh"><div><h1>Kündigung</h1><p class="mh-sub">Entlassung mit Begründung bekanntgeben</p></div></div>
   <div class="hr-grid">
     <div class="pan"><div class="pan-h"><div class="pan-t"><i class="ti ti-forms"></i> Angaben</div></div><div class="pan-b">
@@ -374,7 +398,7 @@
   </div>
 </section>
 
-<section class="view" id="v-san" data-roles="hr">
+<section class="view" id="v-san" data-roles="hr:san">
   <div class="mh"><div><h1>Sanktion</h1><p class="mh-sub">Verwarnungen und Sanktionen ausstellen</p></div></div>
   <div class="hr-grid">
     <div class="pan"><div class="pan-h"><div class="pan-t"><i class="ti ti-forms"></i> Angaben</div></div><div class="pan-b">
@@ -392,9 +416,10 @@
             <option value="">-- wählen --</option>
             <option>Mündliche Verwarnung</option><option>Schriftliche Verwarnung</option>
             <option>Gehaltskürzung</option><option>Versetzung</option>
-            <option>Suspendierung</option><option>Zwangspensionierung</option>
+            <option>Strike</option><option>Suspendierung</option><option>Zwangspensionierung</option>
           </select>
         </div>
+        <label class="check-row"><input type="checkbox" id="sa-remind" checked> Erinnerung anlegen, wenn die Sanktion ausläuft – nach <input class="fi xs" id="sa-remind-days" type="number" min="1" max="365" value="14" aria-label="Tage"> Tagen</label>
         <div class="f"><label class="fl" for="sa-grund">Begründung</label><textarea class="fi" id="sa-grund" rows="3" placeholder="Begründung …" data-input="preview" data-arg="sa"></textarea></div>
       </div>
     </div></div>
@@ -402,7 +427,7 @@
   </div>
 </section>
 
-<section class="view" id="v-pa" data-roles="hr">
+<section class="view" id="v-pa" data-roles="hr:pa">
   <div class="mh"><div><h1>Personalakte</h1><p class="mh-sub">Personalakte aus dem Verzeichnis erstellen</p></div></div>
   <div class="hr-grid">
     <div class="pan"><div class="pan-h"><div class="pan-t"><i class="ti ti-forms"></i> Angaben</div></div><div class="pan-b">
@@ -423,7 +448,7 @@
   </div>
 </section>
 
-<section class="view" id="v-az" data-roles="hr">
+<section class="view" id="v-az" data-roles="hr:az">
   <div class="mh"><div><h1>AZ-System</h1><p class="mh-sub">Arbeitszeugnis übermitteln – Zeugnis als Anhang beifügen</p></div></div>
   <div class="hr-grid">
     <div class="pan"><div class="pan-h"><div class="pan-t"><i class="ti ti-forms"></i> Angaben</div></div><div class="pan-b">
@@ -722,7 +747,7 @@
 </section>
 
 <!-- ===================== VORLAGEN-EDITOR ===================== -->
-<section class="view" id="v-tpl" data-roles="hr">
+<section class="view" id="v-tpl" data-roles="hr:tpl">
   <div class="mh"><div><h1>Vorlagen-Editor</h1><p class="mh-sub">Nachrichtentexte der HR-Module – gelten für die ganze HR</p></div></div>
   <div class="orga-tabs" id="tpl-tabs">
     <button type="button" class="orga-tab act" data-action="tpl-tab" data-arg="rang"><i class="ti ti-award"></i> Ranganpassung</button>
@@ -757,6 +782,75 @@
   </div>
 </section>
 
+<!-- ===================== SPEZIALBEREICH (Berichte je Orga) ===================== -->
+<section class="view" id="v-rep" data-roles="rep">
+  <div class="mh"><div><h1 data-rep="title">Berichte</h1><p class="mh-sub"><span data-org="name">Organisation</span> · für alle mit Zugriff sichtbar</p></div></div>
+  <div class="pan">
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-file-plus"></i> <span id="rep-new-title">Neuer Eintrag</span></div></div>
+    <div class="pan-b">
+      <div class="rep-form" id="rep-form"></div>
+      <div class="toolbar">
+        <div class="f"><label class="fl" for="rep-status">Status</label><select class="fi" id="rep-status"></select></div>
+        <span class="grow"></span>
+        <button class="btn sm ghost" id="rep-cancel" data-action="rep-cancel" hidden>Abbrechen</button>
+        <button class="btn ok" data-action="rep-save"><i class="ti ti-device-floppy"></i> Speichern</button>
+      </div>
+    </div>
+  </div>
+  <div class="pan">
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-list"></i> Einträge <span class="count" id="rep-count"></span></div>
+      <div class="pan-tools">
+        <input class="fi sm" id="rep-q" placeholder="Suchen …" data-input="rep-filter" aria-label="Einträge durchsuchen">
+        <select class="fi sm" id="rep-filter-status" data-change="rep-filter" aria-label="Status filtern"></select>
+      </div>
+    </div>
+    <div class="pan-b"><div id="rep-list" class="rep-list"></div></div>
+  </div>
+</section>
+
+<!-- ===================== AUDIT-LOG ===================== -->
+<section class="view" id="v-audit" data-roles="audit">
+  <div class="mh"><div><h1>Audit-Log</h1><p class="mh-sub">Wer hat wann was gemacht – <span data-org="short">ORG</span></p></div>
+    <button class="btn" data-action="audit-csv"><i class="ti ti-file-spreadsheet"></i> Als CSV exportieren</button>
+  </div>
+  <div class="pan">
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-history"></i> Protokoll <span class="count" id="audit-count"></span></div>
+      <div class="pan-tools">
+        <input class="fi sm" id="audit-q" placeholder="Suchen, z. B. Name …" data-input="audit-filter" aria-label="Protokoll durchsuchen">
+        <select class="fi sm" id="audit-type" data-change="audit-filter" aria-label="Bereich filtern">
+          <option value="">Alle Bereiche</option><option value="hr">HR-Nachrichten</option><option value="account">Accounts</option>
+          <option value="data">Daten</option><option value="report">Berichte</option><option value="reminder">Erinnerungen</option>
+          <option value="login">Anmeldungen</option><option value="settings">Einstellungen</option>
+        </select>
+        <select class="fi sm" id="audit-who" data-change="audit-filter" aria-label="Person filtern"></select>
+      </div>
+    </div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Zeit</th><th>Bereich</th><th>Person</th><th>Aktion</th></tr></thead><tbody id="audit-list"></tbody></table></div>
+    <div class="pgr" id="audit-pgr"></div>
+  </div>
+  <p class="hint">Protokolliert werden Anmeldungen, Änderungen an Accounts, kopierte oder gesendete HR-Nachrichten (Beförderung, Sanktion, Kündigung …), Änderungen an Daten und Einstellungen. Es werden die letzten 3000 Einträge behalten.</p>
+</section>
+
+<!-- ===================== ALLE ORGANISATIONEN (Admin) ===================== -->
+<section class="view" id="v-orgs" data-roles="admin">
+  <div class="mh"><div><h1>Alle Organisationen</h1><p class="mh-sub">Übersicht für Admins · <span data-org="server">GrandRP DE01</span></p></div>
+    <button class="btn" data-action="ov-refresh"><i class="ti ti-refresh"></i> Aktualisieren</button>
+  </div>
+  <div class="srow">
+    <div class="sc"><span class="sc-icon"><i class="ti ti-users"></i></span><div><div class="lbl">Mitarbeiter gesamt</div><div class="val" id="ov-total-members">--</div><div class="sub">laut letztem Sheet-Abgleich</div></div></div>
+    <div class="sc"><span class="sc-icon"><i class="ti ti-user-cog"></i></span><div><div class="lbl">Accounts gesamt</div><div class="val" id="ov-total-accounts">--</div><div class="sub">in allen Orgas</div></div></div>
+    <div class="sc"><span class="sc-icon green"><i class="ti ti-activity"></i></span><div><div class="lbl">Aktiv (7 Tage)</div><div class="val" id="ov-total-active">--</div><div class="sub">Orgas mit Änderungen</div></div></div>
+  </div>
+  <div class="pan">
+    <div class="tbl-wrap"><table class="tbl ov-tbl"><thead><tr><th>Organisation</th><th>Mitarbeiter</th><th>Accounts</th><th>Bereich</th><th>Verbindungen</th><th>Letzte Aktivität</th><th></th></tr></thead><tbody id="ov-list"></tbody></table></div>
+  </div>
+  <div class="pan">
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-history"></i> Neueste Ereignisse aus allen Orgas</div></div>
+    <div class="pan-b"><ul class="activity ov-feed" id="ov-feed"></ul></div>
+  </div>
+  <p class="hint">Ohne gemeinsame Datenbank zeigt die Übersicht nur, was in diesem Browser gespeichert ist. Mitarbeiterzahlen erscheinen, sobald die Orga einmal geöffnet wurde.</p>
+</section>
+
 <!-- ===================== EINSTELLUNGEN ===================== -->
 <section class="view" id="v-cfg">
   <div class="mh"><div><h1>Einstellungen</h1><p class="mh-sub">Darstellung, Absender-Profil und Daten</p></div></div>
@@ -776,7 +870,7 @@
         <div class="chips" id="col-presets"></div>
       </div>
     </div>
-    <div class="pan" data-roles="hr"><div class="pan-h"><div class="pan-t"><i class="ti ti-signature"></i> Absender-Profil (HR)</div></div>
+    <div class="pan" data-roles="hr*"><div class="pan-h"><div class="pan-t"><i class="ti ti-signature"></i> Absender-Profil (HR)</div></div>
       <div class="pan-b">
         <p class="hint top">Wird unter jede generierte HR-Nachricht gesetzt. Nur in diesem Browser gespeichert.</p>
         <div class="f"><label class="fl" for="cfg-name">Dein Name / Ping</label><input class="fi" id="cfg-name" placeholder="@DeinName" data-input="abs"></div>
@@ -821,6 +915,12 @@
         <span class="fl">Spalten im Sheet (Buchstaben, mehrere mit Komma)</span>
         <div class="org-cols" id="org-cfg-cols"></div>
         <div class="f"><label class="fl" for="org-cfg-trains">Ausbildungs-Häkchen (optional) – „Spalte=Name“, mit Komma getrennt</label><input class="fi mono" id="org-cfg-trains" placeholder="T=Grundausbildung, U=Erste Hilfe" spellcheck="false"></div>
+        <h3 class="form-section">Discord &amp; Erinnerungen</h3>
+        <div class="f"><label class="fl" for="org-cfg-webhook">Discord-Webhook für HR-Nachrichten (optional)</label><input class="fi mono" id="org-cfg-webhook" placeholder="https://discord.com/api/webhooks/…" spellcheck="false" autocomplete="off"><p class="hint">In Discord: Kanal bearbeiten → Integrationen → Webhooks → Neuer Webhook → URL kopieren. Danach erscheint bei den HR-Modulen „An Discord senden“. Wer senden darf, steuert das Recht „HR: An Discord senden“.</p></div>
+        <div class="ir">
+          <div class="f"><label class="fl" for="org-cfg-probation">Probezeit (Tage)</label><input class="fi" id="org-cfg-probation" type="number" min="1" max="365"></div>
+          <div class="f"><label class="fl" for="org-cfg-strike">Laufzeit einer Sanktion / eines Strikes (Tage)</label><input class="fi" id="org-cfg-strike" type="number" min="1" max="365"></div>
+        </div>
         <div class="toolbar">
           <button class="btn sm" data-action="org-cfg-test"><i class="ti ti-plug-connected"></i> Verbindung testen</button>
           <button class="btn sm ghost" data-action="org-cfg-cols-fib"><i class="ti ti-columns"></i> Spalten wie FIB-Sheet</button>
@@ -829,6 +929,26 @@
           <button class="btn sm ok" data-action="org-cfg-save"><i class="ti ti-device-floppy"></i> Speichern</button>
         </div>
         <div class="org-test" id="org-cfg-test" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="pan span-all" data-roles="admin" id="cloud-pan">
+      <div class="pan-h"><div class="pan-t"><i class="ti ti-cloud"></i> Gemeinsame Datenbank (Admin)</div><span class="count" id="cloud-state">aus</span></div>
+      <div class="pan-b stack">
+        <p class="hint top">Ohne gemeinsame Datenbank liegen Konten und Daten nur in diesem Browser. Mit einer kostenlosen Firebase-Datenbank teilen sich alle Geräte denselben Stand – Konten, Berichte, Audit-Log und Einstellungen aller Orgas. Anleitung: <code>SETUP.md</code> im Repository.</p>
+        <div id="cloud-off">
+          <div class="f"><label class="fl" for="cloud-cfg">Firebase-Konfiguration (aus der Firebase-Konsole, „firebaseConfig“)</label><textarea class="fi mono" id="cloud-cfg" rows="7" spellcheck="false" placeholder="const firebaseConfig = {&#10;  apiKey: &quot;…&quot;,&#10;  authDomain: &quot;….firebaseapp.com&quot;,&#10;  projectId: &quot;…&quot;,&#10;  appId: &quot;…&quot;&#10;};"></textarea></div>
+          <div class="f"><label class="fl" for="cloud-space">Datenraum-Schlüssel <span class="muted">– leer lassen, um einen neuen zu erzeugen</span></label><input class="fi mono" id="cloud-space" spellcheck="false" autocomplete="off" placeholder="wird automatisch erzeugt"></div>
+          <div class="toolbar"><span class="grow"></span><button class="btn sm ok" data-action="cloud-connect"><i class="ti ti-plug-connected"></i> Verbinden &amp; Daten hochladen</button></div>
+        </div>
+        <div id="cloud-on" hidden>
+          <dl class="kv"><dt>Projekt</dt><dd id="cloud-project" class="mono">--</dd><dt>Status</dt><dd id="cloud-status">--</dd></dl>
+          <p class="hint">Andere Geräte verbinden sich über diesen Link. Er enthält den geheimen Datenraum-Schlüssel – nur an vertrauenswürdige Personen geben (wie ein Passwort).</p>
+          <div class="toolbar">
+            <button class="btn sm" data-action="cloud-link"><i class="ti ti-link"></i> Verbindungslink kopieren</button>
+            <span class="grow"></span>
+            <button class="btn sm danger" data-action="cloud-disconnect"><i class="ti ti-plug-connected-x"></i> Trennen</button>
+          </div>
+        </div>
       </div>
     </div>
     <div class="pan span-all" data-roles="admin" data-dept="td"><div class="pan-h"><div class="pan-t"><i class="ti ti-school"></i> TD-Korrekturen (Admin)</div></div>
@@ -1073,19 +1193,22 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/orgs.js?v=20261214-4"></script>
-<script src="js/data.js?v=20261214-4"></script>
-<script src="js/util.js?v=20261214-4"></script>
-<script src="js/local.js?v=20261214-4"></script>
-<script src="js/store.js?v=20261214-4"></script>
-<script src="js/auth.js?v=20261214-4"></script>
-<script src="js/accounts.js?v=20261214-4"></script>
-<script src="js/personal.js?v=20261214-4"></script>
-<script src="js/hr.js?v=20261214-4"></script>
-<script src="js/klassifizierung.js?v=20261214-4"></script>
-<script src="js/departments.js?v=20261214-4"></script>
-<script src="js/ui.js?v=20261214-4"></script>
-<script src="js/main.js?v=20261214-4"></script>
+<script src="js/orgs.js?v=20261214-5"></script>
+<script src="js/data.js?v=20261214-5"></script>
+<script src="js/util.js?v=20261214-5"></script>
+<script src="js/cloud.js?v=20261214-5"></script>
+<script src="js/audit.js?v=20261214-5"></script>
+<script src="js/local.js?v=20261214-5"></script>
+<script src="js/store.js?v=20261214-5"></script>
+<script src="js/auth.js?v=20261214-5"></script>
+<script src="js/accounts.js?v=20261214-5"></script>
+<script src="js/personal.js?v=20261214-5"></script>
+<script src="js/hr.js?v=20261214-5"></script>
+<script src="js/klassifizierung.js?v=20261214-5"></script>
+<script src="js/departments.js?v=20261214-5"></script>
+<script src="js/features.js?v=20261214-5"></script>
+<script src="js/ui.js?v=20261214-5"></script>
+<script src="js/main.js?v=20261214-5"></script>
 </body>
 </html>
 

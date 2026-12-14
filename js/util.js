@@ -320,7 +320,9 @@ function buildTemplates(){
 
   // Rollen-Auswahl im Account-Formular
   const roleBox=$('ue-roles');
-  if(roleBox)roleBox.innerHTML=ROLES.map(([v,l])=>`<label class="role-chip"><input type="checkbox" value="${v}" class="ue-role"> ${esc(l)}</label>`).join('');
+  const chip=([v,l])=>`<label class="role-chip"><input type="checkbox" value="${v}" class="ue-role"> ${esc(l)}</label>`;
+  if(roleBox)roleBox.innerHTML=ROLES.map(chip).join('')+
+    `<div class="role-sub"><span class="fl">Einzelrechte HR <span class="muted">– statt „HR (alles)“, z. B. Ränge anpassen ja, kündigen nein</span></span><div class="role-sub-list">${HR_PERMS.map(chip).join('')}</div></div>`;
 
   // Discord-Vorschau der HR-Module: <div data-preview="ra"></div>
   document.querySelectorAll('[data-preview]').forEach(box=>{
@@ -328,7 +330,10 @@ function buildTemplates(){
     box.className='pan preview-pan';
     box.innerHTML=`<div class="pan-h">
         <div class="pan-t"><i class="ti ti-brand-discord"></i> Discord-Vorschau</div>
-        <button class="btn sm ok" data-action="copy" data-arg="${p}-pre"><i class="ti ti-copy"></i> Nachricht kopieren</button>
+        <div class="pan-tools">
+          ${ORG.webhook?`<button class="btn sm" data-roles="hr:send" data-action="hr-send" data-arg="${p}"><i class="ti ti-send"></i> An Discord senden</button>`:''}
+          <button class="btn sm ok" data-action="hr-copy" data-arg="${p}"><i class="ti ti-copy"></i> Nachricht kopieren</button>
+        </div>
       </div>
       <div class="pan-b">
         <div class="discord">

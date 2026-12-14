@@ -214,7 +214,7 @@ async function adminIssueTempPassword(){
     b.set(localDoc('fib_login',u.username),{key});
     await b.commit();
     box.innerHTML=`Temporäres Passwort: <code class="pw">${esc(pass)}</code> <button class="btn sm" data-action="copy-temp" data-arg="${esc(pass)}"><i class="ti ti-copy"></i> Kopieren</button><br>Gib es der Person – sie muss es beim nächsten Login ändern.`;
-    showToast('Passwort vergeben');
+    showToast('Passwort vergeben');auditLog('account',`Neues Passwort für „${u.username}“ vergeben`);
     await renderUserList();
     _pmUser=_accounts.find(x=>x.username===u.username)||u;
   }catch(e){
@@ -236,6 +236,7 @@ async function adminDeleteUser(){
     await b.commit();
     if((u.roles||[]).includes('admin'))portalDeleteAdminEverywhere(u.username);
     closeModalById('profile-modal');
+    auditLog('account',`Account „${u.username}“ gelöscht`);
     showToast((u.roles||[]).includes('admin')?'Admin-Account in allen Orgas gelöscht':'Account gelöscht');
     renderUserList();
   }catch(e){console.error(e);showToast('Fehler beim Löschen',{type:'err'});}
@@ -286,6 +287,7 @@ async function submitUserForm(){
     await initLocalMode();
     if(editing){
       await LOCAL.storeApi.updateDoc(localDoc('fib_users',username),{roles});
+      auditLog('account',`Rollen von „${username}“ geändert: ${roleLabels(roles)}`);
       if(username===currentUser){currentRoles=roles;applyRoleVisibility();}
     }else{
       const exists=await LOCAL.storeApi.getDoc(localDoc('fib_users',username));
@@ -296,6 +298,7 @@ async function submitUserForm(){
       b.set(localDoc('fib_users',username),{roles,authKey:key,mustChange:true});
       b.set(localDoc('fib_login',username),{key});
       await b.commit();
+      auditLog('account',`Account „${username}“ angelegt (${roleLabels(roles)})`);
       await uiAlert(`Account „${username}“ angelegt.\n\nTemporäres Passwort: ${pass}\n\nDie Person muss es beim ersten Login ändern.`,{title:'Account angelegt'});
     }
     closeModalById('useredit-modal');

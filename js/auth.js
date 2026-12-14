@@ -19,11 +19,17 @@ let _bootstrapping=false;  // unterdrückt den Auth-Listener während der Erstei
 const PROFILE_DEFAULTS={name:'',photo:'',passId:'',phone:'',position:'',hireDate:'',lastPromo:'',bio:'',trainings:[],themeColor:''};
 const USERNAME_RE=/^[a-z0-9._-]{3,32}$/;
 
+// r: "hr" (ganze Rolle), "hr:kue" (Einzelrecht – auch mit voller Rolle "hr" erlaubt),
+// "hr*" (irgendein HR-Recht). Mehrere Alternativen mit "|" trennen.
 function hasRole(r){
-  if(!currentRoles)return false;
+  if(!currentRoles||!r)return false;
+  if(r.includes('|'))return r.split('|').some(hasRole);
   if(currentRoles.includes('admin'))return true;
-  if(currentRoles.includes('leader')&&r!=='admin')return true;
-  return currentRoles.includes(r);
+  if(r==='admin')return false;
+  if(currentRoles.includes('leader'))return true;
+  if(r.endsWith('*')){const p=r.slice(0,-1);return currentRoles.some(x=>x===p||x.startsWith(p+':'));}
+  if(currentRoles.includes(r))return true;
+  const i=r.indexOf(':');return i>0&&currentRoles.includes(r.slice(0,i));
 }
 
 // ---------- Lokale Speicherzugriffe ----------
@@ -88,7 +94,9 @@ async function doLogin(){
       loginError('Zugangskennung oder Passwort falsch. ');
       return;
     }
-    await LOCAL.authApi.signInWithEmailAndPassword(LOCAL.auth,localLoginAddress(user,loginSnap.data().key),pass);
+    try{await LOCAL.authApi.signInWithEmailAndPassword(LOCAL.auth,localLoginAddress(user,loginSnap.data().key),pass);}
+    catch(err){auditLog('login',`Fehlgeschlagener Login für „${user}“`,user);throw err;}
+    auditLog('login','Angemeldet',user);
     // Rest übernimmt onAuthStateChanged -> handleSignedIn
   }catch(e){
     console.warn('Login fehlgeschlagen',e.code||e);
@@ -115,6 +123,7 @@ async function doBootstrap(user,pass){
     b.set(localDoc('fib_login',user),{key});
     b.set(localDoc('fib_meta','bootstrap'),{by:user,at:Date.now()});
     await b.commit();
+    auditLog('account',`Ersteinrichtung: Admin „${user}“ angelegt`,user);
     showToast('Admin eingerichtet');
     _bootstrapping=false;
     handleSignedIn(cred.user);
@@ -184,6 +193,7 @@ function showApp(){
 
 async function doLogout(){
   closeUserDropdown();
+  if(currentUser)auditLog('login','Abgemeldet');
   stopAppData();
   currentUser=null;currentRoles=[];currentName='';currentProfile={};currentAccount=null;
   try{ await LOCAL.authApi.signOut(LOCAL.auth); }catch(e){}
@@ -256,7 +266,7 @@ document.addEventListener('click',e=>{
   if(wrap&&dd&&!dd.hidden&&!wrap.contains(e.target)) closeUserDropdown();
 });
 function roleLabels(roles){
-  const map=Object.fromEntries(ROLES);
+  const map=Object.fromEntries([...ROLES,...HR_PERMS.map(([k,l])=>[k,'HR: '+l])]);
   return (roles||[]).map(r=>map[r]||r).join(', ')||'--';
 }
 function applyRoleVisibility(){

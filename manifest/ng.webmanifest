@@ -1,0 +1,30 @@
+{
+  "name": "NG Portal",
+  "short_name": "NG",
+  "description": "National Guard · Orga-Portal GrandRP DE01",
+  "id": "../?org=ng",
+  "start_url": "../?org=ng",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#30b0c7",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "../assets/icons/ng-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "../assets/icons/ng-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "../assets/icons/ng-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

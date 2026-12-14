@@ -1,0 +1,30 @@
+{
+  "name": "LSPD Portal",
+  "short_name": "LSPD",
+  "description": "Los Santos Police Department · Orga-Portal GrandRP DE01",
+  "id": "../?org=lspd",
+  "start_url": "../?org=lspd",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#5856d6",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "../assets/icons/lspd-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "../assets/icons/lspd-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "../assets/icons/lspd-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

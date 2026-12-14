@@ -3,6 +3,7 @@
 // Texte, Farben und Abteilungen der aktiven Orga setzen – vor allem anderen,
 // damit nicht vorhandene Abteilungsmodule gar nicht erst aufgebaut werden.
 applyOrgBranding();
+buildReports();
 buildTemplates();
 renderColorPresets();
 restoreNavGroups();
@@ -21,12 +22,19 @@ window.addEventListener('load',()=>{
   document.fonts.load('16px "tabler-icons"').then(f=>{if(!f.length)document.documentElement.classList.add('no-icons');}).catch(()=>document.documentElement.classList.add('no-icons'));
 });
 
+// Als App installierbar (PWA) – nur über HTTPS bzw. localhost
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(e=>console.warn('Service Worker',e)));
+}
+
 let _dataStarted=false;
 function startAppData(){
   if(_dataStarted)return;
   _dataStarted=true;
   startStore();      // lokale Daten im Browser
   startSheetSync();  // Mitarbeiterverzeichnis aus dem Google Sheet (alle 30 Sek.)
+  renderReminders();
+  if(!SHEET_ID){saveOrgStats();notifyDueReminders();}
 }
 function stopAppData(){
   _dataStarted=false;
@@ -59,6 +67,9 @@ function renderOrgSettings(){
   const box=$('org-cfg-cols');
   if(box)box.innerHTML=SHEET_COL_FIELDS.map(([k,l])=>`<div class="f"><label class="fl" for="org-col-${k}">${esc(l)}</label><input class="fi mono" id="org-col-${k}" value="${esc(ORG.sheetCols[k]||'')}" placeholder="–" spellcheck="false" autocapitalize="characters"></div>`).join('');
   sv2('org-cfg-trains',ORG.sheetCols.trainings||'');
+  sv2('org-cfg-webhook',ORG.webhook||'');
+  sv2('org-cfg-probation',ORG.probation);sv2('org-cfg-strike',ORG.strikeDays);
+  setOb('rem-probation',ORG.probation);sv2('sa-remind-days',ORG.strikeDays);
   setOb('org-cfg-state',(o.ranks||o.sheet||o.cols||o.departments)?'Angepasst in diesem Browser':'Standard aus der Orga-Konfiguration');
   setOb('cfg-rank-count',ORG.ranks.length);
 }
@@ -115,10 +126,16 @@ async function saveOrgSettings(){
   const sheet=_parseSheetLink(gv('org-cfg-sheet'));
   if(sheet===undefined){fieldError('org-cfg-sheet','Das ist kein gültiger Google-Sheet-Link');return;}
   const cols=_readColsForm();if(!_validateCols(cols))return;
-  const ok=await uiConfirm('Einstellungen für '+ORG.short+' in diesem Browser speichern? Die Seite lädt danach neu.',{title:'Organisation speichern',okText:'Speichern'});
+  const webhook=gv('org-cfg-webhook').trim();
+  if(webhook&&!WEBHOOK_RE.test(webhook)){fieldError('org-cfg-webhook','Kein gültiger Discord-Webhook (https://discord.com/api/webhooks/…)');return;}
+  const probation=Math.max(1,Math.min(365,parseInt(gv('org-cfg-probation'))||14));
+  const strikeDays=Math.max(1,Math.min(365,parseInt(gv('org-cfg-strike'))||14));
+  const ok=await uiConfirm('Einstellungen für '+ORG.short+' speichern? Die Seite lädt danach neu.',{title:'Organisation speichern',okText:'Speichern'});
   if(!ok)return;
-  try{localStorage.setItem(ORG_CFG_KEY,JSON.stringify({ranks:_numberedRanks(names),departments,sheet:sheet||{id:''},cols}));}
+  try{localStorage.setItem(ORG_CFG_KEY,JSON.stringify({ranks:_numberedRanks(names),departments,sheet:sheet||{id:''},cols,webhook,probation,strikeDays}));}
   catch(e){showToast('Speichern fehlgeschlagen',{type:'err'});return;}
+  auditLog('settings',`Organisationseinstellungen gespeichert (${names.length} Ränge, ${departments.length} Abteilungen, Sheet ${sheet?'verbunden':'keins'}, Discord ${webhook?'an':'aus'})`);
+  await cloudFlush();
   location.reload();
 }
 async function resetOrgSettings(){
@@ -126,6 +143,8 @@ async function resetOrgSettings(){
   const ok=await uiConfirm('Ränge, Abteilungen und Sheet wieder auf den Standard der Orga-Konfiguration setzen?',{title:'Zurücksetzen',okText:'Zurücksetzen',danger:true});
   if(!ok)return;
   try{localStorage.removeItem(ORG_CFG_KEY);}catch(e){}
+  auditLog('settings','Organisationseinstellungen auf Standard zurückgesetzt');
+  await cloudFlush();
   location.reload();
 }
 function resetSheetCols(){
@@ -137,7 +156,9 @@ Object.assign(ACTIONS,{'org-cfg-save':saveOrgSettings,'org-cfg-reset':resetOrgSe
 
 // Anmeldestatus überwachen – Die Anmeldung bleibt lokal im Browser gespeichert (pro Orga).
 (async()=>{
-  if(!ORG_CHOSEN){showOrgPicker();return;}
+  await cloudHandleLink();   // Verbindungslink zur gemeinsamen Datenbank (#connect=…)
+  if(!ORG_CHOSEN){showOrgPicker();cloudBoot().then(()=>{if(CLOUD.ok){portalSyncAdmins();renderOrgPicker();}});return;}
+  await cloudBoot();    // gemeinsame Datenbank (falls eingerichtet) abgleichen
   portalSyncAdmins();   // globale Admins in alle Orgas übernehmen
   try{
     await initLocalMode();

@@ -206,7 +206,7 @@ function renderDashboard(){
   renderActivity();
 }
 // Letzte Änderungen aus den lokalen Bereichen, die der Nutzer lesen darf
-const AREA_LABELS={kl:['Klassifizierung','ti-shield-lock','kl'],maOrder:['Verzeichnis-Reihenfolge','ti-arrows-sort','ma'],extraTrainings:['TD-Ausbildungen','ti-school','td'],tpls:['HR-Vorlagen','ti-template','tpl'],fc:['FIBCO Fallakten','ti-folder-open','fibco'],cid:['CID Beweise','ti-microscope','cid'],cirgEvents:['CIRG Events','ti-calendar-event','cirg'],cirgLogs:['CIRG Logs','ti-notes','cirg'],lawCases:['LAW Akten','ti-scale','law']};
+const AREA_LABELS={kl:['Klassifizierung','ti-shield-lock','kl'],maOrder:['Verzeichnis-Reihenfolge','ti-arrows-sort','ma'],extraTrainings:['TD-Ausbildungen','ti-school','td'],tpls:['HR-Vorlagen','ti-template','tpl'],fc:['FIBCO Fallakten','ti-folder-open','fibco'],cid:['CID Beweise','ti-microscope','cid'],cirgEvents:['CIRG Events','ti-calendar-event','cirg'],cirgLogs:['CIRG Logs','ti-notes','cirg'],lawCases:['LAW Akten','ti-scale','law'],reports:[(ORG.reports||{}).title||'Berichte',(ORG.reports||{}).icon||'ti-report','rep'],reminders:['Erinnerungen','ti-bell','dash']};
 function renderActivity(){
   const box=$('dash-activity');if(!box)return;
   const items=(typeof storeActivity==='function'?storeActivity():[]).slice(0,6);
@@ -246,12 +246,9 @@ function openPerson(id){
   const m=MA.find(x=>String(x.id)===String(id));if(!m)return;
   const trains=mergeTrainings(m.trainings,m.id);
   const pass=trains.filter(t=>t.passed).length;
-  const hrBtns=hasRole('hr')?`<div class="brow">
-      <button class="btn sm" data-action="person-start" data-arg="ra" data-id="${esc(m.id)}"><i class="ti ti-award"></i> Ranganpassung</button>
-      <button class="btn sm" data-action="person-start" data-arg="sa" data-id="${esc(m.id)}"><i class="ti ti-gavel"></i> Sanktion</button>
-      <button class="btn sm" data-action="person-start" data-arg="pa" data-id="${esc(m.id)}"><i class="ti ti-id-badge"></i> Personalakte</button>
-      <button class="btn sm danger" data-action="person-start" data-arg="ku" data-id="${esc(m.id)}"><i class="ti ti-user-minus"></i> Kündigung</button>
-    </div>`:'';
+  const hrB=[['ra','hr:rang','ti-award','Ranganpassung',''],['sa','hr:san','ti-gavel','Sanktion',''],['pa','hr:pa','ti-id-badge','Personalakte',''],['ku','hr:kue','ti-user-minus','Kündigung',' danger']]
+    .filter(b=>hasRole(b[1])).map(([p,,ic,l,c])=>`<button class="btn sm${c}" data-action="person-start" data-arg="${p}" data-id="${esc(m.id)}"><i class="ti ${ic}"></i> ${l}</button>`).join('');
+  const hrBtns=hrB?`<div class="brow">${hrB}</div>`:'';
   $('person-body').innerHTML=`
     <div class="person-head">
       ${avatarHtml(m.name,'','xl')}
