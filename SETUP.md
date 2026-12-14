@@ -18,7 +18,7 @@ Leaderschaft) gelten weiterhin nur in ihrer eigenen Orga.
 ## Logos
 
 Die Orga-Logos liegen in `assets/logos/<orga-id>.png` und sind in `js/orgs.js` (Feld `logo`)
-eingetragen. Für das LSPD gibt es noch kein Logo – dort erscheint ein farbiges Feld mit Kürzel.
+eingetragen. Fehlt ein Logo, erscheint ein farbiges Feld mit Kürzel.
 
 ## Orgas anpassen
 
@@ -26,9 +26,18 @@ Alle Orgas stehen in `js/orgs.js` (`ORG_LIST`): Name, Kürzel, Farbe, Symbol, R�
 Abteilungen für die Einstellung, Dashboard-Abteilungen, Sheet und Begrüßungstext.
 Eine neue Orga = ein neuer Eintrag in dieser Liste.
 
-Admins können zusätzlich unter **Einstellungen → Organisation** die Ränge und den
-Sheet-Link ihrer Orga für diesen Browser überschreiben. Das Sheet muss den gleichen
-Spaltenaufbau wie das FIB-Sheet haben.
+Admins können unter **Einstellungen → Organisation** für ihre Orga einstellen:
+
+- **Ränge** (höchster oben, einer pro Zeile – die Nummern vergibt die Seite selbst)
+- **Abteilungen** als `Kürzel | Name`
+- **Google Sheet**: Link, dazu die **Spalten** (Buchstaben wie im Sheet) für Pass-ID, Name,
+  Rang, Dienstnummer, Division, Strike, Eintritt, letzte Beförderung und Abteilungen sowie
+  optionale Ausbildungs-Häkchen (`T=Grundausbildung, U=Erste Hilfe`).
+  **Verbindung testen** lädt das Sheet und zeigt die ersten erkannten Mitarbeiter.
+
+Das Sheet muss über „Teilen → Jeder mit dem Link → Betrachter“ freigegeben sein.
+Ränge ohne Nummer im Sheet („Captain“) werden anhand der Rangliste zugeordnet.
+Die Einstellungen gelten im jeweiligen Browser; dauerhaft für alle trägt man sie in `js/orgs.js` ein.
 
 Die FIB-Spezialbereiche (FIBCO, CID, TD, CIRG, LAW) gibt es nur beim FIB. Die Daten
 des FIB liegen weiter unter den bisherigen `fib_…`-Schlüsseln, bestehende Konten

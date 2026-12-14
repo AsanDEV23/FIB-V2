@@ -953,3 +953,10 @@ code.pw{font-family:var(--mono);font-size:13.5px;color:var(--g);background:var(-
 .org-mark.has-logo{width:46px;height:46px;}
 .no-icons .org-mark.has-logo::after{content:none;}
 .dc-avatar.has-logo{border-radius:50%;}
+
+/* Einstellungen → Organisation */
+.org-cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:0 12px;margin-top:6px;}
+.org-cols .fi{text-transform:uppercase;}
+.org-test{margin-top:14px;display:flex;flex-direction:column;gap:8px;}
+.org-test:empty{display:none;}
+.org-test .tbl-wrap{border-radius:var(--r);background:var(--fill2);}

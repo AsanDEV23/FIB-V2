@@ -49,13 +49,17 @@ Object.assign(ACTIONS,{
 });
 
 // ===================== ORGANISATION (Admin-Einstellungen) =====================
-// Ränge und Sheet-Link lassen sich pro Orga im Browser überschreiben.
+// Ränge, Abteilungen, Sheet-Link und Spaltenaufbau lassen sich pro Orga einstellen.
 function renderOrgSettings(){
   if(!$('org-cfg-ranks'))return;
   const o=loadOrgOverrides();
   sv2('org-cfg-ranks',ORG.ranks.map(r=>r.replace(/^\d+\.\s*/,'')).join('\n'));
+  sv2('org-cfg-depts',(ORG.dashDepts||[]).map(([k,n])=>k===n?k:`${k} | ${n}`).join('\n'));
   sv2('org-cfg-sheet',ORG.sheet?`https://docs.google.com/spreadsheets/d/${ORG.sheet.id}/edit#gid=${ORG.sheet.gid}`:'');
-  setOb('org-cfg-state',(o.ranks||o.sheet)?'Angepasst in diesem Browser':'Standard aus der Orga-Konfiguration');
+  const box=$('org-cfg-cols');
+  if(box)box.innerHTML=SHEET_COL_FIELDS.map(([k,l])=>`<div class="f"><label class="fl" for="org-col-${k}">${esc(l)}</label><input class="fi mono" id="org-col-${k}" value="${esc(ORG.sheetCols[k]||'')}" placeholder="–" spellcheck="false" autocapitalize="characters"></div>`).join('');
+  sv2('org-cfg-trains',ORG.sheetCols.trainings||'');
+  setOb('org-cfg-state',(o.ranks||o.sheet||o.cols||o.departments)?'Angepasst in diesem Browser':'Standard aus der Orga-Konfiguration');
   setOb('cfg-rank-count',ORG.ranks.length);
 }
 function _parseSheetLink(v){
@@ -65,25 +69,70 @@ function _parseSheetLink(v){
   const gid=(v.match(/[#&?]gid=(\d+)/)||[])[1]||'0';
   return{id,gid};
 }
+function _readColsForm(){
+  const cols={};
+  SHEET_COL_FIELDS.forEach(([k])=>{cols[k]=gv('org-col-'+k).trim().toUpperCase();});
+  cols.trainings=gv('org-cfg-trains').trim();
+  return cols;
+}
+function _readDeptsForm(){
+  return gv('org-cfg-depts').split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(x=>x[0])
+    .map(([k,n])=>[k,n||k]);
+}
+function _validateCols(cols){
+  if(colIndex(cols.name)<0){fieldError('org-col-name','Spalte für Name angeben, z. B. C');return false;}
+  for(const [k] of SHEET_COL_FIELDS){
+    if(cols[k]&&!colList(cols[k]).length){fieldError('org-col-'+k,'Buchstaben wie A, B, AA');return false;}
+  }
+  return true;
+}
+async function testOrgSheet(){
+  const sheet=_parseSheetLink(gv('org-cfg-sheet'));
+  const out=$('org-cfg-test');
+  if(!sheet){fieldError('org-cfg-sheet',sheet===null?'Erst einen Sheet-Link eintragen':'Kein gültiger Google-Sheet-Link');return;}
+  const cols=_readColsForm();if(!_validateCols(cols))return;
+  out.innerHTML='<span class="spinner"></span> Lade Sheet …';
+  try{
+    const rows=await fetchSheet(sheet.id,sheet.gid);
+    const list=parseSheetRows(rows,cols);
+    if(!list.length){out.innerHTML=`<span class="err-text">Sheet geladen (${rows.length} Zeilen), aber keine Mitarbeiter erkannt. Stimmen die Spalten für Name und Pass-ID?</span>`;return;}
+    const unknown=list.filter(m=>m.rank&&!/^\d+\./.test(m.rank)).length;
+    out.innerHTML=`<div class="ok-text strong">✓ ${list.length} Mitarbeiter erkannt</div>
+      ${unknown?`<div class="warn-text small">${unknown} Ränge stehen nicht in der Rangliste – bitte Ränge oben ergänzen oder Schreibweise prüfen.</div>`:''}
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Pass-ID</th><th>Name</th><th>Rang</th><th>DN</th><th>Abteilungen</th></tr></thead><tbody>
+      ${list.slice(0,5).map(m=>`<tr><td class="mono">${esc(m.id)}</td><td>${esc(m.name)}</td><td>${esc(m.rank||'–')}</td><td>${esc(m.dn||'–')}</td><td class="muted small">${esc(m.abt||'–')}</td></tr>`).join('')}
+      </tbody></table></div>`;
+  }catch(e){
+    out.innerHTML=`<span class="err-text">✗ ${esc(e.message||'Sheet nicht erreichbar')}. Das Sheet muss über „Teilen → Jeder mit dem Link“ lesbar sein.</span>`;
+  }
+}
 async function saveOrgSettings(){
   if(!hasRole('admin')){showToast('Nur für Admins',{type:'err'});return;}
   const names=gv('org-cfg-ranks').split('\n').map(s=>s.replace(/^\d+\.\s*/,'').trim()).filter(Boolean);
   if(names.length<2){fieldError('org-cfg-ranks','Mindestens zwei Ränge eintragen (höchster oben)');return;}
+  const departments=_readDeptsForm();
+  if(!departments.length){fieldError('org-cfg-depts','Mindestens eine Abteilung eintragen');return;}
   const sheet=_parseSheetLink(gv('org-cfg-sheet'));
   if(sheet===undefined){fieldError('org-cfg-sheet','Das ist kein gültiger Google-Sheet-Link');return;}
-  const ok=await uiConfirm('Ränge und Sheet für '+ORG.short+' in diesem Browser speichern? Die Seite lädt danach neu.',{title:'Organisation speichern',okText:'Speichern'});
+  const cols=_readColsForm();if(!_validateCols(cols))return;
+  const ok=await uiConfirm('Einstellungen für '+ORG.short+' in diesem Browser speichern? Die Seite lädt danach neu.',{title:'Organisation speichern',okText:'Speichern'});
   if(!ok)return;
-  try{localStorage.setItem(ORG_CFG_KEY,JSON.stringify({ranks:_numberedRanks(names),sheet:sheet||{id:''}}));}
+  try{localStorage.setItem(ORG_CFG_KEY,JSON.stringify({ranks:_numberedRanks(names),departments,sheet:sheet||{id:''},cols}));}
   catch(e){showToast('Speichern fehlgeschlagen',{type:'err'});return;}
   location.reload();
 }
 async function resetOrgSettings(){
   if(!hasRole('admin'))return;
-  const ok=await uiConfirm('Ränge und Sheet wieder auf den Standard der Orga-Konfiguration setzen?',{title:'Zurücksetzen',okText:'Zurücksetzen',danger:true});
+  const ok=await uiConfirm('Ränge, Abteilungen und Sheet wieder auf den Standard der Orga-Konfiguration setzen?',{title:'Zurücksetzen',okText:'Zurücksetzen',danger:true});
   if(!ok)return;
   try{localStorage.removeItem(ORG_CFG_KEY);}catch(e){}
   location.reload();
 }
+function resetSheetCols(){
+  SHEET_COL_FIELDS.forEach(([k])=>sv2('org-col-'+k,DEFAULT_SHEET_COLS[k]));
+  sv2('org-cfg-trains',DEFAULT_SHEET_COLS.trainings);
+}
+Object.assign(ACTIONS,{'org-cfg-test':testOrgSheet,'org-cfg-cols-fib':resetSheetCols});
 Object.assign(ACTIONS,{'org-cfg-save':saveOrgSettings,'org-cfg-reset':resetOrgSettings});
 
 // Anmeldestatus überwachen – Die Anmeldung bleibt lokal im Browser gespeichert (pro Orga).

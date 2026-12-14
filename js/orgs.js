@@ -37,7 +37,7 @@ const ORG_LIST=[
     seed:true
   },
   {
-    id:'lspd',short:'LSPD',name:'Los Santos Police Department',icon:'ti-shield',
+    id:'lspd',logo:'assets/logos/lspd.png',short:'LSPD',name:'Los Santos Police Department',icon:'ti-shield',
     color:'#5856d6',emoji:'🔵',
     welcome:'Willkommen beim Los Santos Police Department!',
     memberWord:'Officer',
@@ -100,6 +100,15 @@ const ORG_LIST=[
 
 const ORG_BY_ID=Object.fromEntries(ORG_LIST.map(o=>[o.id,o]));
 
+// Spaltenaufbau des Mitarbeiter-Sheets (Buchstaben wie in Google Sheets).
+// Standard = Aufbau des FIB-Sheets; jede Orga kann ihn unter Einstellungen → Organisation ändern.
+const SHEET_COL_FIELDS=[
+  ['id','Pass-ID'],['name','Name'],['rank','Rang'],['dn','Dienstnr.'],['div','Division'],
+  ['strike','Strike'],['date','Eintritt'],['lastPromo','Letzte Beförderung'],['abt','Abteilungen']
+];
+const DEFAULT_SHEET_COLS={id:'B',name:'C',rank:'D',dn:'F',div:'I',strike:'K',date:'M',lastPromo:'N',abt:'Q,R',
+  trainings:'T=GA, U=EVS, W=AKS, X=TST, Y=VHF/EL, Z=JUR, AA=UC, AB=FTK'};
+
 // ---------- Aktive Orga bestimmen: ?org=… in der Adresse, sonst zuletzt gewählt ----------
 function _readChosenOrg(){
   let id='';
@@ -121,7 +130,14 @@ function loadOrgOverrides(){try{return JSON.parse(localStorage.getItem(ORG_CFG_K
   const o=loadOrgOverrides();
   if(Array.isArray(o.ranks)&&o.ranks.length)ORG.ranks=o.ranks.slice();
   if(o.sheet&&typeof o.sheet==='object'){ORG.sheet=o.sheet.id?{id:String(o.sheet.id),gid:String(o.sheet.gid||'0')}:null;}
+  if(o.cols&&typeof o.cols==='object')ORG.sheetCols={...o.cols};
+  if(Array.isArray(o.departments)&&o.departments.length){
+    ORG.dashDepts=o.departments.map(d=>[String(d[0]),String(d[1]||d[0])]);
+    ORG.hireDepts=ORG.dashDepts.map(d=>d[1]);
+  }
 })();
+// Ohne eigene Angabe: FIB-Aufbau (beim FIB inkl. Ausbildungs-Spalten)
+if(!ORG.sheetCols)ORG.sheetCols={...DEFAULT_SHEET_COLS,trainings:ORG.trainCols?DEFAULT_SHEET_COLS.trainings:''};
 
 // Rang-Stufen automatisch aus der Rangliste ableiten
 const ORG_RANK_MAX=ORG.ranks.length;
