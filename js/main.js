@@ -89,6 +89,7 @@ Object.assign(ACTIONS,{'org-cfg-save':saveOrgSettings,'org-cfg-reset':resetOrgSe
 // Anmeldestatus überwachen – Die Anmeldung bleibt lokal im Browser gespeichert (pro Orga).
 (async()=>{
   if(!ORG_CHOSEN){showOrgPicker();return;}
+  portalSyncAdmins();   // globale Admins in alle Orgas übernehmen
   try{
     await initLocalMode();
   }catch(e){

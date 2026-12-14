@@ -7,6 +7,19 @@ und **getrennte Konten und Daten**. Über `?org=lspd` (usw.) lässt sich eine Or
 direkt verlinken. Gewechselt wird über das Orga-Logo oben links, das Konto-Menü
 oder auf der Anmeldeseite.
 
+## Admins gelten in allen Orgas
+
+Jedes Konto mit der Rolle **Admin** ist ein globaler Admin: Es wird beim Laden der Seite
+automatisch in alle Orgas übernommen (gleiche Kennung, gleiches Passwort, gleiches Profil).
+Wer als Admin die Orga wechselt, bleibt angemeldet. Passwortänderungen, das Entziehen der
+Admin-Rolle und das Löschen eines Admins wirken in allen Orgas. Normale Konten (HR, Abteilungen,
+Leaderschaft) gelten weiterhin nur in ihrer eigenen Orga.
+
+## Logos
+
+Die Orga-Logos liegen in `assets/logos/<orga-id>.png` und sind in `js/orgs.js` (Feld `logo`)
+eingetragen. Für das LSPD gibt es noch kein Logo – dort erscheint ein farbiges Feld mit Kürzel.
+
 ## Orgas anpassen
 
 Alle Orgas stehen in `js/orgs.js` (`ORG_LIST`): Name, Kürzel, Farbe, Symbol, Ränge,

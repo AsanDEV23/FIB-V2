@@ -226,7 +226,7 @@ async function adminIssueTempPassword(){
 async function adminDeleteUser(){
   const u=_pmUser;if(!u)return;
   if(u.username===currentUser){showToast('Eigenen Account hier nicht löschbar',{type:'err'});return;}
-  const ok=await uiConfirm(`Account „${u.username}“ inklusive Profil endgültig löschen? Der Login ist danach sofort gesperrt.`,{title:'Account löschen',okText:'Löschen',danger:true});
+  const ok=await uiConfirm(`Account „${u.username}“ inklusive Profil endgültig löschen? Der Login ist danach sofort gesperrt.${(u.roles||[]).includes('admin')?' Admins gelten in allen Orgas – der Account wird überall gelöscht.':''}`,{title:'Account löschen',okText:'Löschen',danger:true});
   if(!ok)return;
   try{
     const b=LOCAL.storeApi.writeBatch(LOCAL.db);
@@ -234,8 +234,9 @@ async function adminDeleteUser(){
     b.delete(localDoc('fib_login',u.username));
     b.delete(localDoc('fib_profiles',u.username));
     await b.commit();
+    if((u.roles||[]).includes('admin'))portalDeleteAdminEverywhere(u.username);
     closeModalById('profile-modal');
-    showToast('Account gelöscht');
+    showToast((u.roles||[]).includes('admin')?'Admin-Account in allen Orgas gelöscht':'Account gelöscht');
     renderUserList();
   }catch(e){console.error(e);showToast('Fehler beim Löschen',{type:'err'});}
 }
