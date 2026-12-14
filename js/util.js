@@ -1,4 +1,4 @@
-// FIB Personalabteilung · Basis-Helfer: Escaping, Dialoge, Toast, Validierung, Events
+// Orga-Portal · Basis-Helfer: Escaping, Dialoge, Toast, Validierung, Events
 
 // ===================== SICHERE AUSGABE =====================
 // ALLE Daten, die per innerHTML ausgegeben werden, laufen durch esc().
@@ -53,7 +53,7 @@ function nowStamp(){
 }
 function isoToDmy(v){return v?v.split('-').reverse().join('.'):'';}
 function dmyToIso(str){if(!str)return'';return String(str).includes('.')?str.split('.').reverse().join('-'):str;}
-function rankCls(r){const n=parseInt(r);if(n>=26)return'rh';if(n>=20)return'rm';return'rl';}
+function rankCls(r){const n=parseInt(r);if(n>=ORG_RANK_HIGH)return'rh';if(n>=ORG_RANK_MID)return'rm';return'rl';}
 function clone(v){return v===undefined?v:JSON.parse(JSON.stringify(v));}
 // Gemeinsamer CSV-Parser (Anführungszeichen, Trenner und Zeilenumbrüche in Zellen).
 // delimiter: ',' | ';' | '\t' | 'auto' (anhand der ersten Zeile erkannt)
@@ -277,7 +277,7 @@ function _options(list,placeholder){
 function buildTemplates(){
   // <select data-options="orgas|ranks|case-status|law-status" data-placeholder="...">
   document.querySelectorAll('select[data-options]').forEach(s=>{
-    const src={orgas:ORGAS,ranks:RANKS,'case-status':CASE_STATUS,'law-status':LAW_STATUS}[s.dataset.options]||[];
+    const src={orgas:ORGAS,ranks:RANKS,'case-status':CASE_STATUS,'law-status':LAW_STATUS,'hire-depts':ORG.hireDepts||[]}[s.dataset.options]||[];
     const ph=s.hasAttribute('data-placeholder')?s.dataset.placeholder:null;
     s.innerHTML=_options(src,ph);
   });
@@ -332,9 +332,9 @@ function buildTemplates(){
       </div>
       <div class="pan-b">
         <div class="discord">
-          <div class="dc-avatar">FIB</div>
+          <div class="dc-avatar">${esc(ORG.short)}</div>
           <div class="dc-body">
-            <div class="dc-head"><span class="dc-name">FIB Personalabteilung</span><span class="dc-time">Heute</span></div>
+            <div class="dc-head"><span class="dc-name">${esc(ORG.short)} Personalabteilung</span><span class="dc-time">Heute</span></div>
             <div class="dc-msg" id="${p}-md"></div>
           </div>
         </div>

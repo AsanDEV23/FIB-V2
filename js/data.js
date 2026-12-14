@@ -1,6 +1,7 @@
-// FIB Personalabteilung · Stammdaten: Rangliste + Standard-Mitarbeiter
-const RANKS=["30. Director of FIB","29. Deputy Director of FIB","28. Assistant Director of FIB","27. Divisional Director","26. Inspector of the FIB","25. Supervisory Head Agent","24. Supervisory Agent","23. Special Agent in Charge","22. Division Chief","21. Deputy Division Chief","20. Senior Special Agent","19. Tactical Operator","18. Department Specialist","17. Commander","16. Lieutenant Commander","15. Special Senior Agent","14. Master Special Agent","13. Senior Special Agent","12. Operational Agent","11. Field Agent","10. Senior Agent","9. Agent II","8. Agent I","7. Junior Agent","6. Probationary Agent","5. Analyst","4. Associate Analyst","3. Recruit II","2. Recruit I","1. Trainee"];
-const DEF=[
+// Orga-Portal · Stammdaten der aktiven Orga (Werte kommen aus js/orgs.js)
+const RANKS=ORG.ranks;
+// Beispiel-Mitarbeiter nur für das FIB (bis das Sheet geladen ist)
+const DEF=!ORG.seed?[]:[
 {id:"17450",name:"Eko Plaste",rank:"30. Director of FIB",dn:"1",div:"Leaderschaft",abt:"Chief Executive Curator",ausb:"",strike:"0/3",date:"25.05.2026",status:"Aktiv",notes:""},
 {id:"264694",name:"Tim Chessee",rank:"29. Deputy Director of FIB",dn:"2",div:"Leaderschaft",abt:"Deputy Executive Curator",ausb:"",strike:"0/3",date:"25.05.2026",status:"Aktiv",notes:""},
 {id:"240601",name:"Nils Brandenburger",rank:"28. Assistant Director of FIB",dn:"777",div:"Leaderschaft",abt:"Assistant Executive Curator",ausb:"",strike:"0/3",date:"25.05.2026",status:"Aktiv",notes:""},
@@ -82,31 +83,19 @@ const DEF=[
 ];
 
 
-// Organisationen (Klassifizierung / CID) – zentral statt mehrfach im HTML/JS
-const ORGAS=['FIB','LSPD','SAHP','LI','EMS','NG','GOV'];
-const ORGA_COLORS={FIB:'#5b8def',LSPD:'#2f6fd6',SAHP:'#2f8f5b',LI:'#9333c4',EMS:'#dc3545',NG:'#0d9488',GOV:'#c2680a'};
-const ORGA_EMOJI={FIB:'🟡',LSPD:'🔵',SAHP:'🟢',LI:'🟣',EMS:'🔴',NG:'🩵',GOV:'🟠'};
+// Organisationen (Klassifizierung / CID) – kommen aus der Orga-Liste
+const ORGAS=ORG_LIST.map(o=>o.short);
+const ORGA_COLORS=Object.fromEntries(ORG_LIST.map(o=>[o.short,o.color]));
+const ORGA_EMOJI=Object.fromEntries(ORG_LIST.map(o=>[o.short,o.emoji]));
 
 // Abteilungen mit Mitgliederliste (Kürzel = Suchbegriff in der Spalte "Abteilungen")
-const DEPTS={fibco:'FIBCO',cid:'CID',td:'TD',cirg:'CIRG',law:'LAW'};
+const DEPTS=Object.fromEntries((ORG.depts||[]).map(k=>[k,DEPT_MODULES[k].code]));
 
 // Abteilungsübersicht auf dem Dashboard
-const DASH_DEPTS=[
-  ['CIRG','Critical Incident Response Group'],
-  ['CID','Criminal Investigative Division'],
-  ['FIBCO','Corruption Office'],
-  ['HR','Human Resources'],
-  ['PR','Public Relations'],
-  ['TD','Training Division'],
-  ['IA','Internal Affairs'],
-  ['LAW','LAW Department']
-];
+const DASH_DEPTS=ORG.dashDepts||[];
 
 const CASE_STATUS=['Offen','In Bearbeitung','Abgeschlossen','Archiviert'];
 const LAW_STATUS=['Offen','In Bearbeitung','Vor Gericht','Abgeschlossen','Archiviert'];
 const STATUS_COLORS={'Offen':'var(--wa)','In Bearbeitung':'var(--bl)','Vor Gericht':'var(--re)','Abgeschlossen':'var(--gr)','Archiviert':'var(--mu)'};
 
-const ROLES=[
-  ['hr','HR'],['fibco','FIBCO'],['cid','CID'],['td','TD'],['cirg','CIRG'],['law','LAW'],
-  ['leader','Leaderschaft'],['admin','Admin']
-];
+const ROLES=orgRoles();

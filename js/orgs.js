@@ -1,0 +1,185 @@
+// Orga-Portal · Konfiguration aller Organisationen + Auswahl der aktiven Orga
+//
+// Jede Organisation bekommt hier ihr eigenes Branding, eigene Ränge, eigene
+// Abteilungen und optional ein eigenes Google Sheet. Konten und Daten werden
+// pro Orga getrennt im Browser gespeichert (Präfix = Orga-ID, z. B. "lspd_…").
+// Das FIB nutzt weiterhin die bisherigen "fib_…"-Schlüssel – vorhandene Daten
+// bleiben dadurch erhalten.
+//
+// Neue Orga hinzufügen: Eintrag in ORG_LIST ergänzen. Ränge und Sheet-Link
+// können Admins zusätzlich unter Einstellungen → Organisation überschreiben.
+
+const SERVER_NAME='GrandRP DE01';
+
+// Abteilungsmodule, die es in der App gibt (Bereiche mit eigener Seite)
+const DEPT_MODULES={
+  fibco:{code:'FIBCO',label:'FIBCO',role:'FIBCO'},
+  cid:{code:'CID',label:'CID',role:'CID'},
+  td:{code:'TD',label:'Training Division',role:'TD'},
+  cirg:{code:'CIRG',label:'CIRG',role:'CIRG'},
+  law:{code:'LAW',label:'LAW Department',role:'LAW'}
+};
+
+function _numberedRanks(list){return list.map((r,i)=>`${list.length-i}. ${r}`);}
+
+const ORG_LIST=[
+  {
+    id:'fib',short:'FIB',name:'Federal Investigation Bureau',icon:'ti-shield-search',
+    color:'#4a90e2',emoji:'🟡',
+    welcome:'Willkommen im Federal Investigation Bureau!',
+    memberWord:'Agenten',
+    ranks:["30. Director of FIB","29. Deputy Director of FIB","28. Assistant Director of FIB","27. Divisional Director","26. Inspector of the FIB","25. Supervisory Head Agent","24. Supervisory Agent","23. Special Agent in Charge","22. Division Chief","21. Deputy Division Chief","20. Senior Special Agent","19. Tactical Operator","18. Department Specialist","17. Commander","16. Lieutenant Commander","15. Special Senior Agent","14. Master Special Agent","13. Senior Special Agent","12. Operational Agent","11. Field Agent","10. Senior Agent","9. Agent II","8. Agent I","7. Junior Agent","6. Probationary Agent","5. Analyst","4. Associate Analyst","3. Recruit II","2. Recruit I","1. Trainee"],
+    depts:['fibco','cid','td','cirg','law'],
+    hireDepts:['Human Resources','Critical Incident Response Group','Criminal Investigative Division','Corruption Office','Public Relations','Training Division','LAW Department','Internal Affairs'],
+    dashDepts:[['CIRG','Critical Incident Response Group'],['CID','Criminal Investigative Division'],['FIBCO','Corruption Office'],['HR','Human Resources'],['PR','Public Relations'],['TD','Training Division'],['IA','Internal Affairs'],['LAW','LAW Department']],
+    sheet:{id:'1uzAA-_O2JtDBs3bpRG9Mqbva67dqh45LPDjPEf8-njQ',gid:'1591796957'},
+    trainCols:[[19,'GA'],[20,'EVS'],[22,'AKS'],[23,'TST'],[24,'VHF/EL'],[25,'JUR'],[26,'UC'],[27,'FTK']],
+    seed:true
+  },
+  {
+    id:'lspd',short:'LSPD',name:'Los Santos Police Department',icon:'ti-shield',
+    color:'#2f6fd6',emoji:'🔵',
+    welcome:'Willkommen beim Los Santos Police Department!',
+    memberWord:'Officer',
+    ranks:_numberedRanks(['Chief of Police','Assistant Chief of Police','Deputy Chief of Police','Commander','Captain III','Captain II','Captain I','Lieutenant II','Lieutenant I','Sergeant II','Sergeant I','Detective III','Detective II','Detective I','Senior Lead Officer','Police Officer III','Police Officer II','Police Officer I','Cadet']),
+    depts:[],
+    hireDepts:['Human Resources','Patrol Division','Detective Bureau','SWAT','Air Support Division','Traffic Division','Police Academy','Internal Affairs'],
+    dashDepts:[['HR','Human Resources'],['PD','Patrol Division'],['DB','Detective Bureau'],['SWAT','Special Weapons and Tactics'],['ASD','Air Support Division'],['ACA','Police Academy'],['IA','Internal Affairs']]
+  },
+  {
+    id:'sahp',short:'SAHP',name:'San Andreas Highway Patrol',icon:'ti-road',
+    color:'#2f8f5b',emoji:'🟢',
+    welcome:'Willkommen bei der San Andreas Highway Patrol!',
+    memberWord:'Trooper',
+    ranks:_numberedRanks(['Commissioner','Deputy Commissioner','Assistant Commissioner','Chief','Captain','Lieutenant','Sergeant II','Sergeant I','Corporal','Senior Trooper','Trooper II','Trooper I','Probationary Trooper','Cadet']),
+    depts:[],
+    hireDepts:['Human Resources','Highway Patrol','Motor Unit','Air Operations','Academy','Internal Affairs'],
+    dashDepts:[['HR','Human Resources'],['HP','Highway Patrol'],['MU','Motor Unit'],['AIR','Air Operations'],['ACA','Academy'],['IA','Internal Affairs']]
+  },
+  {
+    id:'li',short:'LI',name:'Lifeinvader',icon:'ti-broadcast',
+    color:'#9333c4',emoji:'🟣',
+    welcome:'Willkommen bei Lifeinvader!',
+    memberWord:'Mitarbeiter',
+    ranks:_numberedRanks(['Geschäftsführung','Stellv. Geschäftsführung','Chefredaktion','Ressortleitung','Senior Redakteur','Redakteur','Reporter','Junior Reporter','Praktikant']),
+    depts:[],
+    hireDepts:['Human Resources','Redaktion','Werbung','Event & Social Media','Technik'],
+    dashDepts:[['HR','Human Resources'],['RED','Redaktion'],['WER','Werbung'],['EVT','Event & Social Media'],['TEC','Technik']]
+  },
+  {
+    id:'ems',short:'EMS',name:'Emergency Medical Services',icon:'ti-first-aid-kit',
+    color:'#dc3545',emoji:'🔴',
+    welcome:'Willkommen bei den Emergency Medical Services!',
+    memberWord:'Mitarbeiter',
+    ranks:_numberedRanks(['Medical Director','Deputy Medical Director','Chief Physician','Senior Physician','Physician','Assistant Physician','Senior Paramedic','Paramedic','Emergency Medical Technician','Medical Trainee']),
+    depts:[],
+    hireDepts:['Human Resources','Rettungsdienst','Notaufnahme','Chirurgie','Psychologie','Ausbildung','Air Rescue'],
+    dashDepts:[['HR','Human Resources'],['RD','Rettungsdienst'],['ZNA','Notaufnahme'],['CHI','Chirurgie'],['PSY','Psychologie'],['AUS','Ausbildung'],['AIR','Air Rescue']]
+  },
+  {
+    id:'ng',short:'NG',name:'National Guard',icon:'ti-military-rank',
+    color:'#0d9488',emoji:'🩵',
+    welcome:'Willkommen in der National Guard!',
+    memberWord:'Soldaten',
+    ranks:_numberedRanks(['General','Lieutenant General','Major General','Brigadier General','Colonel','Lieutenant Colonel','Major','Captain','First Lieutenant','Second Lieutenant','Sergeant Major','Master Sergeant','Staff Sergeant','Sergeant','Corporal','Specialist','Private First Class','Private','Recruit']),
+    depts:[],
+    hireDepts:['Human Resources','Infanterie','Special Forces','Military Police','Air Force','Logistik','Ausbildung'],
+    dashDepts:[['HR','Human Resources'],['INF','Infanterie'],['SF','Special Forces'],['MP','Military Police'],['AF','Air Force'],['LOG','Logistik'],['AUS','Ausbildung']]
+  },
+  {
+    id:'gov',short:'GOV',name:'Government',icon:'ti-building-bank',
+    color:'#c2680a',emoji:'🟠',
+    welcome:'Willkommen in der Regierung von San Andreas!',
+    memberWord:'Mitarbeiter',
+    ranks:_numberedRanks(['Gouverneur','Vizegouverneur','Staatssekretär','Senator','Richter','Staatsanwalt','Abteilungsleitung','Referent','Sachbearbeiter','Praktikant']),
+    depts:[],
+    hireDepts:['Human Resources','Justiz','Staatsanwaltschaft','Finanzen','Security','Verwaltung'],
+    dashDepts:[['HR','Human Resources'],['JUS','Justiz'],['STA','Staatsanwaltschaft'],['FIN','Finanzen'],['SEC','Security'],['VER','Verwaltung']]
+  }
+];
+
+const ORG_BY_ID=Object.fromEntries(ORG_LIST.map(o=>[o.id,o]));
+
+// ---------- Aktive Orga bestimmen: ?org=… in der Adresse, sonst zuletzt gewählt ----------
+function _readChosenOrg(){
+  let id='';
+  try{id=(new URLSearchParams(location.search).get('org')||'').toLowerCase();}catch(e){}
+  if(!id){try{id=localStorage.getItem('portal_org')||'';}catch(e){}}
+  return ORG_BY_ID[id]?id:'';
+}
+const ORG_CHOSEN=_readChosenOrg();
+// Ohne Auswahl läuft die App mit der ersten Orga im Hintergrund, angezeigt wird aber
+// nur die Orga-Auswahl (siehe main.js).
+const ORG={...ORG_BY_ID[ORG_CHOSEN||ORG_LIST[0].id]};
+const ORG_PREFIX=ORG.id;
+if(ORG_CHOSEN){try{localStorage.setItem('portal_org',ORG_CHOSEN);}catch(e){}}
+
+// ---------- Überschreibungen durch Admins (Einstellungen → Organisation) ----------
+const ORG_CFG_KEY=`${ORG_PREFIX}_org_cfg_v1`;
+function loadOrgOverrides(){try{return JSON.parse(localStorage.getItem(ORG_CFG_KEY))||{};}catch(e){return{};}}
+(function applyOrgOverrides(){
+  const o=loadOrgOverrides();
+  if(Array.isArray(o.ranks)&&o.ranks.length)ORG.ranks=o.ranks.slice();
+  if(o.sheet&&typeof o.sheet==='object'){ORG.sheet=o.sheet.id?{id:String(o.sheet.id),gid:String(o.sheet.gid||'0')}:null;}
+})();
+
+// Rang-Stufen automatisch aus der Rangliste ableiten
+const ORG_RANK_MAX=ORG.ranks.length;
+const ORG_LEAD_MIN=Math.max(1,ORG_RANK_MAX-2);              // Führungsränge (Top 3)
+const ORG_RANK_HIGH=Math.max(1,ORG_RANK_MAX-4);             // farbige Stufe "hoch"
+const ORG_RANK_MID=Math.max(1,ORG_RANK_MAX-10);             // farbige Stufe "mittel"
+
+// Rollen dieser Orga: HR + eigene Abteilungen + Leaderschaft + Admin
+function orgRoles(){
+  return[['hr','HR'],...(ORG.depts||[]).map(k=>[k,DEPT_MODULES[k].role]),['leader','Leaderschaft'],['admin','Admin']];
+}
+
+// Prüft, ob für eine Orga in diesem Browser schon Konten existieren
+function orgHasLocalData(id){
+  try{const db=JSON.parse(localStorage.getItem(`${id}_local_db_v1`)||'{}');return Object.keys((db&&db.fib_users)||{}).length;}catch(e){return 0;}
+}
+
+// Wechselt die Orga (lädt die Seite neu, damit alle Daten sauber getrennt bleiben)
+function switchOrg(id){
+  try{
+    if(id)localStorage.setItem('portal_org',id);
+    else{if(ORG_CHOSEN)localStorage.setItem('portal_last_org',ORG_CHOSEN);localStorage.removeItem('portal_org');}
+  }catch(e){}
+  location.href=location.pathname+(id?'?org='+encodeURIComponent(id):'');
+}
+
+// Texte und Farben der aktiven Orga in die Seite eintragen
+function applyOrgBranding(){
+  const map={short:ORG.short,name:ORG.name,server:SERVER_NAME,members:ORG.memberWord,leadrange:`Ränge ${ORG_LEAD_MIN}–${ORG_RANK_MAX}`,title:`${ORG.short} · Personalabteilung`};
+  document.querySelectorAll('[data-org]').forEach(el=>{const v=map[el.dataset.org];if(v!=null)el.textContent=v;});
+  document.querySelectorAll('[data-org-icon]').forEach(el=>{el.className='ti '+ORG.icon;});
+  document.documentElement.style.setProperty('--org',ORG.color);
+  document.documentElement.dataset.org=ORG.id;
+  // Abteilungsmodule entfernen, die es in dieser Orga nicht gibt
+  Object.keys(DEPT_MODULES).forEach(k=>{
+    if((ORG.depts||[]).includes(k))return;
+    document.querySelectorAll(`#v-${k},.nav-group[data-group="${k}"],.mc[data-arg="${k}"],[data-dept="${k}"]`).forEach(el=>el.remove());
+  });
+}
+
+// ---------- Orga-Auswahl (Startseite des Portals) ----------
+function renderOrgPicker(){
+  const grid=document.getElementById('org-grid');if(!grid)return;
+  const last=(()=>{try{return localStorage.getItem('portal_last_org')||'';}catch(e){return'';}})();
+  grid.innerHTML=ORG_LIST.map(o=>{
+    const n=orgHasLocalData(o.id);
+    const state=n?`<span class="org-state ok"><i class="ti ti-circle-check"></i> ${n} Konto${n===1?'':'en'} auf diesem Gerät</span>`
+                 :'<span class="org-state"><i class="ti ti-sparkles"></i> Noch nicht eingerichtet</span>';
+    return`<button type="button" class="org-card${o.id===last?' last':''}" style="--c:${o.color}" data-action="org-pick" data-arg="${o.id}">
+      <span class="org-card-top">
+        <span class="org-mark"><i class="ti ${o.icon}"></i></span>
+        <span class="org-short">${o.short}</span>
+        ${o.id===last?'<span class="org-last">Zuletzt</span>':''}
+      </span>
+      <span class="org-name">${o.name}</span>
+      <span class="org-meta"><span><i class="ti ti-stairs"></i> ${o.ranks.length} Ränge</span><span><i class="ti ti-sitemap"></i> ${(o.dashDepts||[]).length} Abteilungen</span></span>
+      ${state}
+      <span class="org-go">Öffnen <i class="ti ti-arrow-right"></i></span>
+    </button>`;
+  }).join('');
+}

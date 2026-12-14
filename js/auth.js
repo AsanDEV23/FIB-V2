@@ -1,4 +1,4 @@
-// FIB Personalabteilung · lokale Demo-Anmeldung, Rollen, Topbar
+// Orga-Portal · lokale Demo-Anmeldung, Rollen, Topbar
 //
 // Ablauf:
 //   fib_login/<kennung>    {key}                    öffentlich lesbar (nur einzeln, keine Liste)

@@ -1,4 +1,4 @@
-// FIB Personalabteilung · Klassifizierung (Kontakte anderer Organisationen)
+// Orga-Portal · Klassifizierung (Kontakte anderer Organisationen)
 let KL_ORGA='Alle';
 let _klEditKey=null;
 let _klImportRows=[];

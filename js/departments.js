@@ -1,4 +1,4 @@
-// FIB Personalabteilung · Abteilungsmodule: FIBCO, CID, TD, CIRG, LAW
+// Orga-Portal · Abteilungsmodule: FIBCO, CID, TD, CIRG, LAW
 // Alle Einträge haben eine feste ID; Löschen/Bearbeiten läuft über diese ID
 // (nicht mehr über die Position in der Liste) und als lokalen Speichervorgang.
 

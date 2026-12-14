@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="dark light">
 <meta name="referrer" content="no-referrer">
-<title>FIB · Personalabteilung</title>
-<script>/* Theme vor dem ersten Zeichnen setzen (kein Aufblitzen) */try{var t=localStorage.getItem('fib_theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<title>Orga-Portal · Personalabteilung</title>
+<script>/* Theme vor dem ersten Zeichnen setzen (kein Aufblitzen) */try{var t=localStorage.getItem('portal_theme')||localStorage.getItem('fib_theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap">
@@ -15,28 +15,47 @@
 </head>
 <body>
 
+<!-- ===================== ORGA-AUSWAHL ===================== -->
+<div id="org-screen" class="fullscreen org-screen" hidden>
+  <header class="org-top">
+    <div class="portal-brand"><span class="portal-mark"><i class="ti ti-building-community"></i></span><span><b>Orga-Portal</b><span class="muted small" data-org="server">GrandRP DE01</span></span></div>
+    <button type="button" class="btn icon ghost" data-action="theme" title="Hell / Dunkel umschalten" aria-label="Hell / Dunkel umschalten"><i class="ti ti-sun theme-light-icon"></i><i class="ti ti-moon theme-dark-icon"></i></button>
+  </header>
+  <main class="org-main">
+    <div class="org-hero">
+      <span class="org-kicker"><i class="ti ti-sparkles"></i> Eine Plattform für alle Organisationen</span>
+      <h1>Wähle deine Organisation</h1>
+      <p>Personalverwaltung, HR-Nachrichten, Mitarbeiterverzeichnis und Klassifizierung – jede Orga mit eigenem Bereich, eigenen Rängen und eigenen Konten.</p>
+    </div>
+    <div class="org-grid" id="org-grid"></div>
+    <p class="org-foot"><i class="ti ti-lock"></i> Konten und Daten werden pro Organisation getrennt gespeichert. Ein Zugang gilt immer nur für die gewählte Orga.</p>
+  </main>
+</div>
+
 <!-- ===================== START / LADEN ===================== -->
 <div id="boot-screen" class="fullscreen center-screen">
-  <div class="boot"><div class="emblem lg">FIB</div><span class="spinner"></span></div>
+  <div class="boot"><div class="emblem lg"><i data-org-icon class="ti ti-building-community"></i></div><span class="spinner"></span></div>
 </div>
 
 <!-- ===================== LOGIN ===================== -->
 <div id="login-screen" class="fullscreen auth-screen" hidden>
   <aside class="auth-brand">
     <div class="auth-brand-inner">
-      <div class="emblem xl">FIB</div>
-      <h2>Federal Investigation Bureau</h2>
-      <p>Personalabteilung · GrandRP DE01</p>
+      <div class="emblem xl"><i data-org-icon class="ti"></i></div>
+      <span class="auth-kicker" data-org="short">ORG</span>
+      <h2 data-org="name">Organisation</h2>
+      <p>Personalabteilung · <span data-org="server">GrandRP DE01</span></p>
       <ul class="auth-points">
         <li><i class="ti ti-users"></i> Mitarbeiterverzeichnis live aus dem Sheet</li>
         <li><i class="ti ti-brand-discord"></i> HR-Nachrichten mit Discord-Vorschau</li>
         <li><i class="ti ti-device-laptop"></i> Lokaler Demo-Modus pro Browser</li>
       </ul>
+      <button type="button" class="auth-switch" data-action="org-switch"><i class="ti ti-arrows-exchange"></i> Andere Organisation wählen</button>
     </div>
   </aside>
   <div class="auth-main">
     <form class="login-box" autocomplete="on">
-      <div class="emblem lg auth-mobile-only">FIB</div>
+      <div class="emblem lg auth-mobile-only"><i data-org-icon class="ti"></i></div>
       <h1 class="login-title">Anmelden</h1>
       <p class="login-sub" id="login-sub">Lokaler Demo-Modus – Zugang nur in diesem Browser</p>
 
@@ -62,7 +81,8 @@
 
       <div class="login-err" id="login-err" role="alert"></div>
       <button type="button" class="btn ok block lg" id="login-btn" data-action="login"><i class="ti ti-login"></i> Anmelden</button>
-      <p class="login-foot">Kein Account? Wende dich an die Systemadministration.</p>
+      <p class="login-foot">Kein Account? Wende dich an die Administration deiner Orga.</p>
+      <button type="button" class="btn ghost block auth-mobile-only" data-action="org-switch"><i class="ti ti-arrows-exchange"></i> Andere Organisation wählen</button>
     </form>
   </div>
 </div>
@@ -94,13 +114,14 @@
 <!-- ---------- Seitenleiste ---------- -->
 <div class="sb-backdrop" data-action="sidebar-close"></div>
 <nav class="sb" aria-label="Hauptnavigation">
-  <div class="sb-brand">
-    <div class="emblem">FIB</div>
-    <div class="sb-brand-text">
-      <div class="sb-title">Personalabteilung</div>
-      <div class="sb-sub">FIB · GrandRP DE01</div>
-    </div>
-  </div>
+  <button type="button" class="sb-brand" data-action="org-switch" title="Organisation wechseln">
+    <span class="emblem"><i data-org-icon class="ti"></i></span>
+    <span class="sb-brand-text">
+      <span class="sb-title" data-org="short">ORG</span>
+      <span class="sb-sub" data-org="name">Organisation</span>
+    </span>
+    <i class="ti ti-selector sb-brand-sw"></i>
+  </button>
 
   <div class="sb-scroll">
     <div class="nav-group" data-label="Übersicht">
@@ -179,6 +200,7 @@
 <div class="content">
 <header class="topbar">
   <button class="sb-toggle" type="button" data-action="sidebar" aria-label="Menü öffnen" aria-expanded="false"><i class="ti ti-menu-2"></i></button>
+  <span class="org-chip"><i data-org-icon class="ti"></i><span data-org="short">ORG</span></span>
   <div class="crumbs" aria-label="Brotkrumen">
     <span id="crumb-group" class="muted">Übersicht</span>
     <i class="ti ti-chevron-right muted"></i>
@@ -205,6 +227,7 @@
         <button type="button" class="dd-item" data-action="my-profile"><i class="ti ti-user-circle"></i> Mein Profil</button>
         <button type="button" class="dd-item" data-action="own-password"><i class="ti ti-key"></i> Passwort ändern</button>
         <button type="button" class="dd-item" data-action="theme"><i class="ti ti-contrast"></i> Hell / Dunkel</button>
+        <button type="button" class="dd-item" data-action="org-switch"><i class="ti ti-arrows-exchange"></i> Organisation wechseln</button>
         <button type="button" class="dd-item danger" data-action="logout"><i class="ti ti-logout"></i> Abmelden</button>
       </div>
     </div>
@@ -219,7 +242,7 @@
     <div>
       <p class="hero-date" id="dash-date"></p>
       <h1 class="hero-title"><span id="dash-greet">Willkommen</span>, <span id="dash-name" class="accent">--</span></h1>
-      <p class="hero-sub">Personalabteilung des Federal Investigation Bureau · GrandRP DE01</p>
+      <p class="hero-sub">Personalabteilung · <span data-org="name">Organisation</span> · <span data-org="server">GrandRP DE01</span></p>
     </div>
     <div class="hero-side">
       <span class="clock-lg" id="clk">00:00:00</span>
@@ -227,10 +250,10 @@
   </div>
 
   <div class="srow">
-    <div class="sc"><span class="sc-icon"><i class="ti ti-users"></i></span><div><div class="lbl">Gesamtstärke</div><div class="val" id="dash-count">--</div><div class="sub">Agenten im Verzeichnis</div></div></div>
-    <div class="sc"><span class="sc-icon"><i class="ti ti-star"></i></span><div><div class="lbl">Führungsränge</div><div class="val" id="dash-lead">--</div><div class="sub">Ränge 28–30</div></div></div>
+    <div class="sc"><span class="sc-icon"><i class="ti ti-users"></i></span><div><div class="lbl">Gesamtstärke</div><div class="val" id="dash-count">--</div><div class="sub"><span data-org="members">Mitarbeiter</span> im Verzeichnis</div></div></div>
+    <div class="sc"><span class="sc-icon"><i class="ti ti-star"></i></span><div><div class="lbl">Führungsränge</div><div class="val" id="dash-lead">--</div><div class="sub" data-org="leadrange">Top-Ränge</div></div></div>
     <div class="sc"><span class="sc-icon green"><i class="ti ti-certificate"></i></span><div><div class="lbl">Ausbildungsquote</div><div class="val" id="dash-train">--</div><div class="sub">bestandene Ausbildungen</div></div></div>
-    <div class="sc"><span class="sc-icon red"><i class="ti ti-alert-triangle"></i></span><div><div class="lbl">Aktive Strikes</div><div class="val" id="dash-strikes">--</div><div class="sub">Agenten mit Strike</div></div></div>
+    <div class="sc"><span class="sc-icon red"><i class="ti ti-alert-triangle"></i></span><div><div class="lbl">Aktive Strikes</div><div class="val" id="dash-strikes">--</div><div class="sub"><span data-org="members">Mitarbeiter</span> mit Strike</div></div></div>
   </div>
 
   <div class="dash-grid">
@@ -268,11 +291,7 @@
     <div class="sw grow"><i class="ti ti-search"></i>
       <input class="fi si" id="ma-search" placeholder="Name, Pass-ID, Rang, DN, Abteilung …" data-input="ma-filter" aria-label="Suche">
     </div>
-    <select class="fi auto" id="ma-filter" data-change="ma-filter" aria-label="Division">
-      <option value="">Alle Divisionen</option>
-      <option>Leaderschaft</option><option>High Command Lead</option><option>High Command</option>
-      <option>Curator of Division</option><option>Division Lead</option><option>Abteilungsrang</option><option>Command</option>
-    </select>
+    <select class="fi auto" id="ma-filter" data-change="ma-filter" aria-label="Division"><option value="">Alle Divisionen</option></select>
     <button class="btn" data-action="open-sheet"><i class="ti ti-table"></i> Im Sheet bearbeiten</button>
   </div>
   <div class="pan">
@@ -313,7 +332,7 @@
 </section>
 
 <section class="view" id="v-ein" data-roles="hr">
-  <div class="mh"><div><h1>Einstellung</h1><p class="mh-sub">Neue Mitarbeiter im Bureau willkommen heißen</p></div></div>
+  <div class="mh"><div><h1>Einstellung</h1><p class="mh-sub">Neue Mitarbeiter aufnehmen und willkommen heißen</p></div></div>
   <div class="hr-grid">
     <div class="pan"><div class="pan-h"><div class="pan-t"><i class="ti ti-forms"></i> Angaben</div></div><div class="pan-b">
       <div data-lookup="es"></div>
@@ -325,13 +344,7 @@
         </div>
         <div class="ir">
           <div class="f"><label class="fl" for="es-abt">Abteilung</label>
-            <select class="fi" id="es-abt" data-change="preview" data-arg="es">
-              <option value="">-- wählen --</option>
-              <option>Human Resources</option><option>Critical Incident Response Group</option>
-              <option>Criminal Investigative Division</option><option>Corruption Office</option>
-              <option>Public Relations</option><option>Training Division</option>
-              <option>LAW Department</option><option>Internal Affairs</option>
-            </select>
+            <select class="fi" id="es-abt" data-options="hire-depts" data-placeholder="-- wählen --" data-change="preview" data-arg="es"></select>
           </div>
           <div class="f"><label class="fl" for="es-rang">Einstellungsrang</label><select class="fi" id="es-rang" data-options="ranks" data-placeholder="-- wählen --" data-change="preview" data-arg="es"></select></div>
         </div>
@@ -737,7 +750,7 @@
     <div class="pan preview-pan">
       <div class="pan-h"><div class="pan-t"><i class="ti ti-brand-discord"></i> Vorschau mit Beispieldaten</div></div>
       <div class="pan-b">
-        <div class="discord"><div class="dc-avatar">FIB</div><div class="dc-body"><div class="dc-head"><span class="dc-name">FIB Personalabteilung</span><span class="dc-time">Heute</span></div><div class="dc-msg" id="tpl-md"></div></div></div>
+        <div class="discord"><div class="dc-avatar" data-org="short">ORG</div><div class="dc-body"><div class="dc-head"><span class="dc-name"><span data-org="short">ORG</span> Personalabteilung</span><span class="dc-time">Heute</span></div><div class="dc-msg" id="tpl-md"></div></div></div>
         <div id="tpl-preview" hidden></div>
       </div>
     </div>
@@ -768,7 +781,7 @@
         <p class="hint top">Wird unter jede generierte HR-Nachricht gesetzt. Nur in diesem Browser gespeichert.</p>
         <div class="f"><label class="fl" for="cfg-name">Dein Name / Ping</label><input class="fi" id="cfg-name" placeholder="@DeinName" data-input="abs"></div>
         <div class="ir">
-          <div class="f"><label class="fl" for="cfg-rang">Dein Rang</label><input class="fi" id="cfg-rang" placeholder="z. B. 23. SAIC" data-input="abs"></div>
+          <div class="f"><label class="fl" for="cfg-rang">Dein Rang</label><input class="fi" id="cfg-rang" placeholder="z. B. Captain" data-input="abs"></div>
           <div class="f"><label class="fl" for="cfg-abt">Deine Abteilung</label><input class="fi" id="cfg-abt" placeholder="z. B. HR" data-input="abs"></div>
         </div>
         <button class="btn sm" data-action="abs-save"><i class="ti ti-device-floppy"></i> Speichern</button>
@@ -779,8 +792,8 @@
         <dl class="kv">
           <dt>Speicher</dt><dd id="local-status-cfg">--</dd>
           <dt>Mitarbeiter-Sheet</dt><dd id="sheet-status">--</dd>
-          <dt>Agenten im Verzeichnis</dt><dd id="cfg-count" class="accent">--</dd>
-          <dt>Rangstufen</dt><dd>30</dd>
+          <dt><span data-org="members">Mitarbeiter</span> im Verzeichnis</dt><dd id="cfg-count" class="accent">--</dd>
+          <dt>Rangstufen</dt><dd id="cfg-rank-count">--</dd>
         </dl>
         <div class="toolbar">
           <button class="btn sm" data-action="reload-data"><i class="ti ti-refresh"></i> Daten neu laden</button>
@@ -796,7 +809,22 @@
         </div>
       </div>
     </div>
-    <div class="pan span-all" data-roles="admin"><div class="pan-h"><div class="pan-t"><i class="ti ti-school"></i> TD-Korrekturen (Admin)</div></div>
+    <div class="pan span-all" data-roles="admin">
+      <div class="pan-h"><div class="pan-t"><i class="ti ti-building-community"></i> Organisation (Admin)</div><span class="count" id="org-cfg-state"></span></div>
+      <div class="pan-b">
+        <div class="org-cfg-grid">
+          <div class="f"><label class="fl" for="org-cfg-ranks">Ränge – höchster Rang oben, einer pro Zeile</label><textarea class="fi mono" id="org-cfg-ranks" rows="10" spellcheck="false"></textarea><p class="hint">Die Nummerierung wird automatisch vergeben.</p></div>
+          <div class="stack">
+            <div class="f"><label class="fl" for="org-cfg-sheet">Google-Sheet (Link) für das Mitarbeiterverzeichnis</label><input class="fi" id="org-cfg-sheet" placeholder="https://docs.google.com/spreadsheets/d/…/edit#gid=0"><p class="hint">Das Sheet muss „für alle mit dem Link“ lesbar sein und den gleichen Spaltenaufbau wie das FIB-Sheet haben (B = Pass-ID, C = Name, D = Rang, F = DN, I = Division, K = Strike, M = Eintritt, Q/R = Abteilungen). Leer lassen = kein Sheet.</p></div>
+            <div class="toolbar">
+              <button class="btn sm ok" data-action="org-cfg-save"><i class="ti ti-device-floppy"></i> Speichern</button>
+              <button class="btn sm ghost" data-action="org-cfg-reset"><i class="ti ti-restore"></i> Standard</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="pan span-all" data-roles="admin" data-dept="td"><div class="pan-h"><div class="pan-t"><i class="ti ti-school"></i> TD-Korrekturen (Admin)</div></div>
       <div class="pan-b stack">
         <p class="hint top">Manuell über „TD Ausbildung“ eingetragene Ausbildungen überschreiben die Häkchen aus dem Sheet – auch wenn die Person später im Sheet anders markiert wird. Falsche oder Test-Einträge hier bereinigen.</p>
         <div id="td-corrections-list"></div>
@@ -843,7 +871,7 @@
   <details class="info-box">
     <summary class="strong">Welche Rolle darf was?</summary>
     <p>Rollen steuern, welche Module ein Account sieht <b>und</b> welche Daten er laden darf (wird serverseitig geprüft):
-    <b>HR</b> Personal-Module &amp; Vorlagen · <b>FIBCO</b> Fallakten · <b>CID</b> Beweise · <b>TD</b> Ausbildung · <b>CIRG</b> Events/Logs · <b>LAW</b> Aktensystem ·
+    <b>HR</b> Personal-Module &amp; Vorlagen · <span data-dept="fibco"><b>FIBCO</b> Fallakten · </span><span data-dept="cid"><b>CID</b> Beweise · </span><span data-dept="td"><b>TD</b> Ausbildung · </span><span data-dept="cirg"><b>CIRG</b> Events/Logs · </span><span data-dept="law"><b>LAW</b> Aktensystem · </span>
     <b>Leaderschaft</b> alle Abteilungen (ohne Benutzerverwaltung) · <b>Admin</b> alles.</p>
   </details>
 </section>
@@ -1000,7 +1028,7 @@
           <button class="btn sm icon" data-action="official-lookup" title="Aus Mitarbeiterverzeichnis übernehmen" aria-label="Aus Verzeichnis übernehmen"><i class="ti ti-search"></i></button>
         </div>
       </div>
-      <div class="f"><label class="fl" for="oe-position">Position / Rang</label><input class="fi" id="oe-position" placeholder="z. B. 24. Supervisory Agent"></div>
+      <div class="f"><label class="fl" for="oe-position">Position / Rang</label><input class="fi" id="oe-position" placeholder="z. B. Captain"></div>
     </div>
     <div class="hint" id="oe-lookup-msg"></div>
     <div class="ir">
@@ -1038,6 +1066,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="js/orgs.js"></script>
 <script src="js/data.js"></script>
 <script src="js/util.js"></script>
 <script src="js/local.js?v=20261214-1"></script>

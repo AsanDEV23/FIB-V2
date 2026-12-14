@@ -1,4 +1,4 @@
-// FIB Personalabteilung · Mitarbeiterverzeichnis, Pass-Suche, Abteilungsmitglieder, Dashboard
+// Orga-Portal · Mitarbeiterverzeichnis, Pass-Suche, Abteilungsmitglieder, Dashboard
 //
 // Quelle des Verzeichnisses ist ausschließlich das Google Sheet (siehe store.js).
 // Änderungen an Personen werden im Sheet gemacht – hier wird nur angezeigt, sortiert
@@ -36,7 +36,7 @@ function buildMA(){
   fillTable('ma-body',html,'ma-empty',!filtered.length);
   const cnt=$('ma-count');
   if(cnt)cnt.textContent=filtered.length?`${start+1}–${Math.min(start+PER,filtered.length)} von ${filtered.length}`:'0';
-  setOb('ma-badge',MA.length+' AGENTEN');
+  setOb('ma-badge',MA.length+' '+ORG.memberWord.toUpperCase());
   buildPgr();
   initDragSort('#ma-body .drag-row','mid',onMaDrop);
 }
@@ -58,13 +58,22 @@ function filterMA(keepPage){
   if(!keepPage)maPage=1;
   buildMA();
 }
+// Divisionen im Filter aus den vorhandenen Daten bilden (gilt für jede Orga)
+function renderDivisionFilter(){
+  const sel=$('ma-filter');if(!sel)return;
+  const cur=sel.value;
+  const divs=[...new Set(MA.map(m=>(m.div||'').trim()).filter(Boolean))];
+  sel.innerHTML='<option value="">Alle Divisionen</option>'+divs.map(d=>`<option>${esc(d)}</option>`).join('');
+  sel.value=divs.includes(cur)?cur:'';
+}
 // Nach Sheet-Sync oder TD-Änderung alles Abhängige neu zeichnen
 function refreshDirectory(){
+  renderDivisionFilter();
   filterMA(true);
   Object.keys(DEPTS).forEach(renderDeptMembers);
   renderDashboard();
   setOb('cfg-count',MA.length);
-  if($('v-td').classList.contains('act'))tdRenderList();
+  if($('v-td')&&$('v-td').classList.contains('act'))tdRenderList();
 }
 
 // Reihenfolge aus dem Browser-Speicher anwenden; unbekannte IDs (neu im Sheet) hinten anhängen
@@ -185,7 +194,7 @@ function renderDashboard(){
     </div>`).join('')+(empty.length?`<div class="dept-empty"><span class="muted small">${active.length?'Ohne Mitglieder:':'Noch keine Abteilungsmitglieder im Verzeichnis:'}</span>${empty.map(r=>`<span class="dept-empty-chip" title="${esc(r.label)}">${esc(r.code)}</span>`).join('')}</div>`:'');
   // Kennzahlen
   animateCount($('dash-count'),MA.length);
-  animateCount($('dash-lead'),MA.filter(m=>parseInt(m.rank)>=28).length);
+  animateCount($('dash-lead'),MA.filter(m=>parseInt(m.rank)>=ORG_LEAD_MIN).length);
   animateCount($('dash-strikes'),MA.filter(m=>m.strike&&m.strike!=='0/3').length);
   let passed=0,all=0;
   MA.forEach(m=>{const t=mergeTrainings(m.trainings,m.id);all+=t.length;passed+=t.filter(x=>x.passed).length;});
@@ -225,7 +234,7 @@ Object.assign(ACTIONS,{
   'toggle-row':(id)=>{const r=$(id);if(r)r.hidden=!r.hidden;},
   'person':(id)=>openPerson(id),
   'dept-toggle-all':(p)=>{DEPT_SHOW_ALL[p]=!DEPT_SHOW_ALL[p];renderDeptMembers(p);},
-  'open-sheet':()=>window.open(SHEET_URL,'_blank','noopener')
+  'open-sheet':()=>{if(SHEET_URL)window.open(SHEET_URL,'_blank','noopener');else showToast('Für diese Orga ist noch kein Sheet verbunden',{type:'info'});}
 });
 Object.assign(INPUTS,{'ma-filter':()=>filterMA(),'lookup':lookupPass});
 Object.assign(CHANGES,{'ma-filter':()=>filterMA()});
