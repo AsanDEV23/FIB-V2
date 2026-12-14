@@ -98,7 +98,7 @@ function _checked(v){v=(v||'').trim().toUpperCase();return v==='TRUE'||v==='WAHR
 async function syncFromSheet(){
   const ss=$('sheet-status');
   try{
-    if(ss){ss.textContent='Sheet: Lade …';ss.style.color='var(--wa)';}
+    if(ss){ss.textContent='Lade …';ss.style.color='var(--wa)';}
     const res=await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${SHEET_GID}`);
     if(!res.ok) throw new Error('Sheet nicht erreichbar');
     const rows=parseCSV(await res.text());
@@ -127,12 +127,12 @@ async function syncFromSheet(){
       refreshDirectory();
       if(ss){
         const t=new Date().toTimeString().slice(0,8);
-        ss.textContent='Sheet: ✓ '+t;ss.style.color='var(--gr)';
+        ss.textContent='✓ aktualisiert '+t;ss.style.color='var(--gr)';
       }
     }
   }catch(e){
     console.warn('Sheet sync error:',e);
-    if(ss){ss.textContent='Sheet: ✗ Fehler';ss.style.color='var(--re)';}
+    if(ss){ss.textContent='✗ nicht erreichbar';ss.style.color='var(--re)';}
   }
 }
 // Abgleich läuft nur, solange der Tab sichtbar ist. Beim Zurückkehren wird sofort
