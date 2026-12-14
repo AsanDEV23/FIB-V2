@@ -1,0 +1,45 @@
+# Lädt Icons (Tabler) und Schrift (Inter) herunter und legt sie in assets/vendor ab,
+# damit die Website kein CDN mehr braucht. Die Dateien werden auf den Branch
+# committet, auf dem der Workflow läuft – nach main kommen sie wie alles andere per PR.
+# Start: automatisch bei Änderung dieser Datei (nicht auf main) oder per Hand unter
+# Actions → „Icons & Schrift lokal ablegen“ → Run workflow (Branch wählen).
+name: Icons & Schrift lokal ablegen
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: ['.github/workflows/vendor-assets.yml']
+permissions:
+  contents: write
+jobs:
+  vendor:
+    if: github.ref_name != 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pakete herunterladen
+        run: |
+          set -euo pipefail
+          T=$(mktemp -d)
+          (cd "$T" && npm pack @tabler/icons-webfont@3.19.0 @fontsource-variable/inter@5 >/dev/null)
+          mkdir -p "$T/tabler" "$T/inter"
+          tar xzf "$T"/tabler-icons-webfont-*.tgz -C "$T/tabler"
+          tar xzf "$T"/fontsource-variable-inter-*.tgz -C "$T/inter"
+          D=assets/vendor
+          rm -rf "$D/tabler-icons" "$D/inter"
+          mkdir -p "$D/tabler-icons/fonts" "$D/inter"
+          cp "$T/tabler/package/dist/tabler-icons.min.css" "$D/tabler-icons/"
+          cp "$T"/tabler/package/dist/fonts/tabler-icons.woff2 "$T"/tabler/package/dist/fonts/tabler-icons.woff "$T"/tabler/package/dist/fonts/tabler-icons.ttf "$D/tabler-icons/fonts/"
+          cp "$T/tabler/package/LICENSE" "$D/tabler-icons/LICENSE" || true
+          cp "$T/inter/package/files/inter-latin-wght-normal.woff2" "$D/inter/"
+          cp "$T/inter/package/LICENSE" "$D/inter/LICENSE" || true
+          printf '%s\n' "@font-face{font-family:'Inter';font-style:normal;font-display:swap;font-weight:100 900;src:url(inter-latin-wght-normal.woff2) format('woff2');}" > "$D/inter/inter.css"
+          ls -la "$D"/*
+      - name: Auf diesen Branch committen
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/vendor
+          if git diff --cached --quiet; then echo "Keine Änderungen"; exit 0; fi
+          git commit -m "Icons und Schrift lokal abgelegt (assets/vendor)"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

@@ -2,20 +2,23 @@
 
 // Beim Öffnen einer Ansicht: was neu gezeichnet werden soll
 const VIEW_ENTER={
-  dash:renderDashboard,
+  dash:()=>{renderDashboard();renderReminders();},
   ma:()=>filterMA(true),
   kl:klRender,
   profil:renderMyProfile,
   benutzer:renderUserList,
   tpl:()=>showTplTab(curTplKey),
-  cfg:()=>{renderTdCorrections();renderThemeButtons();},
+  cfg:()=>{renderTdCorrections();renderThemeButtons();renderCloudSettings();},
   fibco:()=>{fcRender();fcPreview();},
   cid:cidRender,
   td:tdRenderList,
   cirg:()=>{cirgRenderEvents();cirgRenderLogs();},
-  law:lawRender
+  law:lawRender,
+  rep:repRender,
+  audit:()=>renderAudit(true),
+  orgs:renderOrgOverview
 };
-const VIEW_TITLES={dash:'Dashboard',ma:'Mitarbeiterverzeichnis',kl:'Klassifizierung',rang:'Ranganpassung',ein:'Einstellung',kue:'Kündigung',san:'Sanktion',pa:'Personalakte',az:'AZ-System',tpl:'Vorlagen-Editor',fibco:'Fallakten',cid:'Beweise',td:'Ausbildung',cirg:'Events',law:'Aktensystem',profil:'Mein Profil',benutzer:'Benutzerverwaltung',cfg:'Einstellungen'};
+const VIEW_TITLES={dash:'Dashboard',ma:'Mitarbeiterverzeichnis',kl:'Klassifizierung',rang:'Ranganpassung',ein:'Einstellung',kue:'Kündigung',san:'Sanktion',pa:'Personalakte',az:'AZ-System',tpl:'Vorlagen-Editor',fibco:'Fallakten',cid:'Beweise',td:'Ausbildung',cirg:'Events',law:'Aktensystem',profil:'Mein Profil',benutzer:'Benutzerverwaltung',cfg:'Einstellungen',audit:'Audit-Log',orgs:'Alle Organisationen',rep:'Berichte'};
 
 function sv(name){
   const nav=document.querySelector(`.ni[data-view="${name}"]:not([data-tab])`);

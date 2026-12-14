@@ -1,0 +1,29 @@
+rules_version = '2';
+
+// Orga-Portal · Firestore-Regeln für die gemeinsame Datenbank
+// In der Firebase-Konsole unter Firestore Database → Regeln einfügen und veröffentlichen.
+//
+// Alle Daten liegen unter portal_spaces/<datenraum-schlüssel>/kv/<speicherstand>.
+// Der Datenraum-Schlüssel ist ein langer Zufallswert (mind. 32 Zeichen) und wirkt
+// wie ein Passwort: Einzelne Dokumente dürfen nur gelesen/geschrieben werden, wenn
+// man den Schlüssel kennt – Auflisten oder Löschen ist für niemanden erlaubt.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /portal_spaces/{space}/kv/{key} {
+      function validSpace() { return space.size() >= 32 && space.size() <= 128; }
+      function validKey() { return key.matches('^[a-z]{2,8}_(local_db_v1|local_auth_v1|local_data_v1|org_cfg_v1|audit_v1)$'); }
+      allow get: if validSpace() && validKey();
+      allow create, update: if validSpace() && validKey()
+        && request.resource.data.keys().hasOnly(['v', 'at', 'dev', 'by'])
+        && (request.resource.data.v == null || request.resource.data.v is string)
+        && request.resource.data.at is number
+        && request.resource.data.dev is string
+        && request.resource.data.by is string;
+      allow list, delete: if false;
+    }
+    // alles andere gesperrt
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

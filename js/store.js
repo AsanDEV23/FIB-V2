@@ -1,8 +1,9 @@
 // Orga-Portal · lokaler Browser-Speicher + Google-Sheet-Sync
 const STORE_KEYS = {
   kl:[null,null,[]], maOrder:[null,null,[]], extraTrainings:[null,'td',{}],
-  tpls:['hr','hr',{}], fc:['fibco','fibco',[]], cid:['cid','cid',[]],
-  cirgEvents:['cirg','cirg',[]], cirgLogs:['cirg','cirg',[]], lawCases:['law','law',[]]
+  tpls:['hr*','hr:tpl',{}], fc:['fibco','fibco',[]], cid:['cid','cid',[]],
+  cirgEvents:['cirg','cirg',[]], cirgLogs:['cirg','cirg',[]], lawCases:['law','law',[]],
+  reports:['rep','rep',[]], reminders:['hr*|rep','hr*|rep',[]]
 };
 const DB={}; const STORE_HOOKS={}; const _activity={};
 const _LOCAL_DATA_KEY=`${ORG_PREFIX}_local_data_v1`;
@@ -12,7 +13,7 @@ function canReadKey(k){const r=STORE_KEYS[k][0];return !r||hasRole(r);}
 function canWriteKey(k){const r=STORE_KEYS[k][1];return !r||hasRole(r);}
 function storeActivity(){return Object.values(_activity).sort((a,b)=>b.at-a.at);}
 // Bereiche von Abteilungen, die es in dieser Orga nicht gibt, werden nicht gezeichnet
-function _deptMissing(key){const d=STORE_KEYS[key][1];return !!(d&&DEPT_MODULES[d]&&!DEPTS[d]);}
+function _deptMissing(key){if(key==='reports'&&!ORG.reports)return true;const d=STORE_KEYS[key][1];return !!(d&&DEPT_MODULES[d]&&!DEPTS[d]);}
 function _publish(key){if(typeof renderActivity==='function')renderActivity();if(_deptMissing(key))return;(STORE_HOOKS[key]||[]).forEach(fn=>{try{fn(DB[key]);}catch(e){console.error('Render-Fehler',key,e);}});}
 function stopStore(){Object.keys(STORE_KEYS).forEach(k=>{DB[k]=clone(STORE_KEYS[k][2]);});}
 // Wirft bei beschädigten Daten absichtlich einen Fehler, damit nie ein „leerer“
@@ -38,7 +39,7 @@ async function startStore(){
     setLocalStatus('ok');
   }catch(e){console.error('Lokale Daten konnten nicht geladen werden',e);setLocalStatus('err');}
 }
-async function localMutate(key,fn){
+async function localMutate(key,fn,auditText){
   if(!STORE_KEYS[key])throw new Error('unknown-store-key');
   if(!canWriteKey(key)){showToast('Keine Berechtigung für diesen Bereich',{type:'err'});throw new Error('no-permission');}
   setLocalStatus('saving');
@@ -53,7 +54,12 @@ async function localMutate(key,fn){
     _activity[key]={key,at:Date.now(),by:currentUser||''};
     const data={...(stored.data||{})};Object.keys(STORE_KEYS).forEach(k=>data[k]=DB[k]);
     localStorage.setItem(_LOCAL_DATA_KEY,JSON.stringify({data,activity:_activity}));
-    _publish(key);setLocalStatus('ok');return next;
+    _publish(key);setLocalStatus('ok');
+    if(typeof auditLog==='function'&&auditText!==false){
+      const lbl=(typeof AREA_LABELS!=='undefined'&&AREA_LABELS[key]||[key])[0];
+      auditLog(key==='reports'?'report':key==='reminders'?'reminder':'data',auditText||`${lbl} geändert`);
+    }
+    return next;
   }catch(e){
     console.error('localMutate',key,e);setLocalStatus('err');
     const full=e&&(e.name==='QuotaExceededError'||e.code===22);
@@ -80,7 +86,7 @@ async function removeWithUndo(key,itemK,label){
   }}});
 }
 function setLocalStatus(s){
-  const map={ok:['var(--gr)','LOKAL',4],err:['var(--re)','SPEICHERFEHLER',1],loading:['var(--wa)','Lade …',2],saving:['var(--wa)','Speichert …',3],off:['var(--mu)','LOKAL',0]};
+  const map={ok:['var(--gr)',CLOUD.ok?'SYNC':'LOKAL',4],'cloud-err':['var(--wa)','OFFLINE',2],err:['var(--re)','SPEICHERFEHLER',1],loading:['var(--wa)','Lade …',2],saving:['var(--wa)','Speichert …',3],off:['var(--mu)','LOKAL',0]};
   const [col,txt,bars]=map[s]||['var(--mu)',s,0];
   ['local-status','local-status-cfg'].forEach(id=>{const el=$(id);if(el){el.style.color=col;el.textContent=txt;}});
   const pill=$('local-pill');if(pill){pill.hidden=s!=='err';pill.classList.toggle('err',s==='err');}
@@ -157,6 +163,7 @@ async function syncFromSheet(){
       MA=list;
       applyMaOrder();
       refreshDirectory();
+      if(typeof saveOrgStats==='function'){saveOrgStats();renderReminders();notifyDueReminders();}
       if(ss){
         const t=new Date().toTimeString().slice(0,8);
         ss.textContent='✓ aktualisiert '+t;ss.style.color='var(--gr)';
@@ -191,7 +198,7 @@ document.addEventListener('visibilitychange',()=>{
 // Sichert alles, was dieser Browser lokal hält: Konten (inkl. Passwort-Hashes),
 // Profile und App-Daten. Wiederherstellen ersetzt den kompletten lokalen Stand.
 const _BACKUP_KEYS=[LOCAL_DB_KEY,LOCAL_AUTH_KEY,_LOCAL_DATA_KEY];
-const _BACKUP_OPTIONAL=[ORG_CFG_KEY];
+const _BACKUP_OPTIONAL=[ORG_CFG_KEY,`${ORG_PREFIX}_audit_v1`];
 function backupExport(){
   if(!hasRole('admin')){showToast('Nur für Admins',{type:'err'});return;}
   const keys={};
@@ -204,6 +211,7 @@ function backupExport(){
   a.download=`${ORG.id}-backup-${new Date().toISOString().slice(0,10)}.json`;
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  auditLog('settings','Backup heruntergeladen');
   showToast('Backup heruntergeladen – enthält Passwort-Hashes, sicher aufbewahren');
 }
 async function backupImport(_,input){
@@ -224,6 +232,8 @@ async function backupImport(_,input){
   try{
     _BACKUP_KEYS.concat(_BACKUP_OPTIONAL.filter(k=>k in payload.keys)).forEach(k=>{const v=payload.keys[k];if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));});
   }catch(e){showToast('Wiederherstellen fehlgeschlagen: '+(e.message||e),{type:'err'});throw e;}
+  auditLog('settings',`Backup vom ${when} wiederhergestellt`);
+  await cloudFlush();
   location.reload();
 }
 Object.assign(CHANGES,{'backup-import':backupImport});

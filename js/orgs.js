@@ -98,6 +98,39 @@ const ORG_LIST=[
   }
 ];
 
+// ---------- Spezialbereiche (Berichte) je Orga ----------
+// Felder: [schlüssel, Beschriftung, Typ (text|textarea|select|date), Optionen]
+// Ein Feld vom Typ "date" mit Schlüssel "gueltig" erscheint in den Erinnerungen.
+const _EINSATZ_FIELDS=(arten)=>[
+  ['art','Einsatzart','select',arten],['ort','Ort','text'],['beteiligte','Beteiligte Einsatzkräfte','text'],
+  ['personen','Beteiligte Personen / Verdächtige','text'],['bericht','Bericht','textarea']
+];
+const ORG_REPORTS={
+  lspd:{title:'Einsatzberichte',item:'Einsatzbericht',icon:'ti-report',
+    fields:_EINSATZ_FIELDS(['Verkehrskontrolle','Diebstahl / Raub','Bankraub','Schusswechsel','Verfolgungsjagd','Festnahme','Geiselnahme','Sonstiges']),
+    status:['Offen','In Bearbeitung','Abgeschlossen']},
+  sahp:{title:'Einsatzberichte',item:'Einsatzbericht',icon:'ti-report',
+    fields:_EINSATZ_FIELDS(['Verkehrskontrolle','Geschwindigkeitsverstoß','Verkehrsunfall','Verfolgungsjagd','Festnahme','Fahrzeugsicherstellung','Sonstiges']),
+    status:['Offen','In Bearbeitung','Abgeschlossen']},
+  ems:{title:'Behandlungsprotokolle',item:'Behandlungsprotokoll',icon:'ti-heartbeat',
+    fields:[['patient','Patient','text'],['ort','Einsatzort','text'],['diagnose','Diagnose / Verletzung','text'],
+      ['behandlung','Behandlung','textarea'],['ergebnis','Ergebnis','select',['Ambulant versorgt','Ins Krankenhaus gebracht','Stationär aufgenommen','Behandlung abgelehnt','Verstorben']],
+      ['rechnung','Rechnung ($)','text']],
+    status:['Offen','Abgeschlossen','Abgerechnet']},
+  gov:{title:'Gesetze & Lizenzen',item:'Eintrag',icon:'ti-certificate',
+    fields:[['typ','Typ','select',['Gesetz','Verordnung','Lizenz','Genehmigung','Gewerbeschein']],['titel','Titel / Bezeichnung','text'],
+      ['inhaber','Inhaber / Antragsteller','text'],['gueltig','Gültig bis','date'],['inhalt','Inhalt / Auflagen','textarea']],
+    status:['Entwurf','Gültig','Abgelaufen','Aufgehoben']},
+  ng:{title:'Einsatzberichte',item:'Einsatzbericht',icon:'ti-report',
+    fields:_EINSATZ_FIELDS(['Übung','Katastrophenschutz','Unterstützung Behörden','Objektschutz','Konvoi / Transport','Sonstiges']),
+    status:['Offen','In Bearbeitung','Abgeschlossen']},
+  li:{title:'Anzeigen & Artikel',item:'Eintrag',icon:'ti-news',
+    fields:[['typ','Art','select',['Werbeanzeige','Artikel','Interview','Event']],['titel','Titel','text'],['kunde','Kunde / Quelle','text'],
+      ['preis','Preis ($)','text'],['text','Text','textarea']],
+    status:['Entwurf','Veröffentlicht','Abgerechnet']}
+};
+ORG_LIST.forEach(o=>{if(ORG_REPORTS[o.id])o.reports=ORG_REPORTS[o.id];});
+
 const ORG_BY_ID=Object.fromEntries(ORG_LIST.map(o=>[o.id,o]));
 
 // Spaltenaufbau des Mitarbeiter-Sheets (Buchstaben wie in Google Sheets).
@@ -131,11 +164,16 @@ function loadOrgOverrides(){try{return JSON.parse(localStorage.getItem(ORG_CFG_K
   if(Array.isArray(o.ranks)&&o.ranks.length)ORG.ranks=o.ranks.slice();
   if(o.sheet&&typeof o.sheet==='object'){ORG.sheet=o.sheet.id?{id:String(o.sheet.id),gid:String(o.sheet.gid||'0')}:null;}
   if(o.cols&&typeof o.cols==='object')ORG.sheetCols={...o.cols};
+  if(typeof o.webhook==='string')ORG.webhook=o.webhook;
+  if(o.probation>0)ORG.probation=+o.probation;
+  if(o.strikeDays>0)ORG.strikeDays=+o.strikeDays;
   if(Array.isArray(o.departments)&&o.departments.length){
     ORG.dashDepts=o.departments.map(d=>[String(d[0]),String(d[1]||d[0])]);
     ORG.hireDepts=ORG.dashDepts.map(d=>d[1]);
   }
 })();
+ORG.probation=ORG.probation||14;   // Probezeit in Tagen (Erinnerungen)
+ORG.strikeDays=ORG.strikeDays||14; // Laufzeit eines Strikes in Tagen
 // Ohne eigene Angabe: FIB-Aufbau (beim FIB inkl. Ausbildungs-Spalten)
 if(!ORG.sheetCols)ORG.sheetCols={...DEFAULT_SHEET_COLS,trainings:ORG.trainCols?DEFAULT_SHEET_COLS.trainings:''};
 
@@ -146,8 +184,11 @@ const ORG_RANK_HIGH=Math.max(1,ORG_RANK_MAX-4);             // farbige Stufe "ho
 const ORG_RANK_MID=Math.max(1,ORG_RANK_MAX-10);             // farbige Stufe "mittel"
 
 // Rollen dieser Orga: HR + eigene Abteilungen + Leaderschaft + Admin
+// Feinere Rechte: "hr" erlaubt alle HR-Module, "hr:kue" nur Kündigungen usw.
+const HR_PERMS=[['hr:rang','Ranganpassung'],['hr:ein','Einstellung'],['hr:kue','Kündigung'],['hr:san','Sanktion'],['hr:pa','Personalakte'],['hr:az','AZ-System'],['hr:tpl','Vorlagen bearbeiten'],['hr:send','An Discord senden']];
 function orgRoles(){
-  return[['hr','HR'],...(ORG.depts||[]).map(k=>[k,DEPT_MODULES[k].role]),['leader','Leaderschaft'],['admin','Admin']];
+  return[['hr','HR (alles)'],...(ORG.depts||[]).map(k=>[k,DEPT_MODULES[k].role]),...(ORG.reports?[['rep',ORG.reports.title]]:[]),
+    ['audit','Audit-Log'],['leader','Leaderschaft'],['admin','Admin']];
 }
 
 // Prüft, ob für eine Orga in diesem Browser schon Konten existieren

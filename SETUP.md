@@ -43,6 +43,55 @@ Die FIB-Spezialbereiche (FIBCO, CID, TD, CIRG, LAW) gibt es nur beim FIB. Die Da
 des FIB liegen weiter unter den bisherigen `fib_…`-Schlüsseln, bestehende Konten
 und Daten bleiben also erhalten.
 
+## Gemeinsame Datenbank (Firebase) – alle Geräte mit demselben Stand
+
+Ohne Einrichtung liegen Konten und Daten nur im jeweiligen Browser (siehe „Lokaler Demo-Modus“).
+Mit einer kostenlosen Firebase-Datenbank teilen sich alle Geräte denselben Stand – live:
+Konten, Profile, Berichte, Erinnerungen, Audit-Log und Orga-Einstellungen aller Orgas.
+
+1. <https://console.firebase.google.com> → **Projekt hinzufügen** (Google Analytics nicht nötig).
+2. **Build → Firestore Database → Datenbank erstellen** (Standort z. B. `europe-west3`, Produktionsmodus).
+3. Unter **Regeln** den Inhalt der Datei `firestore.rules` aus diesem Repository einfügen → **Veröffentlichen**.
+4. **Projekteinstellungen → Allgemein → Meine Apps → Web-App (`</>`)** hinzufügen. Den angezeigten
+   Block `const firebaseConfig = { … }` kopieren.
+5. Im Portal als Admin: **Einstellungen → Gemeinsame Datenbank** → Block einfügen →
+   **Verbinden & Daten hochladen**. Dabei wird ein geheimer *Datenraum-Schlüssel* erzeugt und
+   alle Daten dieses Browsers (alle Orgas) werden hochgeladen.
+6. **Verbindungslink kopieren** und an die anderen Geräte/Personen geben. Wer den Link öffnet,
+   wird nach einer Bestätigung verbunden und arbeitet ab dann mit dem gemeinsamen Stand.
+
+Wichtig:
+- Der Verbindungslink enthält den Datenraum-Schlüssel – wie ein Passwort behandeln. Wer ihn hat,
+  kann die gespeicherten Daten (auch Passwort-Hashes) lesen. Die Anmeldung mit Kennung und
+  Passwort gilt zusätzlich wie gewohnt.
+- Gleichzeitige Änderungen: App-Daten werden pro Bereich zusammengeführt, das Audit-Log wird
+  vereinigt; bei Konten und Einstellungen gewinnt die neueste Änderung.
+- Ist die Datenbank nicht erreichbar, arbeitet die Seite mit dem Stand des Browsers weiter und
+  lädt Änderungen hoch, sobald die Verbindung wieder steht.
+- Trennen (Einstellungen) betrifft nur den jeweiligen Browser; die Daten in Firebase bleiben.
+
+## Weitere Funktionen
+
+- **Alle Organisationen** (Admins): Übersicht über alle Orgas mit Mitarbeiterzahl, Accounts,
+  letzter Aktivität und den neuesten Ereignissen. Ein Klick öffnet die Orga.
+- **Spezialbereiche**: LSPD, SAHP und NG haben *Einsatzberichte*, EMS *Behandlungsprotokolle*,
+  GOV *Gesetze & Lizenzen*, LI *Anzeigen & Artikel* (Felder in `js/orgs.js`, `ORG_REPORTS`).
+  Zugriff über die Rolle mit dem Namen des Bereichs.
+- **Audit-Log** (Admins, Leaderschaft, Rolle „Audit-Log“): protokolliert Anmeldungen,
+  Account-Änderungen, kopierte/gesendete HR-Nachrichten (Beförderung, Sanktion, Kündigung …),
+  Datenänderungen und Einstellungen. Durchsuchbar, filterbar, CSV-Export.
+- **Discord-Webhook**: Unter *Einstellungen → Organisation* eine Webhook-URL eintragen. Dann
+  gibt es bei den HR-Modulen und Berichten **An Discord senden**. Recht: „HR: An Discord senden“.
+- **Erinnerungen** auf dem Dashboard: Ende der Probezeit (Eintritt + Probezeit-Tage),
+  auslaufende Sanktionen (beim Kopieren/Senden einer Sanktion automatisch angelegt),
+  ablaufende Lizenzen (GOV) und eigene Erinnerungen.
+- **Feinere Rechte**: Statt „HR (alles)“ lassen sich Einzelrechte vergeben, z. B. nur
+  *Ranganpassung* und *Sanktion*, aber keine *Kündigung*.
+- **Als App installieren**: Im Browser „Zum Startbildschirm hinzufügen“ bzw. „App installieren“ –
+  mit dem Logo der jeweiligen Orga.
+- **Icons und Schrift lokal**: liegen in `assets/vendor` (geholt vom Workflow
+  *Icons & Schrift lokal ablegen*); fehlen sie, wird automatisch das CDN genutzt.
+
 ## Lokaler Demo-Modus
 
 Die App benötigt für Anmeldung und Datenspeicherung kein Firebase. Konten, Profile und
@@ -68,7 +117,7 @@ komplette lokale Stand ersetzt. Die Datei bitte sicher aufbewahren.
 
 ### Grenzen des Demo-Modus
 
-- Nutzerkonten und Daten werden nicht zwischen Geräten oder Browsern geteilt.
+- Nutzerkonten und Daten werden nicht zwischen Geräten oder Browsern geteilt (dafür: gemeinsame Datenbank, siehe oben).
 - Vorhandene Daten in Firebase werden durch diese Umstellung weder übernommen noch gelöscht.
 - Alte Firebase-Zugangsdaten funktionieren im lokalen Demo-Modus nicht; richte hier einen neuen Admin ein.
 - Browserdaten löschen entfernt auch die lokalen Konten und App-Daten (vorher ein Backup herunterladen).
