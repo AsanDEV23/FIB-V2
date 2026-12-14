@@ -110,7 +110,7 @@ function setCol(h){
   setOb('colhex',h);
   sv2('colpick',h);
   document.querySelectorAll('.swatch').forEach(s=>s.classList.toggle('act',s.dataset.arg===h));
-  try{localStorage.setItem(`${ORG_PREFIX}_color`,h);}catch(e){}
+  try{localStorage.setItem(`${ORG_PREFIX}_accent`,h);}catch(e){}
 }
 async function saveColToAccount(h){
   setCol(h);
@@ -123,7 +123,7 @@ async function saveColToAccount(h){
 }
 function renderColorPresets(){
   const box=$('col-presets');if(!box)return;
-  const presets=[[ORG.color,ORG.short+'-Farbe'],['#4a90e2','Blau'],['#6366f1','Indigo'],['#14b8a6','Teal'],['#a855f7','Violett'],['#f59e0b','Amber'],['#f43f5e','Rot'],['#22c55e','Grün']];
+  const presets=[[ORG.color,ORG.short+'-Farbe'],['#007aff','Blau'],['#5856d6','Indigo'],['#30b0c7','Türkis'],['#af52de','Lila'],['#ff9500','Orange'],['#ff2d55','Pink'],['#34c759','Grün'],['#8e8e93','Graphit']];
   box.innerHTML=presets.map(([c,l])=>`<button type="button" class="swatch" style="--c:${c}" data-action="set-color" data-arg="${c}" title="${l}"><span></span>${l}</button>`).join('');
 }
 

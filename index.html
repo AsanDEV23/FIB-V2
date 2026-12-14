@@ -9,7 +9,7 @@
 <script>/* Theme vor dem ersten Zeichnen setzen (kein Aufblitzen) */try{var t=localStorage.getItem('portal_theme')||localStorage.getItem('fib_theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" onerror="document.documentElement.classList.add('no-icons')">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -55,16 +55,17 @@
   <div class="auth-main">
     <form class="login-box" autocomplete="on">
       <div class="emblem lg auth-mobile-only"><span data-org="short">ORG</span></div>
+      <p class="login-org" data-org="name">Organisation</p>
       <h1 class="login-title">Anmelden</h1>
       <p class="login-sub" id="login-sub">Lokaler Demo-Modus – Zugang nur in diesem Browser</p>
 
       <div class="f">
         <label class="fl" for="login-user">Zugangskennung</label>
-        <div class="sw"><i class="ti ti-user"></i><input class="fi si lg" id="login-user" placeholder="z. B. jschmidt" autocomplete="username" autocapitalize="none" spellcheck="false" data-enter="login"></div>
+        <div class="sw"><i class="ti ti-user"></i><input class="fi si lg" id="login-user" placeholder="Zugangskennung" autocomplete="username" autocapitalize="none" spellcheck="false" data-enter="login"></div>
       </div>
       <div class="f">
         <label class="fl" for="login-pass">Passwort</label>
-        <div class="sw"><i class="ti ti-lock"></i><input class="fi si lg" id="login-pass" type="password" placeholder="••••••••" autocomplete="current-password" data-enter="login"></div>
+        <div class="sw"><i class="ti ti-lock"></i><input class="fi si lg" id="login-pass" type="password" placeholder="Passwort" autocomplete="current-password" data-enter="login"></div>
       </div>
 
       <div id="login-bootstrap" hidden>
@@ -74,7 +75,7 @@
         </div>
         <div class="f">
           <label class="fl" for="login-pass2">Passwort wiederholen</label>
-          <input class="fi lg" id="login-pass2" type="password" autocomplete="new-password" data-enter="login">
+          <input class="fi lg" id="login-pass2" type="password" placeholder="Passwort wiederholen" autocomplete="new-password" data-enter="login">
         </div>
       </div>
 
@@ -94,11 +95,11 @@
     <p class="login-sub">Dein bisheriges Passwort war nur übergangsweise gültig.</p>
     <div class="f">
       <label class="fl" for="pwchange-new">Neues Passwort</label>
-      <input class="fi lg" id="pwchange-new" type="password" placeholder="mindestens 8 Zeichen" autocomplete="new-password" data-enter="pw-change">
+      <input class="fi lg" id="pwchange-new" type="password" placeholder="Neues Passwort (mind. 8 Zeichen)" autocomplete="new-password" data-enter="pw-change">
     </div>
     <div class="f">
       <label class="fl" for="pwchange-confirm">Neues Passwort bestätigen</label>
-      <input class="fi lg" id="pwchange-confirm" type="password" autocomplete="new-password" data-enter="pw-change">
+      <input class="fi lg" id="pwchange-confirm" type="password" placeholder="Neues Passwort bestätigen" autocomplete="new-password" data-enter="pw-change">
     </div>
     <div class="login-err" id="pwchange-err" role="alert"></div>
     <button type="button" class="btn ok block lg" id="pwchange-btn" data-action="pw-change"><i class="ti ti-device-floppy"></i> Passwort setzen</button>

@@ -25,7 +25,7 @@ function _numberedRanks(list){return list.map((r,i)=>`${list.length-i}. ${r}`);}
 const ORG_LIST=[
   {
     id:'fib',short:'FIB',name:'Federal Investigation Bureau',icon:'ti-shield-search',
-    color:'#4a90e2',emoji:'🟡',
+    color:'#007aff',emoji:'🟡',
     welcome:'Willkommen im Federal Investigation Bureau!',
     memberWord:'Agenten',
     ranks:["30. Director of FIB","29. Deputy Director of FIB","28. Assistant Director of FIB","27. Divisional Director","26. Inspector of the FIB","25. Supervisory Head Agent","24. Supervisory Agent","23. Special Agent in Charge","22. Division Chief","21. Deputy Division Chief","20. Senior Special Agent","19. Tactical Operator","18. Department Specialist","17. Commander","16. Lieutenant Commander","15. Special Senior Agent","14. Master Special Agent","13. Senior Special Agent","12. Operational Agent","11. Field Agent","10. Senior Agent","9. Agent II","8. Agent I","7. Junior Agent","6. Probationary Agent","5. Analyst","4. Associate Analyst","3. Recruit II","2. Recruit I","1. Trainee"],
@@ -38,7 +38,7 @@ const ORG_LIST=[
   },
   {
     id:'lspd',short:'LSPD',name:'Los Santos Police Department',icon:'ti-shield',
-    color:'#2f6fd6',emoji:'🔵',
+    color:'#5856d6',emoji:'🔵',
     welcome:'Willkommen beim Los Santos Police Department!',
     memberWord:'Officer',
     ranks:_numberedRanks(['Chief of Police','Assistant Chief of Police','Deputy Chief of Police','Commander','Captain III','Captain II','Captain I','Lieutenant II','Lieutenant I','Sergeant II','Sergeant I','Detective III','Detective II','Detective I','Senior Lead Officer','Police Officer III','Police Officer II','Police Officer I','Cadet']),
@@ -48,7 +48,7 @@ const ORG_LIST=[
   },
   {
     id:'sahp',short:'SAHP',name:'San Andreas Highway Patrol',icon:'ti-road',
-    color:'#2f8f5b',emoji:'🟢',
+    color:'#34c759',emoji:'🟢',
     welcome:'Willkommen bei der San Andreas Highway Patrol!',
     memberWord:'Trooper',
     ranks:_numberedRanks(['Commissioner','Deputy Commissioner','Assistant Commissioner','Chief','Captain','Lieutenant','Sergeant II','Sergeant I','Corporal','Senior Trooper','Trooper II','Trooper I','Probationary Trooper','Cadet']),
@@ -58,7 +58,7 @@ const ORG_LIST=[
   },
   {
     id:'li',short:'LI',name:'Lifeinvader',icon:'ti-broadcast',
-    color:'#9333c4',emoji:'🟣',
+    color:'#af52de',emoji:'🟣',
     welcome:'Willkommen bei Lifeinvader!',
     memberWord:'Mitarbeiter',
     ranks:_numberedRanks(['Geschäftsführung','Stellv. Geschäftsführung','Chefredaktion','Ressortleitung','Senior Redakteur','Redakteur','Reporter','Junior Reporter','Praktikant']),
@@ -68,7 +68,7 @@ const ORG_LIST=[
   },
   {
     id:'ems',short:'EMS',name:'Emergency Medical Services',icon:'ti-first-aid-kit',
-    color:'#dc3545',emoji:'🔴',
+    color:'#ff3b30',emoji:'🔴',
     welcome:'Willkommen bei den Emergency Medical Services!',
     memberWord:'Mitarbeiter',
     ranks:_numberedRanks(['Medical Director','Deputy Medical Director','Chief Physician','Senior Physician','Physician','Assistant Physician','Senior Paramedic','Paramedic','Emergency Medical Technician','Medical Trainee']),
@@ -78,7 +78,7 @@ const ORG_LIST=[
   },
   {
     id:'ng',short:'NG',name:'National Guard',icon:'ti-military-rank',
-    color:'#0d9488',emoji:'🩵',
+    color:'#30b0c7',emoji:'🩵',
     welcome:'Willkommen in der National Guard!',
     memberWord:'Soldaten',
     ranks:_numberedRanks(['General','Lieutenant General','Major General','Brigadier General','Colonel','Lieutenant Colonel','Major','Captain','First Lieutenant','Second Lieutenant','Sergeant Major','Master Sergeant','Staff Sergeant','Sergeant','Corporal','Specialist','Private First Class','Private','Recruit']),
@@ -88,7 +88,7 @@ const ORG_LIST=[
   },
   {
     id:'gov',short:'GOV',name:'Government',icon:'ti-building-bank',
-    color:'#c2680a',emoji:'🟠',
+    color:'#ff9500',emoji:'🟠',
     welcome:'Willkommen in der Regierung von San Andreas!',
     memberWord:'Mitarbeiter',
     ranks:_numberedRanks(['Gouverneur','Vizegouverneur','Staatssekretär','Senator','Richter','Staatsanwalt','Abteilungsleitung','Referent','Sachbearbeiter','Praktikant']),
@@ -178,7 +178,7 @@ function renderOrgPicker(){
       <span class="org-name">${o.name}${o.id===last?'<span class="org-last">zuletzt geöffnet</span>':''}</span>
       <span class="org-meta"><span>${o.ranks.length} Ränge</span><span>${(o.dashDepts||[]).length} Abteilungen</span></span>
       ${state}
-      <span class="org-go">Öffnen <i class="ti ti-arrow-right"></i></span>
+      <span class="org-go" aria-hidden="true"><i class="ti ti-chevron-right"></i></span>
     </button>`;
   }).join('');
 }
