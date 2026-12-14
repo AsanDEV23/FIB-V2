@@ -803,6 +803,14 @@
           <button class="btn sm" data-action="reload-data"><i class="ti ti-refresh"></i> Daten neu laden</button>
           <button class="btn sm" data-action="open-sheet"><i class="ti ti-external-link"></i> Google Sheet öffnen</button>
         </div>
+        <div class="stack" data-roles="admin">
+          <p class="hint">Alle Konten und Daten liegen nur in diesem Browser. Lade regelmäßig ein Backup herunter – damit lässt sich alles in diesem oder einem anderen Browser wiederherstellen. Die Datei enthält Passwort-Hashes, also sicher aufbewahren.</p>
+          <div class="toolbar">
+            <button class="btn sm" data-action="backup-export"><i class="ti ti-download"></i> Backup herunterladen</button>
+            <label class="btn sm danger" for="backup-import-file"><i class="ti ti-upload"></i> Backup wiederherstellen</label>
+            <input id="backup-import-file" type="file" accept=".json,application/json" class="visually-hidden" data-change="backup-import">
+          </div>
+        </div>
       </div>
     </div>
     <div class="pan span-all" data-roles="admin"><div class="pan-h"><div class="pan-t"><i class="ti ti-school"></i> TD-Korrekturen (Admin)</div></div>
@@ -883,14 +891,17 @@
 
 <!-- Klassifizierung importieren -->
 <div class="modal-bg" id="kl-import-modal" role="dialog" aria-modal="true" aria-labelledby="kl-import-title">
-  <div class="modal narrow">
+  <div class="modal">
     <h2 id="kl-import-title">Klassifizierung importieren</h2>
-    <p class="hint">CSV oder JSON mit den Feldern <code>orga</code> und <code>name</code> (Pflicht) sowie optional <code>id</code>, <code>rang</code>, <code>tel</code> und <code>info</code>. CSV-Trenner Komma, Semikolon oder Tab werden erkannt. Ein Treffer anhand von Orga + Name ersetzt den vorhandenen Eintrag vollständig; leere optionale Felder werden geleert. Bei mehrfachen Zeilen in der Datei gewinnt die letzte.</p>
-    <div class="f">
-      <label class="btn sm" for="kl-import-file"><i class="ti ti-file-upload"></i> CSV-/JSON-Datei auswählen</label>
-      <input id="kl-import-file" type="file" accept=".csv,.json,text/csv,application/json" class="visually-hidden" data-change="kl-import-file">
+    <p class="hint">Liste aus Discord hier einfügen, z. B. im Format von „Liste für Discord kopieren“: eine Zeile wie <code>🟡 **FIB**</code> setzt die Organisation, darunter je Person <code>Name | Rang | ID: 12345 | Tel: 555-1234 | Info</code>. Spoiler (<code>||…||</code>) und Fettdruck werden entfernt. CSV (Kopfzeile mit <code>orga</code> und <code>name</code>) und JSON gehen ebenfalls. Ein Treffer anhand von Orga + Name ersetzt den vorhandenen Eintrag vollständig.</p>
+    <div class="ir">
+      <div class="f"><label class="fl" for="kl-import-orga">Standard-Organisation</label><select class="fi" id="kl-import-orga" data-options="orgas" data-placeholder="-- nur aus Text --" data-change="kl-import-orga"></select></div>
+      <div class="f"><span class="fl">Oder aus Datei</span><label class="btn sm" for="kl-import-file"><i class="ti ti-file-upload"></i> Datei laden</label>
+        <input id="kl-import-file" type="file" accept=".txt,.csv,.json,text/plain,text/csv,application/json" class="visually-hidden" data-change="kl-import-file"></div>
     </div>
-    <div class="hint" id="kl-import-preview" aria-live="polite">Noch keine Datei ausgewählt.</div>
+    <div class="f"><label class="fl" for="kl-import-text">Text</label><textarea class="fi mono" id="kl-import-text" rows="6" placeholder="🔵 **LSPD**&#10;Max Muster | 5. Sergeant | ID: ||12345|| | Tel: ||555-1234||" data-input="kl-import-text" spellcheck="false"></textarea></div>
+    <div class="hint" id="kl-import-preview" aria-live="polite">Text einfügen oder Datei auswählen.</div>
+    <div class="tbl-wrap" id="kl-import-table" style="max-height:260px"></div>
     <div class="modal-foot">
       <button class="btn ghost" data-action="close-modal" data-arg="kl-import-modal">Abbrechen</button>
       <button class="btn ok" id="kl-import-apply" data-action="kl-import-apply" disabled><i class="ti ti-upload"></i> Importieren</button>
@@ -1046,7 +1057,7 @@
 
 <script src="js/data.js"></script>
 <script src="js/util.js"></script>
-<script src="js/local.js?v=20261209-2"></script>
+<script src="js/local.js?v=20261214-1"></script>
 <script src="js/store.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/accounts.js"></script>

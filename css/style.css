@@ -565,6 +565,7 @@ code.pw{font-family:var(--mono);font-size:13.5px;color:var(--g);background:var(-
 .dlg h2{margin-bottom:8px;}
 #dlg-msg{font-size:14px;line-height:1.6;color:var(--mu);white-space:pre-line;margin-bottom:14px;}
 .dlg .modal-foot{border-top:none;padding-top:0;}
+#kl-import-modal .modal-foot{position:sticky;bottom:-24px;margin-bottom:-24px;padding-bottom:24px;background:var(--p1);}
 
 .palette-bg{align-items:flex-start;padding-top:12vh;}
 .palette{width:min(620px,100%);background:var(--p1);border:1px solid var(--bd2);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;animation:pop .18s var(--ease);}
