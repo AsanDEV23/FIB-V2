@@ -44,12 +44,26 @@ function hrFinish(p,how){
   const sig=p+'|'+txt;
   if(_hrDone[p]!==sig){
     _hrDone[p]=sig;
-    auditLog('hr',hrAuditText(p)+(how?` (${how})`:''));
+    const text=hrAuditText(p);
+    auditLog('hr',text+(how?` (${how})`:''));
+    // Verlauf für die Personalakte (Zeitstrahl)
+    const found=typeof findPerson==='function'&&$(p+'-pass-in')?findPerson(gv(p+'-pass-in').trim()).m:null;
+    const entry={at:Date.now(),by:currentUser||'',mod:p,id:found?String(found.id):'',name:gv(p+'-name')||'',text};
+    localMutate('hrlog',l=>{l.push(entry);return l.slice(-2000);},false).catch(()=>{});
+    hrDiscordRoleHint(p);
     if(p==='sa'&&$('sa-remind')&&$('sa-remind').checked&&gv('sa-art')&&!/Mündlich/.test(gv('sa-art'))){
       const days=Math.max(1,Math.min(365,parseInt(gv('sa-remind-days'))||ORG.strikeDays));
       addReminder(`${gv('sa-art')} von ${gv('sa-name')||'?'} läuft aus`,_isoInDays(days),'strike').catch(()=>{});
     }
   }
+}
+// Hinweis, welche Discord-Rollen nach der HR-Aktion angepasst werden müssen
+function hrDiscordRoleHint(p){
+  const n=gv(p+'-name')||'die Person';
+  const msg=p==='ra'?`Discord-Rollen von ${n} anpassen:\n• entfernen: ${gv('ra-old')||'alter Rang'}\n• vergeben: ${gv('ra-new')||'neuer Rang'}`
+    :p==='es'?`Discord-Rollen für ${n} vergeben:\n• Rang: ${gv('es-rang')||'–'}\n• Abteilung: ${gv('es-abt')||'–'}\n• Orga-Rolle ${ORG.short}`
+    :p==='ku'?`Discord-Rollen von ${n} entfernen:\n• Rang ${gv('ku-rang')||''}\n• alle Abteilungs- und ${ORG.short}-Rollen`:'';
+  if(msg)setTimeout(()=>uiAlert(msg,{title:'Rollen-Check Discord'}),250);
 }
 async function hrCopy(p){
   const el=$(p+'-pre');if(!el)return;
@@ -82,7 +96,7 @@ function _fmtDay(d){const p=n=>String(n).padStart(2,'0');return `${p(d.getDate()
 function collectReminders(){
   const out=[];
   if(hasRole('hr*')){
-    (DB.reminders||[]).filter(r=>!r.done).forEach(r=>{const d=_parseDeDate(r.due);if(d)out.push({id:r.id,due:d,text:r.text,icon:r.kind==='strike'?'ti-alert-triangle':'ti-bell',own:true,by:r.by});});
+    (DB.reminders||[]).filter(r=>!r.done).forEach(r=>{const d=_parseDeDate(r.due);if(d)out.push({id:r.id,due:d,text:r.text,icon:r.kind==='strike'?'ti-alert-triangle':'ti-bell',own:true,by:r.by,to:r.to||'',sub:r.to?'für '+r.to:''});});
     // Probezeit: Eintritt + Probezeit-Tage, angezeigt ab 7 Tage vorher bis 3 Tage danach
     (typeof MA!=='undefined'?MA:[]).forEach(m=>{
       const start=_parseDeDate(m.date);if(!start)return;
@@ -113,16 +127,17 @@ function renderReminders(){
       ${r.own?`<button type="button" class="btn icon ghost sm" data-action="rem-done" data-arg="${esc(r.id)}" title="Erledigt" aria-label="Erledigt"><i class="ti ti-check"></i></button>`:''}</li>`;
   }).join(''):'<li class="empty">Keine anstehenden Erinnerungen.</li>';
 }
-async function addReminder(text,due,kind){
+async function addReminder(text,due,kind,to){
   const id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  await localMutate('reminders',l=>{l.push({id,text,due,kind:kind||'',by:currentUser||'',at:Date.now(),done:false});return l;},`Erinnerung angelegt: ${text} (${_fmtDay(_parseDeDate(due))})`);
+  await localMutate('reminders',l=>{l.push({id,text,due,kind:kind||'',by:currentUser||'',to:to||'',at:Date.now(),done:false});return l;},`Erinnerung angelegt: ${text} (${_fmtDay(_parseDeDate(due))})${to?' für '+to:''}`);
   showToast('Erinnerung angelegt');
 }
 async function addReminderFromForm(){
-  const text=gv('rem-text').trim(),due=gv('rem-due');
+  const text=gv('rem-text').trim(),due=gv('rem-due'),to=(gv('rem-to')||'').trim().toLowerCase();
   if(!requireFields([['rem-text','Text eingeben'],['rem-due','Datum wählen']]))return;
-  await addReminder(text,due);
-  sv2('rem-text','');sv2('rem-due','');
+  if(to&&!USERNAME_RE.test(to)){fieldError('rem-to','Zugangskennung (a–z, 0–9, . _ -)');return;}
+  await addReminder(text,due,'',to);
+  sv2('rem-text','');sv2('rem-due','');sv2('rem-to','');
 }
 async function reminderDone(id){
   let t='';
@@ -216,10 +231,11 @@ async function repDelete(id){
 }
 async function repSend(id){
   const r=(DB.reports||[]).find(x=>x.id===id);if(!r)return;
-  if(!ORG.webhook){copyText(repText(r),'Text kopiert – kein Discord-Webhook eingestellt');return;}
+  const hook=ORG.webhookRep||ORG.webhook;
+  if(!hook){copyText(repText(r),'Text kopiert – kein Discord-Webhook eingestellt');return;}
   const ok=await uiConfirm(`${REP.item} #${r.nr} in den Discord-Kanal senden?`,{title:'An Discord senden',okText:'Senden'});
   if(!ok)return;
-  try{await sendToDiscord(repText(r));showToast('An Discord gesendet');auditLog('report',`${REP.item} #${r.nr} an Discord gesendet`);}
+  try{await sendToDiscord(repText(r),hook);showToast('An Discord gesendet');auditLog('report',`${REP.item} #${r.nr} an Discord gesendet`);}
   catch(e){showToast(e.message,{type:'err'});}
 }
 function repRender(){
@@ -241,7 +257,8 @@ function repRender(){
       <div class="rep-body"><dl class="kv">${details}</dl>
         <div class="toolbar">
           <button class="btn sm" data-action="rep-copy" data-arg="${esc(r.id)}"><i class="ti ti-copy"></i> Text kopieren</button>
-          ${ORG.webhook?`<button class="btn sm" data-action="rep-send" data-arg="${esc(r.id)}"><i class="ti ti-brand-discord"></i> An Discord senden</button>`:''}
+          ${ORG.webhookRep||ORG.webhook?`<button class="btn sm" data-action="rep-send" data-arg="${esc(r.id)}"><i class="ti ti-brand-discord"></i> An Discord senden</button>`:''}
+          <button class="btn sm ghost" data-action="rep-pdf" data-arg="${esc(r.id)}"><i class="ti ti-printer"></i> PDF</button>
           <span class="grow"></span>
           <button class="btn sm ghost" data-action="rep-edit" data-arg="${esc(r.id)}"><i class="ti ti-edit"></i> Bearbeiten</button>
           <button class="btn sm danger" data-action="rep-del" data-arg="${esc(r.id)}"><i class="ti ti-trash"></i> Löschen</button>
@@ -309,6 +326,7 @@ function _ovRender(box,rows,globalAdmins){
       <td class="small">${r.last?esc(timeAgo(r.last)):'<span class="muted">noch nie</span>'}${r.lastAudit?`<div class="muted small ov-last">${esc(r.lastAudit.by||'')}: ${esc(r.lastAudit.text)}</div>`:''}</td>
       <td class="right"><button class="btn sm${r.o.id===ORG.id?' ghost':''}" data-action="org-pick" data-arg="${r.o.id}">${r.o.id===ORG.id?'Aktuell':'Öffnen'} <i class="ti ti-arrow-right"></i></button></td>
     </tr>`).join('');
+  if(typeof renderOvChart==='function')renderOvChart(rows);
   // Letzte Ereignisse aus allen Orgas
   const feed=rows.flatMap(r=>r.audit.slice(-30).map(e=>({...e,org:r.o}))).sort((a,b)=>b.at-a.at).slice(0,15);
   const fb=$('ov-feed');

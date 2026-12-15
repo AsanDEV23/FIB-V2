@@ -69,7 +69,8 @@ function renderOrgSettings(){
   const box=$('org-cfg-cols');
   if(box)box.innerHTML=SHEET_COL_FIELDS.map(([k,l])=>`<div class="f"><label class="fl" for="org-col-${k}">${esc(l)}</label><input class="fi mono" id="org-col-${k}" value="${esc(ORG.sheetCols[k]||'')}" placeholder="–" spellcheck="false" autocapitalize="characters"></div>`).join('');
   sv2('org-cfg-trains',ORG.sheetCols.trainings||'');
-  sv2('org-cfg-webhook',ORG.webhook||'');
+  sv2('org-cfg-webhook',ORG.webhook||'');sv2('org-cfg-webhook-rep',ORG.webhookRep||'');sv2('org-cfg-webhook-news',ORG.webhookNews||'');
+  sv2('org-cfg-promo',ORG.promoDays);sv2('org-cfg-inactive',ORG.inactiveDays);sv2('org-cfg-idle',ORG.idleMin);
   sv2('org-cfg-probation',ORG.probation);sv2('org-cfg-strike',ORG.strikeDays);
   setOb('rem-probation',ORG.probation);sv2('sa-remind-days',ORG.strikeDays);
   setOb('org-cfg-state',(o.ranks||o.sheet||o.cols||o.departments)?'Angepasst in diesem Browser':'Standard aus der Orga-Konfiguration');
@@ -130,11 +131,17 @@ async function saveOrgSettings(){
   const cols=_readColsForm();if(!_validateCols(cols))return;
   const webhook=gv('org-cfg-webhook').trim();
   if(webhook&&!WEBHOOK_RE.test(webhook)){fieldError('org-cfg-webhook','Kein gültiger Discord-Webhook (https://discord.com/api/webhooks/…)');return;}
+  const webhookRep=gv('org-cfg-webhook-rep').trim(),webhookNews=gv('org-cfg-webhook-news').trim();
+  if(webhookRep&&!WEBHOOK_RE.test(webhookRep)){fieldError('org-cfg-webhook-rep','Kein gültiger Discord-Webhook');return;}
+  if(webhookNews&&!WEBHOOK_RE.test(webhookNews)){fieldError('org-cfg-webhook-news','Kein gültiger Discord-Webhook');return;}
+  const promoDays=Math.max(1,Math.min(365,parseInt(gv('org-cfg-promo'))||14));
+  const inactiveDays=Math.max(1,Math.min(365,parseInt(gv('org-cfg-inactive'))||7));
+  const idleRaw=parseInt(gv('org-cfg-idle'));const idleMin=Math.max(0,Math.min(1440,isNaN(idleRaw)?60:idleRaw));
   const probation=Math.max(1,Math.min(365,parseInt(gv('org-cfg-probation'))||14));
   const strikeDays=Math.max(1,Math.min(365,parseInt(gv('org-cfg-strike'))||14));
   const ok=await uiConfirm('Einstellungen für '+ORG.short+' speichern? Die Seite lädt danach neu.',{title:'Organisation speichern',okText:'Speichern'});
   if(!ok)return;
-  const cfgObj={ranks:_numberedRanks(names),departments,sheet:sheet||{id:''},cols,webhook,probation,strikeDays};
+  const cfgObj={ranks:_numberedRanks(names),departments,sheet:sheet||{id:''},cols,webhook,webhookRep,webhookNews,probation,strikeDays,promoDays,inactiveDays,idleMin};
   try{await orgCfgPersist(cfgObj);localStorage.setItem(ORG_CFG_KEY,JSON.stringify(cfgObj));}
   catch(e){console.error(e);showToast('Speichern fehlgeschlagen'+(e.code?' ('+e.code+')':''),{type:'err'});return;}
   await auditLog('settings',`Organisationseinstellungen gespeichert (${names.length} Ränge, ${departments.length} Abteilungen, Sheet ${sheet?'verbunden':'keins'}, Discord ${webhook?'an':'aus'})`);

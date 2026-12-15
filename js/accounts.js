@@ -56,6 +56,7 @@ function renderMyProfile(){
   if(!currentUser)return;
   renderProfileInto('mp',currentUser,currentProfile,currentRoles);
   if(typeof discordRenderMyProfile==='function')discordRenderMyProfile();
+  if(typeof renderSessions==='function'){renderSessions();renderNotifState();}
 }
 
 // ===================== PROFIL SELBST BEARBEITEN =====================
@@ -159,6 +160,7 @@ async function renderUserList(){
   const legacy=_accounts.filter(isLegacyAccount).length;
   show('adm-legacy-hint',legacy>0);
   $('adm-legacy-count').textContent=legacy;
+  if(typeof renderAdminFails==='function')renderAdminFails();
   if(!_accounts.length){box.innerHTML='<div class="empty">Keine Accounts vorhanden.</div>';return;}
   box.innerHTML=_accounts.map(u=>{
     const p=_profiles[u.username]||PROFILE_DEFAULTS;

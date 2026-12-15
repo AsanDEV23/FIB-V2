@@ -16,7 +16,7 @@
 <!-- Schrift und Icons liegen lokal im Repository (assets/vendor); fehlen sie, wird das CDN genutzt -->
 <link rel="stylesheet" href="assets/vendor/inter/inter.css" onerror="this.onerror=null;this.href='https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap'">
 <link rel="stylesheet" href="assets/vendor/tabler-icons/tabler-icons.min.css" onerror="this.onerror=function(){document.documentElement.classList.add('no-icons')};this.href='https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css'">
-<link rel="stylesheet" href="css/style.css?v=20261215-5">
+<link rel="stylesheet" href="css/style.css?v=20261215-7">
 </head>
 <body>
 
@@ -139,12 +139,14 @@
       <button class="ni" data-action="nav" data-arg="dash" data-view="dash" title="Dashboard"><i class="ti ti-layout-dashboard"></i><span>Dashboard</span></button>
       <button class="ni" data-action="nav" data-arg="ma" data-view="ma" title="Mitarbeiterverzeichnis"><i class="ti ti-users"></i><span>Mitarbeiterverzeichnis</span></button>
       <button class="ni" data-action="nav" data-arg="kl" data-view="kl" title="Klassifizierung"><i class="ti ti-shield-lock"></i><span>Klassifizierung</span></button>
+      <button class="ni" data-action="nav" data-arg="duty" data-view="duty" title="Dienst &amp; Abwesenheit"><i class="ti ti-clock-play"></i><span>Dienst &amp; Abwesenheit</span></button>
     </div>
 
     <div class="nav-group collapsible" data-roles="hr*" data-label="Human Resources" data-group="hr">
       <button class="nl-sub" data-action="nav-group" data-arg="hr"><span>Human Resources</span><i class="ti ti-chevron-down"></i></button>
       <div class="nav-items">
         <button class="ni" data-roles="hr:rang" data-action="nav" data-arg="rang" data-view="rang" title="Ranganpassung"><i class="ti ti-award"></i><span>Ranganpassung</span></button>
+        <button class="ni" data-roles="hr:ein" data-action="nav" data-arg="apps" data-view="apps" title="Bewerbungen"><i class="ti ti-file-cv"></i><span>Bewerbungen</span></button>
         <button class="ni" data-roles="hr:ein" data-action="nav" data-arg="ein" data-view="ein" title="Einstellung"><i class="ti ti-user-plus"></i><span>Einstellung</span></button>
         <button class="ni" data-roles="hr:kue" data-action="nav" data-arg="kue" data-view="kue" title="Kündigung"><i class="ti ti-user-minus"></i><span>Kündigung</span></button>
         <button class="ni" data-roles="hr:san" data-action="nav" data-arg="san" data-view="san" title="Sanktion"><i class="ti ti-gavel"></i><span>Sanktion</span></button>
@@ -263,7 +265,14 @@
     </div>
     <div class="hero-side">
       <span class="clock-lg" id="clk">00:00:00</span>
+      <button type="button" class="btn duty-btn" id="duty-btn" data-action="duty-toggle"><i class="ti ti-player-play"></i> Dienst beginnen</button>
     </div>
+  </div>
+
+  <div class="pan news-pan" id="dash-news-pan" hidden>
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-speakerphone"></i> Ankündigungen</div>
+      <div class="pan-tools"><button class="btn sm" data-roles="news" data-action="news-new"><i class="ti ti-plus"></i> Neue Ankündigung</button></div></div>
+    <div class="pan-b"><div id="dash-news"></div></div>
   </div>
 
   <div class="srow">
@@ -273,13 +282,40 @@
     <div class="sc"><span class="sc-icon red"><i class="ti ti-alert-triangle"></i></span><div><div class="lbl">Aktive Strikes</div><div class="val" id="dash-strikes">--</div><div class="sub"><span data-org="members">Mitarbeiter</span> mit Strike</div></div></div>
   </div>
 
+  <div class="pins" id="dash-pins" hidden></div>
+
   <div class="dash-grid">
+    <div class="pan">
+      <div class="pan-h"><div class="pan-t"><i class="ti ti-checklist"></i> Meine Aufgaben <span class="count" id="dash-tasks-count"></span></div></div>
+      <div class="pan-b"><ul class="activity" id="dash-tasks"></ul></div>
+    </div>
+    <div class="pan">
+      <div class="pan-h"><div class="pan-t"><i class="ti ti-clock-play"></i> Dienst &amp; Abwesenheit</div><button class="btn sm ghost" data-action="nav" data-arg="duty">Details <i class="ti ti-arrow-right"></i></button></div>
+      <div class="pan-b" id="dash-presence"></div>
+    </div>
+    <div class="pan span-all" data-roles="hr*">
+      <div class="pan-h"><div class="pan-t"><i class="ti ti-radar"></i> Probezeit- &amp; Beförderungs-Radar <span class="count" id="dash-radar-count"></span></div></div>
+      <div class="pan-b"><div class="radar" id="dash-radar"></div>
+        <p class="hint">Beförderung fällig: seit mindestens <span id="radar-promo-days">14</span> Tagen ohne Beförderung (Führungsränge ausgenommen). Probezeit: endet in den nächsten 7 Tagen.</p></div>
+    </div>
+    <div class="pan">
+      <div class="pan-h"><div class="pan-t"><i class="ti ti-chart-bar"></i> Ranggefüge</div></div>
+      <div class="pan-b"><div class="chart" id="dash-ranks"></div></div>
+    </div>
+    <div class="pan">
+      <div class="pan-h"><div class="pan-t"><i class="ti ti-chart-line"></i> Personalentwicklung</div></div>
+      <div class="pan-b"><div class="chart" id="dash-trend"></div></div>
+    </div>
+    <div class="pan">
+      <div class="pan-h"><div class="pan-t"><i class="ti ti-confetti"></i> Dienstjubiläen</div></div>
+      <div class="pan-b"><ul class="activity" id="dash-jubi"></ul></div>
+    </div>
     <div class="pan">
       <div class="pan-h"><div class="pan-t"><i class="ti ti-chart-bar"></i> Abteilungen</div><button class="btn sm ghost" data-action="nav" data-arg="ma">Verzeichnis <i class="ti ti-arrow-right"></i></button></div>
       <div class="pan-b"><div class="dept-bars" id="dash-depts"></div></div>
     </div>
     <div class="pan">
-      <div class="pan-h"><div class="pan-t"><i class="ti ti-activity"></i> Letzte Aktivität</div></div>
+      <div class="pan-h"><div class="pan-t"><i class="ti ti-activity"></i> Letzte Aktivität</div><button class="btn sm ghost" data-roles="audit" data-action="nav" data-arg="audit">Audit-Log <i class="ti ti-arrow-right"></i></button></div>
       <div class="pan-b"><ul class="activity" id="dash-activity"></ul></div>
     </div>
     <div class="pan span-all" data-roles="hr*|rep">
@@ -289,6 +325,7 @@
         <div class="rem-form" data-roles="hr*">
           <input class="fi" id="rem-text" placeholder="Neue Erinnerung, z. B. „Gespräch mit Max Mustermann“" data-enter="rem-add" aria-label="Erinnerung">
           <input class="fi" id="rem-due" type="date" aria-label="Fällig am">
+          <input class="fi rem-to" id="rem-to" placeholder="für (Kennung, optional)" autocapitalize="none" spellcheck="false" aria-label="Zuständig">
           <button class="btn sm" data-action="rem-add"><i class="ti ti-plus"></i> Hinzufügen</button>
         </div>
         <p class="hint">Automatisch: Ende der Probezeit (<span id="rem-probation">14</span> Tage nach Eintritt), auslaufende Sanktionen<span data-rep="nav"> und ablaufende Lizenzen</span>.</p>
@@ -296,8 +333,12 @@
     </div>
   </div>
 
-  <h2 class="section-title">Schnellzugriff</h2>
-  <div class="mg">
+  <div class="section-row"><h2 class="section-title">Schnellzugriff</h2>
+    <button class="btn sm ghost" id="pins-edit-btn" data-action="pins-edit"><i class="ti ti-pin"></i> Anheften</button></div>
+  <p class="hint" id="pins-hint" hidden>Karten antippen, um sie oben anzuheften oder zu lösen. Angeheftete Karten lassen sich oben per Ziehen sortieren.</p>
+  <div class="mg" id="dash-mg">
+    <button class="mc" data-action="nav" data-arg="duty"><span class="mc-icon"><i class="ti ti-clock-play"></i></span><span><span class="mt">Dienst &amp; Abwesenheit</span><span class="md">Stempeluhr, Stunden, Abmeldungen</span></span></button>
+    <button class="mc" data-roles="hr:ein" data-action="nav" data-arg="apps"><span class="mc-icon"><i class="ti ti-file-cv"></i></span><span><span class="mt">Bewerbungen</span><span class="md">Bewerbungsverfahren verwalten</span></span></button>
     <button class="mc" data-roles="rep" data-rep="nav" data-action="nav" data-arg="rep"><span class="mc-icon"><i data-rep="icon" class="ti ti-report"></i></span><span><span class="mt" data-rep="title">Berichte</span><span class="md">Einträge anlegen &amp; durchsuchen</span></span></button>
     <button class="mc" data-roles="hr:rang" data-action="nav" data-arg="rang"><span class="mc-icon"><i class="ti ti-award"></i></span><span><span class="mt">Ranganpassung</span><span class="md">Beförderungen &amp; Degradierungen</span></span></button>
     <button class="mc" data-roles="hr:ein" data-action="nav" data-arg="ein"><span class="mc-icon"><i class="ti ti-user-plus"></i></span><span><span class="mt">Einstellung</span><span class="md">Neue Mitarbeiter aufnehmen</span></span></button>
@@ -312,6 +353,73 @@
     <button class="mc" data-roles="law" data-action="nav" data-arg="law"><span class="mc-icon"><i class="ti ti-scale"></i></span><span><span class="mt">LAW Aktensystem</span><span class="md">Mandanten-Akten</span></span></button>
     <button class="mc" data-action="nav" data-arg="kl"><span class="mc-icon"><i class="ti ti-shield-lock"></i></span><span><span class="mt">Klassifizierung</span><span class="md">Kontakte anderer Organisationen</span></span></button>
   </div>
+</section>
+
+<!-- ===================== DIENST & ABWESENHEIT ===================== -->
+<section class="view" id="v-duty">
+  <div class="mh"><div><h1>Dienst &amp; Abwesenheit</h1><p class="mh-sub">Stempeluhr, Dienststunden und Abmeldungen</p></div>
+    <button class="btn duty-btn" id="duty-btn2" data-action="duty-toggle"><i class="ti ti-player-play"></i> Dienst beginnen</button>
+  </div>
+  <div class="srow">
+    <div class="sc"><span class="sc-icon green"><i class="ti ti-user-check"></i></span><div><div class="lbl">Im Dienst</div><div class="val" id="duty-on-count">0</div><div class="sub">gerade eingestempelt</div></div></div>
+    <div class="sc"><span class="sc-icon"><i class="ti ti-clock-hour-4"></i></span><div><div class="lbl">Meine Stunden</div><div class="val" id="duty-my-week">0</div><div class="sub">diese Woche</div></div></div>
+    <div class="sc"><span class="sc-icon"><i class="ti ti-plane-departure"></i></span><div><div class="lbl">Abgemeldet</div><div class="val" id="duty-abs-count">0</div><div class="sub">heute abwesend</div></div></div>
+    <div class="sc"><span class="sc-icon red"><i class="ti ti-zzz"></i></span><div><div class="lbl">Inaktiv</div><div class="val" id="duty-inactive-count">0</div><div class="sub">seit <span id="duty-inactive-days">7</span>+ Tagen kein Dienst</div></div></div>
+  </div>
+  <div class="pan">
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-table"></i> <span id="duty-table-title">Dienststunden</span></div><span class="muted small">Woche ab Montag</span></div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Person</th><th>Status</th><th class="right">Diese Woche</th><th class="right">Letzte Woche</th><th>Letzter Dienst</th><th></th></tr></thead><tbody id="duty-body"></tbody></table></div>
+    <div class="empty" id="duty-empty" hidden>Noch keine Dienstzeiten erfasst.</div>
+  </div>
+  <div class="settings-grid">
+    <div class="pan"><div class="pan-h"><div class="pan-t"><i class="ti ti-calendar-off"></i> Abmelden (Urlaub, Abwesenheit)</div></div>
+      <div class="pan-b">
+        <div class="ir">
+          <div class="f"><label class="fl" for="abs-from">Von</label><input class="fi" id="abs-from" type="date"></div>
+          <div class="f"><label class="fl" for="abs-to">Bis</label><input class="fi" id="abs-to" type="date"></div>
+        </div>
+        <div class="f"><label class="fl" for="abs-reason">Grund (optional)</label><input class="fi" id="abs-reason" placeholder="z. B. Urlaub, Prüfungsphase" data-enter="abs-add"></div>
+        <button class="btn ok" data-action="abs-add"><i class="ti ti-device-floppy"></i> Abmeldung speichern</button>
+      </div>
+    </div>
+    <div class="pan"><div class="pan-h"><div class="pan-t"><i class="ti ti-calendar-event"></i> Aktuelle &amp; kommende Abmeldungen</div></div>
+      <div class="pan-b"><ul class="activity" id="abs-list"></ul></div>
+    </div>
+  </div>
+  <div class="pan" data-roles="hr*">
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-zzz"></i> Inaktivitätsliste</div></div>
+    <div class="pan-b"><ul class="activity" id="duty-inactive"></ul>
+      <p class="hint">Personen, die schon einmal gestempelt haben, aber seit mindestens <span class="duty-inactive-days">7</span> Tagen keinen Dienst hatten und nicht abgemeldet sind.</p></div>
+  </div>
+</section>
+
+<!-- ===================== BEWERBUNGEN ===================== -->
+<section class="view" id="v-apps" data-roles="hr:ein">
+  <div class="mh"><div><h1>Bewerbungen</h1><p class="mh-sub">Vom Eingang bis zur Einstellung</p></div></div>
+  <div class="settings-grid">
+    <div class="pan"><div class="pan-h"><div class="pan-t"><i class="ti ti-file-plus"></i> <span id="app-form-title">Neue Bewerbung</span></div></div>
+      <div class="pan-b">
+        <div class="ir">
+          <div class="f"><label class="fl" for="app-name">Name *</label><input class="fi" id="app-name" placeholder="Vor- und Nachname"></div>
+          <div class="f"><label class="fl" for="app-pass">Pass-ID</label><input class="fi" id="app-pass"></div>
+        </div>
+        <div class="ir">
+          <div class="f"><label class="fl" for="app-phone">Telefon</label><input class="fi" id="app-phone"></div>
+          <div class="f"><label class="fl" for="app-discord">Discord</label><input class="fi" id="app-discord" placeholder="Name oder ID"></div>
+        </div>
+        <div class="f"><label class="fl" for="app-note">Notizen</label><textarea class="fi" id="app-note" rows="3" placeholder="Eindruck, Termin fürs Gespräch …"></textarea></div>
+        <div class="toolbar"><button class="btn ghost" id="app-cancel" data-action="app-cancel" hidden>Abbrechen</button><span class="grow"></span><button class="btn ok" data-action="app-save"><i class="ti ti-device-floppy"></i> Speichern</button></div>
+      </div>
+    </div>
+    <div class="pan"><div class="pan-h"><div class="pan-t"><i class="ti ti-chart-dots"></i> Stand</div></div>
+      <div class="pan-b"><div class="app-stats" id="app-stats"></div></div>
+    </div>
+  </div>
+  <div class="toolbar">
+    <div class="sw grow"><i class="ti ti-search"></i><input class="fi si" id="app-q" placeholder="Bewerbungen durchsuchen …" data-input="app-filter" aria-label="Suche"></div>
+    <select class="fi auto" id="app-filter-status" data-change="app-filter" aria-label="Status"><option value="">Alle offenen</option><option value="*">Alle</option></select>
+  </div>
+  <div id="app-list" class="app-list"></div>
 </section>
 
 <!-- ===================== MITARBEITERVERZEICHNIS ===================== -->
@@ -851,6 +959,11 @@
     <div class="tbl-wrap"><table class="tbl ov-tbl"><thead><tr><th>Organisation</th><th>Mitarbeiter</th><th>Accounts</th><th>Bereich</th><th>Verbindungen</th><th>Letzte Aktivität</th><th></th></tr></thead><tbody id="ov-list"></tbody></table></div>
   </div>
   <div class="pan">
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-chart-bar"></i> Vergleich</div>
+      <div class="seg sm" role="group" aria-label="Kennzahl"><button type="button" class="seg-btn act" data-action="ov-metric" data-arg="members">Mitarbeiter</button><button type="button" class="seg-btn" data-action="ov-metric" data-arg="accounts">Accounts</button><button type="button" class="seg-btn" data-action="ov-metric" data-arg="events">Ereignisse (7 T.)</button></div></div>
+    <div class="pan-b"><div class="chart" id="ov-chart"></div></div>
+  </div>
+  <div class="pan">
     <div class="pan-h"><div class="pan-t"><i class="ti ti-history"></i> Neueste Ereignisse aus allen Orgas</div></div>
     <div class="pan-b"><ul class="activity ov-feed" id="ov-feed"></ul></div>
   </div>
@@ -924,6 +1037,15 @@
         <h3 class="form-section">Discord &amp; Erinnerungen</h3>
         <div class="f"><label class="fl" for="org-cfg-webhook">Discord-Webhook für HR-Nachrichten (optional)</label><input class="fi mono" id="org-cfg-webhook" placeholder="https://discord.com/api/webhooks/…" spellcheck="false" autocomplete="off"><p class="hint">In Discord: Kanal bearbeiten → Integrationen → Webhooks → Neuer Webhook → URL kopieren. Danach erscheint bei den HR-Modulen „An Discord senden“. Wer senden darf, steuert das Recht „HR: An Discord senden“.</p></div>
         <div class="ir">
+          <div class="f"><label class="fl" for="org-cfg-webhook-rep">Webhook für Berichte (optional)</label><input class="fi mono" id="org-cfg-webhook-rep" placeholder="leer = HR-Webhook" spellcheck="false" autocomplete="off"></div>
+          <div class="f"><label class="fl" for="org-cfg-webhook-news">Webhook für Ankündigungen (optional)</label><input class="fi mono" id="org-cfg-webhook-news" placeholder="leer = HR-Webhook" spellcheck="false" autocomplete="off"></div>
+        </div>
+        <div class="ir">
+          <div class="f"><label class="fl" for="org-cfg-promo">Beförderungs-Radar ab (Tage seit Beförderung)</label><input class="fi" id="org-cfg-promo" type="number" min="1" max="365"></div>
+          <div class="f"><label class="fl" for="org-cfg-inactive">Inaktiv ab (Tage ohne Dienst)</label><input class="fi" id="org-cfg-inactive" type="number" min="1" max="365"></div>
+          <div class="f"><label class="fl" for="org-cfg-idle">Automatisch abmelden nach (Minuten, 0 = nie)</label><input class="fi" id="org-cfg-idle" type="number" min="0" max="1440"></div>
+        </div>
+        <div class="ir">
           <div class="f"><label class="fl" for="org-cfg-probation">Probezeit (Tage)</label><input class="fi" id="org-cfg-probation" type="number" min="1" max="365"></div>
           <div class="f"><label class="fl" for="org-cfg-strike">Laufzeit einer Sanktion / eines Strikes (Tage)</label><input class="fi" id="org-cfg-strike" type="number" min="1" max="365"></div>
         </div>
@@ -985,6 +1107,20 @@
       </div>
     </div>
   </div>
+  <div class="profile-cols">
+    <div class="pan">
+      <div class="pan-h"><div class="pan-t"><i class="ti ti-devices"></i> Aktive Sitzungen</div><button class="btn sm ghost" data-action="sess-others"><i class="ti ti-logout-2"></i> Alle anderen abmelden</button></div>
+      <div class="pan-b"><ul class="activity" id="mp-sessions"></ul><p class="hint" id="mp-fails"></p></div>
+    </div>
+    <div class="pan">
+      <div class="pan-h"><div class="pan-t"><i class="ti ti-bell-ringing"></i> Benachrichtigungen</div></div>
+      <div class="pan-b">
+        <p class="small" id="notif-state">Benachrichtigungen sind aus.</p>
+        <p class="hint">Neue Ankündigungen und fällige Erinnerungen erscheinen als Benachrichtigung auf diesem Gerät – auch auf dem Handy, wenn das Portal als App installiert ist.</p>
+        <div class="toolbar"><button class="btn sm" id="notif-btn" data-action="notif-enable"><i class="ti ti-bell"></i> Aktivieren</button><button class="btn sm ghost" data-action="notif-test"><i class="ti ti-send"></i> Test</button></div>
+      </div>
+    </div>
+  </div>
 </section>
 
 <!-- ===================== BENUTZERVERWALTUNG ===================== -->
@@ -997,6 +1133,10 @@
     <div><b><span id="adm-legacy-count">0</span> alte Account(s)</b> aus der vorherigen Version. Diese können sich erst wieder anmelden, wenn du ihnen über „Account aktivieren“ ein neues (temporäres) Passwort gibst.</div>
   </div>
   <div id="adm-userlist" class="profile-grid"></div>
+  <div class="pan">
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-shield-x"></i> Fehlgeschlagene Anmeldungen</div><button class="btn sm ghost" data-action="fails-refresh"><i class="ti ti-refresh"></i></button></div>
+    <div class="pan-b"><ul class="activity" id="adm-fails"></ul></div>
+  </div>
   <details class="info-box">
     <summary class="strong">Welche Rolle darf was?</summary>
     <p>Rollen steuern, welche Module ein Account sieht <b>und</b> welche Daten er laden darf (wird serverseitig geprüft):
@@ -1008,6 +1148,13 @@
 </main>
 </div><!-- /content -->
 </div><!-- /shell -->
+<nav class="bottom-nav" aria-label="Schnellnavigation">
+  <button type="button" data-action="nav" data-arg="dash" data-bn="dash"><i class="ti ti-layout-dashboard"></i><span>Start</span></button>
+  <button type="button" data-action="nav" data-arg="ma" data-bn="ma"><i class="ti ti-users"></i><span>Personal</span></button>
+  <button type="button" data-action="palette"><i class="ti ti-search"></i><span>Suche</span></button>
+  <button type="button" data-action="nav" data-arg="duty" data-bn="duty"><i class="ti ti-clock-play"></i><span>Dienst</span></button>
+  <button type="button" data-action="sidebar"><i class="ti ti-menu-2"></i><span>Menü</span></button>
+</nav>
 </div><!-- /app-root -->
 
 <!-- ===================== FENSTER ===================== -->
@@ -1015,9 +1162,33 @@
 <!-- Schnellsuche (Strg+K) -->
 <div class="modal-bg palette-bg" id="palette" role="dialog" aria-modal="true" aria-label="Schnellsuche">
   <div class="palette">
-    <div class="palette-search"><i class="ti ti-search"></i><input id="palette-input" placeholder="Modul oder Person suchen …" autocomplete="off" aria-label="Suchbegriff" aria-controls="palette-list"><kbd>Esc</kbd></div>
+    <div class="palette-search"><i class="ti ti-search"></i><input id="palette-input" placeholder="Module, Personen, Berichte, Kontakte … suchen" autocomplete="off" aria-label="Suchbegriff" aria-controls="palette-list"><kbd>Esc</kbd></div>
     <ul class="palette-list" id="palette-list" role="listbox"></ul>
     <div class="palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> auswählen</span><span><kbd>Enter</kbd> öffnen</span></div>
+  </div>
+</div>
+
+<!-- Ankündigung schreiben -->
+<div class="modal-bg" id="news-modal" role="dialog" aria-modal="true" aria-labelledby="news-m-title">
+  <div class="modal narrow">
+    <h2 id="news-m-title">Neue Ankündigung</h2>
+    <div class="f"><label class="fl" for="news-title">Titel *</label><input class="fi" id="news-title" maxlength="120"></div>
+    <div class="f"><label class="fl" for="news-text">Text *</label><textarea class="fi" id="news-text" rows="6" maxlength="3000" placeholder="Discord-Formatierung möglich: **fett**, *kursiv*"></textarea></div>
+    <label class="check-row"><input type="checkbox" id="news-pin"> Oben anheften</label>
+    <label class="check-row" id="news-discord-row"><input type="checkbox" id="news-discord"> Auch in Discord posten</label>
+    <div class="modal-foot">
+      <button class="btn ghost" data-action="close-modal" data-arg="news-modal">Abbrechen</button>
+      <button class="btn ok" data-action="news-save"><i class="ti ti-send"></i> Veröffentlichen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Ungelesene Ankündigungen nach dem Login -->
+<div class="modal-bg" id="news-unread" role="dialog" aria-modal="true" aria-label="Neue Ankündigungen">
+  <div class="modal">
+    <div class="modal-h"><h2><i class="ti ti-speakerphone"></i> Neue Ankündigungen</h2><button class="btn sm icon ghost" data-action="news-seen" aria-label="Schließen"><i class="ti ti-x"></i></button></div>
+    <div id="news-unread-body"></div>
+    <div class="modal-foot"><button class="btn ok" data-action="news-seen">Gelesen</button></div>
   </div>
 </div>
 
@@ -1196,25 +1367,26 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/orgs.js?v=20261215-5"></script>
-<script src="js/data.js?v=20261215-5"></script>
-<script src="js/util.js?v=20261215-5"></script>
-<script src="js/firebase-config.js?v=20261215-5"></script>
-<script src="js/fbmode.js?v=20261215-5"></script>
-<script src="js/audit.js?v=20261215-5"></script>
-<script src="js/local.js?v=20261215-5"></script>
-<script src="js/store.js?v=20261215-5"></script>
-<script src="js/auth.js?v=20261215-5"></script>
-<script src="js/accounts.js?v=20261215-5"></script>
-<script src="js/discord-config.js?v=20261215-5"></script>
-<script src="js/discord.js?v=20261215-5"></script>
-<script src="js/personal.js?v=20261215-5"></script>
-<script src="js/hr.js?v=20261215-5"></script>
-<script src="js/klassifizierung.js?v=20261215-5"></script>
-<script src="js/departments.js?v=20261215-5"></script>
-<script src="js/features.js?v=20261215-5"></script>
-<script src="js/ui.js?v=20261215-5"></script>
-<script src="js/main.js?v=20261215-5"></script>
+<script src="js/orgs.js?v=20261215-7"></script>
+<script src="js/data.js?v=20261215-7"></script>
+<script src="js/util.js?v=20261215-7"></script>
+<script src="js/firebase-config.js?v=20261215-7"></script>
+<script src="js/fbmode.js?v=20261215-7"></script>
+<script src="js/audit.js?v=20261215-7"></script>
+<script src="js/local.js?v=20261215-7"></script>
+<script src="js/store.js?v=20261215-7"></script>
+<script src="js/auth.js?v=20261215-7"></script>
+<script src="js/accounts.js?v=20261215-7"></script>
+<script src="js/discord-config.js?v=20261215-7"></script>
+<script src="js/discord.js?v=20261215-7"></script>
+<script src="js/personal.js?v=20261215-7"></script>
+<script src="js/hr.js?v=20261215-7"></script>
+<script src="js/klassifizierung.js?v=20261215-7"></script>
+<script src="js/departments.js?v=20261215-7"></script>
+<script src="js/features.js?v=20261215-7"></script>
+<script src="js/ui.js?v=20261215-7"></script>
+<script src="js/extras.js?v=20261215-7"></script>
+<script src="js/main.js?v=20261215-7"></script>
 </body>
 </html>
 

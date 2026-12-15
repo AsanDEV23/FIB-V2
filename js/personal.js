@@ -204,11 +204,18 @@ function renderDashboard(){
   setOb('dash-greet',h<11?'Guten Morgen':h<18?'Guten Tag':'Guten Abend');
   setOb('dash-date',new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
   renderActivity();
+  if(typeof renderExtrasDashboard==='function'&&currentUser)renderExtrasDashboard();
 }
 // Letzte Änderungen aus den lokalen Bereichen, die der Nutzer lesen darf
-const AREA_LABELS={kl:['Klassifizierung','ti-shield-lock','kl'],maOrder:['Verzeichnis-Reihenfolge','ti-arrows-sort','ma'],extraTrainings:['TD-Ausbildungen','ti-school','td'],tpls:['HR-Vorlagen','ti-template','tpl'],fc:['FIBCO Fallakten','ti-folder-open','fibco'],cid:['CID Beweise','ti-microscope','cid'],cirgEvents:['CIRG Events','ti-calendar-event','cirg'],cirgLogs:['CIRG Logs','ti-notes','cirg'],lawCases:['LAW Akten','ti-scale','law'],reports:[(ORG.reports||{}).title||'Berichte',(ORG.reports||{}).icon||'ti-report','rep'],reminders:['Erinnerungen','ti-bell','dash']};
+const AREA_LABELS={kl:['Klassifizierung','ti-shield-lock','kl'],maOrder:['Verzeichnis-Reihenfolge','ti-arrows-sort','ma'],extraTrainings:['TD-Ausbildungen','ti-school','td'],tpls:['HR-Vorlagen','ti-template','tpl'],fc:['FIBCO Fallakten','ti-folder-open','fibco'],cid:['CID Beweise','ti-microscope','cid'],cirgEvents:['CIRG Events','ti-calendar-event','cirg'],cirgLogs:['CIRG Logs','ti-notes','cirg'],lawCases:['LAW Akten','ti-scale','law'],reports:[(ORG.reports||{}).title||'Berichte',(ORG.reports||{}).icon||'ti-report','rep'],reminders:['Erinnerungen','ti-bell','dash'],news:['Ankündigungen','ti-speakerphone','dash'],duty:['Stempeluhr','ti-clock-play','duty'],absences:['Abmeldungen','ti-calendar-off','duty'],apps:['Bewerbungen','ti-file-cv','apps'],hrlog:['HR-Verlauf','ti-timeline','ma'],hist:['Personal-Verlauf','ti-chart-line','dash']};
 function renderActivity(){
   const box=$('dash-activity');if(!box)return;
+  const audit=(typeof auditRead==='function'&&currentUser&&hasRole('audit'))?auditRead().slice(-10).reverse():[];
+  if(audit.length){
+    box.innerHTML=audit.map(e=>{const [,icon]=(typeof AUDIT_TYPES!=='undefined'&&AUDIT_TYPES[e.type])||['','ti-point'];
+      return`<li><span class="activity-icon"><i class="ti ${icon}"></i></span><span class="activity-text"><span>${esc(e.text)}</span><span class="muted small">${esc(e.by||'')} · ${esc(timeAgo(e.at))}</span></span></li>`;}).join('');
+    return;
+  }
   const items=(typeof storeActivity==='function'?storeActivity():[]).slice(0,6);
   if(!items.length){box.innerHTML='<li class="empty">Noch keine Änderungen.</li>';return;}
   box.innerHTML=items.map(a=>{

@@ -28,6 +28,7 @@ function sv(name){
   if(need&&!hasRole(need)){showToast('Kein Zugriff auf dieses Modul',{type:'err'});return;}
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('act',v===view));
   setActiveNav(nav);
+  document.querySelectorAll('.bottom-nav [data-bn]').forEach(b=>b.classList.toggle('act',b.dataset.bn===name));
   // Breadcrumb + Fenstertitel
   const group=nav&&nav.closest('.nav-group');
   const groupLabel=name==='profil'?'Account':(group?group.dataset.label:'Übersicht');
@@ -166,7 +167,7 @@ function renderPalette(q){
   if(!_palItems.length){list.innerHTML='<li class="palette-empty">Nichts gefunden.</li>';return;}
   let lastType='';
   list.innerHTML=_palItems.map((it,i)=>{
-    const head=it.type!==lastType?`<li class="palette-group">${it.type==='mod'?'Module':'Personen'}</li>`:'';
+    const head=it.type!==lastType?`<li class="palette-group">${esc((typeof PAL_GROUPS!=='undefined'&&PAL_GROUPS[it.type])||(it.type==='mod'?'Module':'Personen'))}</li>`:'';
     lastType=it.type;
     return head+`<li role="option" class="palette-item${i===0?' sel':''}" data-idx="${i}">
       <i class="${esc(it.icon)}"></i><span class="palette-label">${esc(it.label)}</span><span class="palette-sub">${esc(it.sub||'')}</span><i class="ti ti-corner-down-left palette-enter"></i>
@@ -182,6 +183,7 @@ function movePalette(d){
 function runPalette(i){
   const it=_palItems[i];if(!it)return;
   closeModalById('palette');
+  if(it.run){it.run();return;}
   if(it.type==='person'){openPerson(it.id);return;}
   if(it.action==='nav-members')goToDeptMembers(it.arg,it.el);else sv(it.arg);
 }
