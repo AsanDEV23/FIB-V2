@@ -16,7 +16,7 @@
 <!-- Schrift und Icons liegen lokal im Repository (assets/vendor); fehlen sie, wird das CDN genutzt -->
 <link rel="stylesheet" href="assets/vendor/inter/inter.css" onerror="this.onerror=null;this.href='https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap'">
 <link rel="stylesheet" href="assets/vendor/tabler-icons/tabler-icons.min.css" onerror="this.onerror=function(){document.documentElement.classList.add('no-icons')};this.href='https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css'">
-<link rel="stylesheet" href="css/style.css?v=20261215-8">
+<link rel="stylesheet" href="css/style.css?v=20261215-9">
 </head>
 <body>
 
@@ -205,6 +205,7 @@
       <button class="ni" data-action="nav" data-arg="ma" data-view="ma" title="Mitarbeiterverzeichnis"><i class="ti ti-users"></i><span>Mitarbeiterverzeichnis</span></button>
       <button class="ni" data-action="nav" data-arg="kl" data-view="kl" title="Klassifizierung"><i class="ti ti-shield-lock"></i><span>Klassifizierung</span></button>
       <button class="ni" data-action="nav" data-arg="duty" data-view="duty" title="Dienst &amp; Abwesenheit"><i class="ti ti-clock-play"></i><span>Dienst &amp; Abwesenheit</span></button>
+      <button class="ni" data-action="nav" data-arg="tickets" data-view="tickets" title="Meldungen &amp; Support"><i class="ti ti-message-report"></i><span>Meldungen &amp; Support</span><b class="ni-count" id="tk-nav-count" hidden></b></button>
     </div>
 
     <div class="nav-group collapsible" data-roles="hr*" data-label="Human Resources" data-group="hr">
@@ -486,6 +487,26 @@
     <select class="fi auto" id="app-filter-status" data-change="app-filter" aria-label="Status"><option value="">Alle offenen</option><option value="*">Alle</option></select>
   </div>
   <div id="app-list" class="app-list"></div>
+</section>
+
+<!-- ===================== MELDUNGEN & SUPPORT ===================== -->
+<section class="view" id="v-tickets">
+  <div class="mh"><div><h1>Meldungen &amp; Support</h1><p class="mh-sub">Beschwerden, Fehler im Portal, Lob und Anfragen – mit Rückmeldung im Verlauf</p></div>
+    <button class="btn ok" data-action="tk-new"><i class="ti ti-plus"></i> Neue Meldung</button></div>
+  <div class="tk-quick">
+    <button type="button" class="tk-q" data-action="tk-new" data-arg="beschwerde" style="--c:#ff453a"><i class="ti ti-alert-octagon"></i><span><b>Beschwerde / Meldung</b><span class="muted small">Fehlverhalten oder Vorfall melden</span></span></button>
+    <button type="button" class="tk-q" data-action="tk-new" data-arg="bug" style="--c:#ff9f0a"><i class="ti ti-bug"></i><span><b>Fehler im Portal</b><span class="muted small">Etwas funktioniert nicht</span></span></button>
+    <button type="button" class="tk-q" data-action="tk-new" data-arg="lob" style="--c:#30d158"><i class="ti ti-bulb"></i><span><b>Lob / Vorschlag</b><span class="muted small">Rückmeldung oder Idee</span></span></button>
+    <button type="button" class="tk-q" data-action="tk-new" data-arg="support" style="--c:#0a84ff"><i class="ti ti-lifebuoy"></i><span><b>Support-Anfrage</b><span class="muted small">Anliegen an die Leitung</span></span></button>
+  </div>
+  <div class="app-stats tk-stats" id="tk-stats" hidden></div>
+  <div class="toolbar">
+    <div class="sw grow"><i class="ti ti-search"></i><input class="fi si" id="tk-q" placeholder="Meldungen durchsuchen …" data-input="tk-filter" aria-label="Meldungen durchsuchen"></div>
+    <select class="fi auto" id="tk-scope" data-change="tk-filter" aria-label="Ansicht" hidden><option value="">Alle Meldungen</option><option value="me">Mir zugewiesen</option><option value="mine">Von mir</option></select>
+    <select class="fi auto" id="tk-status" data-change="tk-filter" aria-label="Status"><option value="">Offen &amp; in Bearbeitung</option><option>Offen</option><option>In Bearbeitung</option><option>Erledigt</option><option>Abgelehnt</option><option value="*">Alle</option></select>
+    <select class="fi auto" id="tk-cat-filter" data-change="tk-filter" aria-label="Kategorie"><option value="">Alle Kategorien</option><option value="beschwerde">Beschwerden</option><option value="bug">Fehler im Portal</option><option value="lob">Lob / Vorschläge</option><option value="support">Support</option></select>
+  </div>
+  <div id="tk-list" class="tk-list"></div>
 </section>
 
 <!-- ===================== MITARBEITERVERZEICHNIS ===================== -->
@@ -1000,7 +1021,7 @@
         <select class="fi sm" id="audit-type" data-change="audit-filter" aria-label="Bereich filtern">
           <option value="">Alle Bereiche</option><option value="hr">HR-Nachrichten</option><option value="account">Accounts</option>
           <option value="data">Daten</option><option value="report">Berichte</option><option value="reminder">Erinnerungen</option>
-          <option value="login">Anmeldungen</option><option value="settings">Einstellungen</option>
+          <option value="login">Anmeldungen</option><option value="settings">Einstellungen</option><option value="tickets">Meldungen</option>
         </select>
         <select class="fi sm" id="audit-who" data-change="audit-filter" aria-label="Person filtern"></select>
       </div>
@@ -1105,6 +1126,10 @@
         <div class="ir">
           <div class="f"><label class="fl" for="org-cfg-webhook-rep">Webhook für Berichte (optional)</label><input class="fi mono" id="org-cfg-webhook-rep" placeholder="leer = HR-Webhook" spellcheck="false" autocomplete="off"></div>
           <div class="f"><label class="fl" for="org-cfg-webhook-news">Webhook für Ankündigungen (optional)</label><input class="fi mono" id="org-cfg-webhook-news" placeholder="leer = HR-Webhook" spellcheck="false" autocomplete="off"></div>
+        </div>
+        <div class="ir">
+          <div class="f"><label class="fl" for="org-cfg-webhook-tk">Webhook für Meldungen (optional)</label><input class="fi mono" id="org-cfg-webhook-tk" placeholder="leer = HR-Webhook" spellcheck="false" autocomplete="off"></div>
+          <div class="f"><label class="fl" for="org-cfg-tk-ping">Discord-Rolle bei neuen Meldungen anpingen (Rollen-ID)</label><input class="fi mono" id="org-cfg-tk-ping" placeholder="z. B. 123456789012345678" spellcheck="false" autocomplete="off" inputmode="numeric"></div>
         </div>
         <div class="ir">
           <div class="f"><label class="fl" for="org-cfg-promo">Beförderungs-Radar ab (Tage seit Beförderung)</label><input class="fi" id="org-cfg-promo" type="number" min="1" max="365"></div>
@@ -1235,6 +1260,32 @@
 </div>
 
 <!-- Ankündigung schreiben -->
+<!-- Neue Meldung -->
+<div class="modal-bg" id="tk-new-modal" role="dialog" aria-modal="true" aria-labelledby="tk-new-h">
+  <div class="modal">
+    <h2 id="tk-new-h">Neue Meldung</h2>
+    <div class="f"><label class="fl" for="tk-cat">Kategorie</label><select class="fi" id="tk-cat" data-change="tk-cat">
+      <option value="beschwerde">Beschwerde / Meldung</option><option value="bug">Fehler im Portal</option><option value="lob">Lob / Vorschlag</option><option value="support">Support-Anfrage</option></select></div>
+    <div class="f"><label class="fl" for="tk-title">Betreff *</label><input class="fi" id="tk-title" maxlength="120" placeholder="Kurz und knapp"></div>
+    <div class="f" id="tk-about-row"><label class="fl" for="tk-about">Betrifft (optional)</label><input class="fi" id="tk-about" maxlength="120" list="tk-about-list" placeholder="Name, Dienstnummer oder Abteilung"><datalist id="tk-about-list"></datalist></div>
+    <div class="f"><label class="fl" for="tk-text">Beschreibung *</label><textarea class="fi" id="tk-text" rows="6" maxlength="3000"></textarea></div>
+    <label class="check-row" id="tk-anon-row"><input type="checkbox" id="tk-anon"> Meinen Namen nicht in Discord zeigen <span class="muted small">(die Bearbeiter im Portal sehen ihn)</span></label>
+    <p class="muted small" id="tk-dc-note"></p>
+    <div class="modal-foot">
+      <button class="btn ghost" data-action="close-modal" data-arg="tk-new-modal">Abbrechen</button>
+      <button class="btn ok" id="tk-submit" data-action="tk-submit"><i class="ti ti-send"></i> Absenden</button>
+    </div>
+  </div>
+</div>
+
+<!-- Meldung ansehen -->
+<div class="modal-bg" id="tk-modal" role="dialog" aria-modal="true" aria-label="Meldung">
+  <div class="modal wide">
+    <div class="modal-h"><span class="muted small">Meldung</span><button class="btn sm icon ghost" data-action="close-modal" data-arg="tk-modal" aria-label="Schließen"><i class="ti ti-x"></i></button></div>
+    <div id="tk-body"></div>
+  </div>
+</div>
+
 <div class="modal-bg" id="news-modal" role="dialog" aria-modal="true" aria-labelledby="news-m-title">
   <div class="modal narrow">
     <h2 id="news-m-title">Neue Ankündigung</h2>
@@ -1433,27 +1484,28 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/orgs.js?v=20261215-8"></script>
-<script src="js/data.js?v=20261215-8"></script>
-<script src="js/util.js?v=20261215-8"></script>
-<script src="js/firebase-config.js?v=20261215-8"></script>
-<script src="js/fbmode.js?v=20261215-8"></script>
-<script src="js/audit.js?v=20261215-8"></script>
-<script src="js/local.js?v=20261215-8"></script>
-<script src="js/store.js?v=20261215-8"></script>
-<script src="js/auth.js?v=20261215-8"></script>
-<script src="js/accounts.js?v=20261215-8"></script>
-<script src="js/discord-config.js?v=20261215-8"></script>
-<script src="js/discord.js?v=20261215-8"></script>
-<script src="js/personal.js?v=20261215-8"></script>
-<script src="js/hr.js?v=20261215-8"></script>
-<script src="js/klassifizierung.js?v=20261215-8"></script>
-<script src="js/departments.js?v=20261215-8"></script>
-<script src="js/features.js?v=20261215-8"></script>
-<script src="js/ui.js?v=20261215-8"></script>
-<script src="js/extras.js?v=20261215-8"></script>
-<script src="js/portal.js?v=20261215-8"></script>
-<script src="js/main.js?v=20261215-8"></script>
+<script src="js/orgs.js?v=20261215-9"></script>
+<script src="js/data.js?v=20261215-9"></script>
+<script src="js/util.js?v=20261215-9"></script>
+<script src="js/firebase-config.js?v=20261215-9"></script>
+<script src="js/fbmode.js?v=20261215-9"></script>
+<script src="js/audit.js?v=20261215-9"></script>
+<script src="js/local.js?v=20261215-9"></script>
+<script src="js/store.js?v=20261215-9"></script>
+<script src="js/auth.js?v=20261215-9"></script>
+<script src="js/accounts.js?v=20261215-9"></script>
+<script src="js/discord-config.js?v=20261215-9"></script>
+<script src="js/discord.js?v=20261215-9"></script>
+<script src="js/personal.js?v=20261215-9"></script>
+<script src="js/hr.js?v=20261215-9"></script>
+<script src="js/klassifizierung.js?v=20261215-9"></script>
+<script src="js/departments.js?v=20261215-9"></script>
+<script src="js/features.js?v=20261215-9"></script>
+<script src="js/ui.js?v=20261215-9"></script>
+<script src="js/extras.js?v=20261215-9"></script>
+<script src="js/portal.js?v=20261215-9"></script>
+<script src="js/tickets.js?v=20261215-9"></script>
+<script src="js/main.js?v=20261215-9"></script>
 </body>
 </html>
 

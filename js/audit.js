@@ -12,7 +12,8 @@ const AUDIT_TYPES={
   data:['Daten','ti-database'],
   report:['Berichte','ti-report'],
   reminder:['Erinnerungen','ti-bell'],
-  settings:['Einstellungen','ti-settings']
+  settings:['Einstellungen','ti-settings'],
+  tickets:['Meldungen','ti-message-report']
 };
 
 let _auditCache=[],_auditUnsub=null;

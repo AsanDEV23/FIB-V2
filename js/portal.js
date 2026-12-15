@@ -343,6 +343,7 @@ function pickNewLogo(_a,el){
   img.src=url;
 }
 async function pickNewSave(){
+  if(!gv('no-id').trim())pickNewShort();   // Kennung aus dem Kürzel, falls noch leer
   const name=gv('no-name').trim(),short=gv('no-short').trim(),id=gv('no-id').trim().toLowerCase();
   if(!requireFields([['no-name','Name eingeben'],['no-short','Kürzel eingeben'],['no-id','Kennung eingeben']]))return;
   if(!/^[A-Za-z0-9ÄÖÜäöü&.\- ]{1,8}$/.test(short)){fieldError('no-short','Bis 8 Zeichen: Buchstaben, Ziffern, & . -');return;}

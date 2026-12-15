@@ -182,6 +182,22 @@ service cloud.firestore {
         allow write: if (isAdmin() || member(org)) && validOrg(org)
           && request.resource.data.keys().hasOnly(['members', 'at', 'duty', 'news', 'sheet', 'act']);
       }
+      // Meldungen & Support: je Meldung ein Dokument. Mitglieder lesen nur ihre eigenen,
+      // Bearbeiter (Rolle "tickets", Leaderschaft, Admins) alle.
+      match /tickets/{id} {
+        function tkHandler() { return can(org, ['tickets']); }
+        allow read: if tkHandler() || ((isAdmin() || member(org)) && resource.data.by == uname());
+        allow create: if (isAdmin() || member(org)) && validOrg(org)
+          && request.resource.data.keys().hasOnly(['nr', 'cat', 'title', 'text', 'about', 'anon', 'by', 'byName', 'at', 'upd', 'updBy', 'status', 'assignee', 'msgs'])
+          && request.resource.data.by == uname() && request.resource.data.status == 'Offen'
+          && request.resource.data.title is string && request.resource.data.title.size() <= 140
+          && request.resource.data.text is string && request.resource.data.text.size() <= 4000
+          && request.resource.data.msgs is list && request.resource.data.msgs.size() == 0;
+        allow update: if (tkHandler() || (member(org) && resource.data.by == uname()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['msgs', 'upd', 'updBy'])))
+          && request.resource.data.msgs is list && request.resource.data.msgs.size() <= 200;
+        allow delete: if isAdmin() || (member(org) && myRoles(org).hasAny(['leader']));
+      }
       match /audit/{id} {
         allow read: if isAdmin() || (member(org) && myRoles(org).hasAny(['leader', 'audit']));
         allow create: if (isAdmin() || member(org)) && validOrg(org)
