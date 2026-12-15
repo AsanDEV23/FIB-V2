@@ -3,7 +3,9 @@ const STORE_KEYS = {
   kl:[null,null,[]], maOrder:[null,null,[]], extraTrainings:[null,'td',{}],
   tpls:['hr*','hr:tpl',{}], fc:['fibco','fibco',[]], cid:['cid','cid',[]],
   cirgEvents:['cirg','cirg',[]], cirgLogs:['cirg','cirg',[]], lawCases:['law','law',[]],
-  reports:['rep','rep',[]], reminders:['hr*|rep','hr*|rep',[]]
+  reports:['rep','rep',[]], reminders:['hr*|rep','hr*|rep',[]],
+  news:[null,'news',[]], duty:[null,null,{open:{},log:[]}], absences:[null,null,[]],
+  apps:['hr*','hr:ein',[]], hrlog:['hr*','hr*',[]], hist:[null,null,[]]
 };
 const DB={}; const STORE_HOOKS={}; const _activity={};
 const _LOCAL_DATA_KEY=`${ORG_PREFIX}_local_data_v1`;
@@ -208,7 +210,7 @@ async function syncFromSheet(){
     if(ss){ss.textContent='Lade …';ss.style.color='var(--wa)';}
     const list=parseSheetRows(await fetchSheet(SHEET_ID,SHEET_GID),ORG.sheetCols);
     if(list.length){
-      MA=list;
+      MA=list;_sheetOk=true;
       applyMaOrder();
       refreshDirectory();
       if(typeof saveOrgStats==='function'){saveOrgStats();renderReminders();notifyDueReminders();}
@@ -225,6 +227,7 @@ async function syncFromSheet(){
 // Abgleich läuft nur, solange der Tab sichtbar ist. Beim Zurückkehren wird sofort
 // neu geladen, danach wieder alle 30 Sekunden.
 let _sheetSyncWanted=false;
+var _sheetOk=false;   // Verzeichnis mindestens einmal aus dem Sheet geladen
 function _sheetTimerStart(){
   clearInterval(sheetSyncInterval);
   sheetSyncInterval=setInterval(syncFromSheet,30000);

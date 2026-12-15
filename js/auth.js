@@ -94,11 +94,12 @@ async function doLogin(){
     await initLocalMode();
     const loginSnap=await LOCAL.storeApi.getDoc(localDoc('fib_login',user));
     if(!loginSnap.exists()){
+      if(typeof recordLoginFail==='function'&&USERNAME_RE.test(user))recordLoginFail(user);
       loginError('Zugangskennung oder Passwort falsch. ');
       return;
     }
     try{await LOCAL.authApi.signInWithEmailAndPassword(LOCAL.auth,localLoginAddress(user,loginSnap.data().key),pass);}
-    catch(err){auditLog('login',`Fehlgeschlagener Login für „${user}“`,user);throw err;}
+    catch(err){auditLog('login',`Fehlgeschlagener Login für „${user}“`,user);if(typeof recordLoginFail==='function')recordLoginFail(user);throw err;}
     auditLog('login','Angemeldet',user);
     // Rest übernimmt onAuthStateChanged -> handleSignedIn
   }catch(e){
@@ -181,6 +182,7 @@ async function completeLogin(){
   if(currentProfile.themeColor){ setCol(currentProfile.themeColor); sv2('colpick',currentProfile.themeColor); }
   await orgCfgSync();
   showApp();
+  if(typeof extrasAfterLogin==='function')extrasAfterLogin();
   if(typeof discordAfterLogin==='function')discordAfterLogin();
 }
 
@@ -213,7 +215,7 @@ function showApp(){
 
 async function doLogout(){
   closeUserDropdown();
-  if(currentUser)await Promise.race([auditLog('login','Abgemeldet'),new Promise(r=>setTimeout(r,1500))]);
+  if(currentUser)await Promise.race([Promise.all([auditLog('login','Abgemeldet'),typeof sessionEnd==='function'?sessionEnd(currentUser):null]),new Promise(r=>setTimeout(r,1500))]);
   stopAppData();
   currentUser=null;currentRoles=[];currentName='';currentProfile={};currentAccount=null;
   try{ await LOCAL.authApi.signOut(LOCAL.auth); }catch(e){}

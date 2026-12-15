@@ -59,7 +59,7 @@ service cloud.firestore {
 
     // Rechte je Datenbereich (wie STORE_KEYS in js/store.js)
     function hrAny() { return ['hr', 'hr:rang', 'hr:ein', 'hr:kue', 'hr:san', 'hr:pa', 'hr:az', 'hr:tpl', 'hr:send']; }
-    function storeKeys() { return ['kl', 'maOrder', 'extraTrainings', 'tpls', 'fc', 'cid', 'cirgEvents', 'cirgLogs', 'lawCases', 'reports', 'reminders']; }
+    function storeKeys() { return ['kl', 'maOrder', 'extraTrainings', 'tpls', 'fc', 'cid', 'cirgEvents', 'cirgLogs', 'lawCases', 'reports', 'reminders', 'news', 'duty', 'absences', 'apps', 'hrlog', 'hist']; }
     function deptRole(key) {
       return key == 'fc' ? ['fibco']
         : key == 'cid' ? ['cid']
@@ -67,12 +67,15 @@ service cloud.firestore {
         : key == 'lawCases' ? ['law']
         : key == 'reports' ? ['rep']
         : key == 'reminders' ? hrAny().concat(['rep'])
+        : (key == 'apps' || key == 'hrlog') ? hrAny()
         : [];
     }
     function readRoles(key) { return key == 'tpls' ? hrAny() : deptRole(key); }
     function writeRoles(key) {
       return key == 'tpls' ? ['hr', 'hr:tpl']
         : key == 'extraTrainings' ? ['td']
+        : key == 'news' ? ['news']
+        : key == 'apps' ? ['hr', 'hr:ein']
         : deptRole(key);
     }
 
@@ -107,6 +110,24 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['u', 'at', 'name']);
       allow update: if isAdmin() && request.resource.data.keys().hasOnly(['u', 'at', 'name']);
       allow delete: if isAdmin() || (active() && resource.data.u == uname());
+    }
+
+    // Aktive Sitzungen je Kennung: sessions/<kennung> = {list: [...], revoked: [...]}
+    match /sessions/{u} {
+      allow read: if isAdmin() || (active() && u == uname());
+      allow write: if isAdmin() || (active() && u == uname());
+    }
+
+    // Fehlgeschlagene Anmeldungen (vor dem Login geschrieben, nur Admins/Betroffene lesen)
+    match /loginfails/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['u', 'at', 'ua'])
+        && request.resource.data.u is string && request.resource.data.u.size() <= 32
+        && request.resource.data.at is int
+        && request.resource.data.ua is string && request.resource.data.ua.size() <= 160;
+      allow get: if isAdmin();
+      allow list: if isAdmin() || (active() && resource.data.u == uname());
+      allow delete: if isAdmin();
+      allow update: if false;
     }
 
     match /admins/{u} {

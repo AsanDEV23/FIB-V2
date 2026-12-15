@@ -54,7 +54,8 @@ async function discordFetchUser(token){
   if(!r.ok)throw new Error('Discord hat die Anmeldung nicht bestätigt. Bitte erneut versuchen.');
   const u=await r.json();
   if(!u||!DISCORD_ID_RE.test(String(u.id||'')))throw new Error('Unerwartete Antwort von Discord.');
-  return{id:String(u.id),name:String(u.global_name||u.username||'')};
+  const avatar=u.avatar&&/^[a-f0-9_]+$/i.test(u.avatar)?`https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=256`:'';
+  return{id:String(u.id),name:String(u.global_name||u.username||''),avatar};
 }
 
 // ---------- Verknüpfungen speichern ----------
@@ -138,6 +139,11 @@ async function discordAfterLogin(){
     const ex=await dcFind(dc.id);
     if(ex&&ex.u!==currentUser){uiAlert(`Dieser Discord-Account („${dc.name}“) ist bereits mit dem Account „${ex.u}“ verknüpft. Ein Admin kann das ändern.`);return;}
     await dcSetLink(dc.id,currentUser,dc.name,hasRole('admin'));
+    // Discord-Profilbild und -Name übernehmen, solange nichts Eigenes eingetragen ist
+    const upd={};
+    if(dc.avatar&&!currentProfile.photo)upd.photo=dc.avatar;
+    if(dc.name&&!currentProfile.name)upd.name=dc.name;
+    if(Object.keys(upd).length){try{await saveProfile(currentUser,upd);Object.assign(currentProfile,upd);currentName=currentProfile.name||currentUser;applyRoleVisibility();}catch(e){console.warn('Profilbild',e);}}
     auditLog('account',`Discord „${dc.name}“ (${dc.id}) verknüpft`);
     showToast('Discord verknüpft – du kannst dich jetzt auch mit Discord anmelden');
     sv('profil');

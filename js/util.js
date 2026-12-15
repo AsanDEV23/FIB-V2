@@ -332,6 +332,7 @@ function buildTemplates(){
         <div class="pan-t"><i class="ti ti-brand-discord"></i> Discord-Vorschau</div>
         <div class="pan-tools">
           ${ORG.webhook?`<button class="btn sm" data-roles="hr:send" data-action="hr-send" data-arg="${p}"><i class="ti ti-send"></i> An Discord senden</button>`:''}
+          <button class="btn sm ghost" data-action="hr-pdf" data-arg="${p}" title="Als PDF speichern oder drucken"><i class="ti ti-printer"></i> PDF</button>
           <button class="btn sm ok" data-action="hr-copy" data-arg="${p}"><i class="ti ti-copy"></i> Nachricht kopieren</button>
         </div>
       </div>

@@ -167,6 +167,11 @@ function loadOrgOverrides(){try{return JSON.parse(localStorage.getItem(ORG_CFG_K
   if(typeof o.webhook==='string')ORG.webhook=o.webhook;
   if(o.probation>0)ORG.probation=+o.probation;
   if(o.strikeDays>0)ORG.strikeDays=+o.strikeDays;
+  if(typeof o.webhookRep==='string')ORG.webhookRep=o.webhookRep;
+  if(typeof o.webhookNews==='string')ORG.webhookNews=o.webhookNews;
+  if(o.promoDays>0)ORG.promoDays=+o.promoDays;
+  if(o.inactiveDays>0)ORG.inactiveDays=+o.inactiveDays;
+  if(o.idleMin>=0&&o.idleMin!==''&&o.idleMin!=null)ORG.idleMin=+o.idleMin;
   if(Array.isArray(o.departments)&&o.departments.length){
     ORG.dashDepts=o.departments.map(d=>[String(d[0]),String(d[1]||d[0])]);
     ORG.hireDepts=ORG.dashDepts.map(d=>d[1]);
@@ -174,6 +179,9 @@ function loadOrgOverrides(){try{return JSON.parse(localStorage.getItem(ORG_CFG_K
 })();
 ORG.probation=ORG.probation||14;   // Probezeit in Tagen (Erinnerungen)
 ORG.strikeDays=ORG.strikeDays||14; // Laufzeit eines Strikes in Tagen
+ORG.promoDays=ORG.promoDays||14;   // Beförderungs-Radar: Tage seit letzter Beförderung
+ORG.inactiveDays=ORG.inactiveDays||7; // Stempeluhr: ab so vielen Tagen ohne Dienst „inaktiv“
+if(ORG.idleMin==null)ORG.idleMin=60; // automatisch abmelden nach Minuten ohne Aktivität (0 = aus)
 // Ohne eigene Angabe: FIB-Aufbau (beim FIB inkl. Ausbildungs-Spalten)
 if(!ORG.sheetCols)ORG.sheetCols={...DEFAULT_SHEET_COLS,trainings:ORG.trainCols?DEFAULT_SHEET_COLS.trainings:''};
 
@@ -188,7 +196,7 @@ const ORG_RANK_MID=Math.max(1,ORG_RANK_MAX-10);             // farbige Stufe "mi
 const HR_PERMS=[['hr:rang','Ranganpassung'],['hr:ein','Einstellung'],['hr:kue','Kündigung'],['hr:san','Sanktion'],['hr:pa','Personalakte'],['hr:az','AZ-System'],['hr:tpl','Vorlagen bearbeiten'],['hr:send','An Discord senden']];
 function orgRoles(){
   return[['hr','HR (alles)'],...(ORG.depts||[]).map(k=>[k,DEPT_MODULES[k].role]),...(ORG.reports?[['rep',ORG.reports.title]]:[]),
-    ['audit','Audit-Log'],['leader','Leaderschaft'],['admin','Admin']];
+    ['news','Ankündigungen'],['audit','Audit-Log'],['leader','Leaderschaft'],['admin','Admin']];
 }
 
 // Prüft, ob für eine Orga in diesem Browser schon Konten existieren
