@@ -7,4 +7,11 @@
 // Werte aus der Firebase-Konsole: Projekteinstellungen → Allgemein → Meine Apps →
 // Web-App → „firebaseConfig“. Diese Werte sind nicht geheim – geschützt werden die
 // Daten durch die Anmeldung und die Regeln in firestore.rules (siehe SETUP.md).
-const FIREBASE_CONFIG=null;
+const FIREBASE_CONFIG={
+  apiKey:"AIzaSyAMYpEXF9Edd8z1NVrz-LYKZz7QB_28O9k",
+  authDomain:"orga-portal.firebaseapp.com",
+  projectId:"orga-portal",
+  storageBucket:"orga-portal.firebasestorage.app",
+  messagingSenderId:"360846783284",
+  appId:"1:360846783284:web:0c7ad7ca05f6544bdfeb61"
+};
