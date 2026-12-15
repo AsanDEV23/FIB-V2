@@ -16,7 +16,7 @@
 <!-- Schrift und Icons liegen lokal im Repository (assets/vendor); fehlen sie, wird das CDN genutzt -->
 <link rel="stylesheet" href="assets/vendor/inter/inter.css" onerror="this.onerror=null;this.href='https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap'">
 <link rel="stylesheet" href="assets/vendor/tabler-icons/tabler-icons.min.css" onerror="this.onerror=function(){document.documentElement.classList.add('no-icons')};this.href='https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css'">
-<link rel="stylesheet" href="css/style.css?v=20261215-7">
+<link rel="stylesheet" href="css/style.css?v=20261215-8">
 </head>
 <body>
 
@@ -24,7 +24,11 @@
 <div id="org-screen" class="fullscreen org-screen" hidden>
   <header class="org-top">
     <div class="portal-brand"><span class="portal-mark has-logo"><img src="assets/logos/portal.png" alt=""></span><span><b>Orga-Portal</b><span class="muted small" data-org="server">GrandRP DE01</span></span></div>
-    <button type="button" class="btn icon ghost" data-action="theme" title="Hell / Dunkel umschalten" aria-label="Hell / Dunkel umschalten"><i class="ti ti-sun theme-light-icon"></i><i class="ti ti-moon theme-dark-icon"></i></button>
+    <div class="org-top-r">
+      <span class="org-me" id="org-me" hidden></span>
+      <button type="button" class="btn sm ghost" id="org-install" data-action="pick-install" hidden><i class="ti ti-download"></i> <span>Als App installieren</span></button>
+      <button type="button" class="btn icon ghost" data-action="theme" title="Hell / Dunkel umschalten" aria-label="Hell / Dunkel umschalten"><i class="ti ti-sun theme-light-icon"></i><i class="ti ti-moon theme-dark-icon"></i></button>
+    </div>
   </header>
   <main class="org-main">
     <div class="org-hero">
@@ -32,9 +36,70 @@
       <h1>Organisation auswählen</h1>
       <p>Personalverwaltung der Fraktionen auf GrandRP DE01. Jede Organisation hat eigene Konten und Daten.</p>
     </div>
+    <div class="org-banner" id="org-banner" hidden></div>
+    <div class="org-tools">
+      <div class="org-search"><i class="ti ti-search"></i><input class="fi" id="org-q" type="search" data-input="pick-filter" placeholder="Organisation suchen …" aria-label="Organisation suchen" autocomplete="off" spellcheck="false"><kbd>/</kbd></div>
+      <button type="button" class="btn dc-btn" id="org-dc-btn" data-action="pick-discord" hidden><i class="ti ti-brand-discord"></i> Mit Discord anmelden</button>
+    </div>
+    <div class="org-admin-bar" id="org-admin-bar" hidden>
+      <span class="muted small"><i class="ti ti-shield-lock"></i> Admin</span>
+      <button type="button" class="btn sm ghost" data-action="pick-banner"><i class="ti ti-speakerphone"></i> Hinweis bearbeiten</button>
+      <button type="button" class="btn sm ghost" id="org-edit-btn" data-action="pick-edit"><i class="ti ti-arrows-sort"></i> Orgas sortieren / ausblenden</button>
+      <button type="button" class="btn sm ghost" data-action="pick-new"><i class="ti ti-plus"></i> Neue Organisation</button>
+    </div>
     <div class="org-grid" id="org-grid"></div>
-    <p class="org-foot"><i class="ti ti-info-circle"></i> Admin-Konten gelten in allen Organisationen. Alle anderen Zugänge gelten nur in ihrer eigenen Orga.</p>
+    <p class="org-empty muted" id="org-empty" hidden>Keine Organisation gefunden.</p>
+    <section class="org-adminov" id="org-adminov" hidden>
+      <div class="org-sec-h"><h3>Admin-Übersicht</h3><button type="button" class="btn sm ghost" data-action="pick-adminov"><i class="ti ti-refresh"></i> Aktualisieren</button></div>
+      <div class="org-adminov-sum muted small" id="org-adminov-sum"></div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Orga</th><th class="right">Mitarbeiter</th><th class="right">Konten</th><th class="right">Fehlversuche 24 h</th><th>Letzte Änderung</th></tr></thead><tbody id="org-adminov-body"></tbody></table></div>
+    </section>
+    <p class="org-foot"><i class="ti ti-info-circle"></i> Admin-Konten gelten in allen Organisationen. Alle anderen Zugänge gelten nur in ihrer eigenen Orga.
+      <span class="org-keys">Tastatur: <kbd>1</kbd>–<kbd>9</kbd> öffnen, <kbd>↑</kbd> <kbd>↓</kbd> wählen, <kbd>/</kbd> suchen.</span></p>
   </main>
+</div>
+
+<!-- Startseite: globaler Hinweis (Admins) -->
+<div class="modal-bg" id="hub-banner-modal" role="dialog" aria-modal="true" aria-labelledby="hub-banner-h">
+  <div class="modal narrow">
+    <h2 id="hub-banner-h">Hinweis für alle Orgas</h2>
+    <p class="muted small">Erscheint auf der Startseite und im Dashboard jeder Organisation. Leer lassen, um ihn zu entfernen.</p>
+    <div class="f"><label class="fl" for="hub-banner-text">Text</label><textarea class="fi" id="hub-banner-text" rows="3" maxlength="400" placeholder="z. B. Wartung heute ab 20 Uhr"></textarea></div>
+    <div class="f"><label class="fl" for="hub-banner-level">Art</label><select class="fi" id="hub-banner-level"><option value="info">Information</option><option value="warn">Wichtig</option></select></div>
+    <div class="modal-foot">
+      <button class="btn ghost" data-action="close-modal" data-arg="hub-banner-modal">Abbrechen</button>
+      <button class="btn ok" data-action="pick-banner-save"><i class="ti ti-check"></i> Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- Startseite: neue Organisation (Admins) -->
+<div class="modal-bg" id="neworg-modal" role="dialog" aria-modal="true" aria-labelledby="neworg-h">
+  <div class="modal">
+    <h2 id="neworg-h">Neue Organisation</h2>
+    <div class="ir">
+      <div class="f"><label class="fl" for="no-name">Name *</label><input class="fi" id="no-name" maxlength="60" placeholder="z. B. Los Santos Customs"></div>
+      <div class="f"><label class="fl" for="no-short">Kürzel *</label><input class="fi" id="no-short" maxlength="8" placeholder="LSC" data-input="pick-new-short"></div>
+    </div>
+    <div class="ir">
+      <div class="f"><label class="fl" for="no-id">Kennung (Adresse) *</label><input class="fi mono" id="no-id" data-input="pick-new-id" maxlength="12" placeholder="lsc" spellcheck="false" autocapitalize="off"><span class="muted small">Kleinbuchstaben und Ziffern, nicht änderbar.</span></div>
+      <div class="f"><label class="fl" for="no-color">Farbe</label><input class="fi" id="no-color" type="color" value="#ff9500"></div>
+    </div>
+    <div class="ir">
+      <div class="f"><label class="fl" for="no-logo">Logo (PNG/JPG)</label><input class="fi" id="no-logo" type="file" accept="image/png,image/jpeg,image/webp" data-change="pick-new-logo"><span class="muted small">Wird auf 256 × 256 verkleinert.</span></div>
+      <div class="f"><label class="fl" for="no-word">Bezeichnung Mitglieder</label><input class="fi" id="no-word" maxlength="30" placeholder="Mitglieder"></div>
+    </div>
+    <div class="no-preview" id="no-preview"></div>
+    <div class="ir">
+      <div class="f"><label class="fl" for="no-ranks">Ränge (höchster zuerst, einer pro Zeile)</label><textarea class="fi" id="no-ranks" rows="7" placeholder="Leitung&#10;Stellv. Leitung&#10;Mitarbeiter&#10;Anwärter"></textarea></div>
+      <div class="f"><label class="fl" for="no-depts">Abteilungen (Kürzel | Name)</label><textarea class="fi" id="no-depts" rows="7" placeholder="HR | Human Resources&#10;WS | Werkstatt"></textarea></div>
+    </div>
+    <p class="muted small" id="no-mode-note"></p>
+    <div class="modal-foot">
+      <button class="btn ghost" data-action="close-modal" data-arg="neworg-modal">Abbrechen</button>
+      <button class="btn ok" data-action="pick-new-save"><i class="ti ti-plus"></i> Anlegen</button>
+    </div>
+  </div>
 </div>
 
 <!-- ===================== START / LADEN ===================== -->
@@ -257,6 +322,7 @@
 
 <!-- ===================== DASHBOARD ===================== -->
 <section class="view" id="v-dash">
+  <div class="portal-banner" id="dash-banner" hidden></div>
   <div class="hero">
     <div>
       <p class="hero-date" id="dash-date"></p>
@@ -1367,26 +1433,27 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/orgs.js?v=20261215-7"></script>
-<script src="js/data.js?v=20261215-7"></script>
-<script src="js/util.js?v=20261215-7"></script>
-<script src="js/firebase-config.js?v=20261215-7"></script>
-<script src="js/fbmode.js?v=20261215-7"></script>
-<script src="js/audit.js?v=20261215-7"></script>
-<script src="js/local.js?v=20261215-7"></script>
-<script src="js/store.js?v=20261215-7"></script>
-<script src="js/auth.js?v=20261215-7"></script>
-<script src="js/accounts.js?v=20261215-7"></script>
-<script src="js/discord-config.js?v=20261215-7"></script>
-<script src="js/discord.js?v=20261215-7"></script>
-<script src="js/personal.js?v=20261215-7"></script>
-<script src="js/hr.js?v=20261215-7"></script>
-<script src="js/klassifizierung.js?v=20261215-7"></script>
-<script src="js/departments.js?v=20261215-7"></script>
-<script src="js/features.js?v=20261215-7"></script>
-<script src="js/ui.js?v=20261215-7"></script>
-<script src="js/extras.js?v=20261215-7"></script>
-<script src="js/main.js?v=20261215-7"></script>
+<script src="js/orgs.js?v=20261215-8"></script>
+<script src="js/data.js?v=20261215-8"></script>
+<script src="js/util.js?v=20261215-8"></script>
+<script src="js/firebase-config.js?v=20261215-8"></script>
+<script src="js/fbmode.js?v=20261215-8"></script>
+<script src="js/audit.js?v=20261215-8"></script>
+<script src="js/local.js?v=20261215-8"></script>
+<script src="js/store.js?v=20261215-8"></script>
+<script src="js/auth.js?v=20261215-8"></script>
+<script src="js/accounts.js?v=20261215-8"></script>
+<script src="js/discord-config.js?v=20261215-8"></script>
+<script src="js/discord.js?v=20261215-8"></script>
+<script src="js/personal.js?v=20261215-8"></script>
+<script src="js/hr.js?v=20261215-8"></script>
+<script src="js/klassifizierung.js?v=20261215-8"></script>
+<script src="js/departments.js?v=20261215-8"></script>
+<script src="js/features.js?v=20261215-8"></script>
+<script src="js/ui.js?v=20261215-8"></script>
+<script src="js/extras.js?v=20261215-8"></script>
+<script src="js/portal.js?v=20261215-8"></script>
+<script src="js/main.js?v=20261215-8"></script>
 </body>
 </html>
 

@@ -184,6 +184,7 @@ async function completeLogin(){
   showApp();
   if(typeof extrasAfterLogin==='function')extrasAfterLogin();
   if(typeof discordAfterLogin==='function')discordAfterLogin();
+  if(typeof portalAfterLogin==='function')portalAfterLogin();
 }
 
 function showLogin(){

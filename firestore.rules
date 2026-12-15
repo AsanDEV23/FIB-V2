@@ -19,6 +19,8 @@ service cloud.firestore {
 
     // ---------- Hilfsfunktionen ----------
     function orgIds() { return ['fib', 'lspd', 'sahp', 'li', 'ems', 'ng', 'gov']; }
+    // Feste Orgas oder von Admins angelegte (portalorgs/<id>)
+    function validOrg(org) { return org in orgIds() || exists(/databases/$(database)/documents/portalorgs/$(org)); }
     // Discord-Anmeldung: Der Login-Dienst (worker/discord-login.js) setzt die Kennung
     // und den Login-Schlüssel als Claims "pu"/"pk" ins Token. Sonst aus der E-Mail.
     function viaDiscord() { return request.auth != null && request.auth.token.get('pu', null) is string; }
@@ -130,6 +132,22 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    // Startseite: globaler Hinweis, Reihenfolge und ausgeblendete Orgas (öffentlich lesbar)
+    match /portal/hub {
+      allow get: if true;
+      allow write: if isAdmin() && request.resource.data.keys().hasOnly(['v', 'at', 'by'])
+        && request.resource.data.v is string && request.resource.data.v.size() <= 20000;
+    }
+
+    // Von Admins angelegte Organisationen (öffentlich lesbar, damit die Startseite sie kennt)
+    match /portalorgs/{id} {
+      allow read: if true;
+      allow create, update: if isAdmin() && id.matches('^[a-z][a-z0-9]{1,11}$') && !(id in orgIds())
+        && request.resource.data.keys().hasOnly(['v', 'at', 'by'])
+        && request.resource.data.v is string && request.resource.data.v.size() <= 400000;
+      allow delete: if isAdmin();
+    }
+
     match /admins/{u} {
       allow get: if signedIn();
       allow list: if isAdmin();
@@ -143,7 +161,7 @@ service cloud.firestore {
       match /users/{u} {
         allow get: if isAdmin() || (active() && u == uname());
         allow list: if isAdmin();
-        allow write: if isAdmin() && org in orgIds();
+        allow write: if isAdmin() && validOrg(org);
       }
       match /profiles/{u} {
         allow read: if isAdmin() || member(org);
@@ -151,22 +169,22 @@ service cloud.firestore {
       }
       match /data/{key} {
         allow read: if key in storeKeys() && can(org, readRoles(key));
-        allow write: if key in storeKeys() && org in orgIds() && can(org, writeRoles(key))
+        allow write: if key in storeKeys() && validOrg(org) && can(org, writeRoles(key))
           && request.resource.data.keys().hasOnly(['v', 'at', 'by'])
           && request.resource.data.v is string;
       }
       match /meta/cfg {
         allow read: if isAdmin() || member(org);
-        allow write: if isAdmin() && org in orgIds();
+        allow write: if isAdmin() && validOrg(org);
       }
       match /meta/stats {
         allow read: if isAdmin() || member(org);
-        allow write: if (isAdmin() || member(org)) && org in orgIds()
-          && request.resource.data.keys().hasOnly(['members', 'at']);
+        allow write: if (isAdmin() || member(org)) && validOrg(org)
+          && request.resource.data.keys().hasOnly(['members', 'at', 'duty', 'news', 'sheet', 'act']);
       }
       match /audit/{id} {
         allow read: if isAdmin() || (member(org) && myRoles(org).hasAny(['leader', 'audit']));
-        allow create: if (isAdmin() || member(org)) && org in orgIds()
+        allow create: if (isAdmin() || member(org)) && validOrg(org)
           && request.resource.data.keys().hasOnly(['at', 'by', 'type', 'text'])
           && request.resource.data.by == uname()
           && request.resource.data.text is string

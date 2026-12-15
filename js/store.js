@@ -205,12 +205,13 @@ async function fetchSheet(id,gid){
 
 async function syncFromSheet(){
   const ss=$('sheet-status');
-  if(!SHEET_ID){if(ss){ss.textContent='Kein Sheet verbunden';ss.style.color='var(--mu)';}return;}
+  if(!SHEET_ID){if(ss){ss.textContent='Kein Sheet verbunden';ss.style.color='var(--mu)';}if(typeof orgPulse==='function')orgPulse({sheet:'none'});return;}
   try{
     if(ss){ss.textContent='Lade …';ss.style.color='var(--wa)';}
     const list=parseSheetRows(await fetchSheet(SHEET_ID,SHEET_GID),ORG.sheetCols);
     if(list.length){
       MA=list;_sheetOk=true;
+      if(typeof orgPulse==='function')orgPulse({sheet:'ok'});
       applyMaOrder();
       refreshDirectory();
       if(typeof saveOrgStats==='function'){saveOrgStats();renderReminders();notifyDueReminders();}
@@ -221,6 +222,7 @@ async function syncFromSheet(){
     }
   }catch(e){
     console.warn('Sheet sync error:',e);
+    if(typeof orgPulse==='function')orgPulse({sheet:'err'});
     if(ss){ss.textContent='✗ nicht erreichbar';ss.style.color='var(--re)';}
   }
 }
