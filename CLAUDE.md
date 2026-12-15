@@ -19,7 +19,8 @@ keine Fehler in der Konsole.
 
 ## Aufbau
 
-- `js/orgs.js` – alle Organisationen (Name, Farbe, Logo, Ränge, Abteilungen, Sheet) und Orga-Auswahl
+- `js/orgs.js` – alle Organisationen (Name, Farbe, Logo, Ränge, Abteilungen, Sheet), eigene Orgas aus `portal_custom_orgs_v1`
+- `js/portal.js` – Startseite/Orga-Auswahl (Discord, „Weiter als“, Kennzahlen, Hinweis, Sortieren, neue Orga, Admin-Übersicht)
 - `js/local.js` – lokaler Browser-Speicher, Konten, Abgleich globaler Admins über alle Orgas
 - `js/store.js` – App-Daten und Google-Sheet-Abgleich (Spalten je Orga einstellbar)
 - `assets/logos/<orga>.png` – Orga-Logos

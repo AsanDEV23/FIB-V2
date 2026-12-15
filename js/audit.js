@@ -22,6 +22,7 @@ function auditRead(org){
 }
 // type: siehe AUDIT_TYPES · text: was passiert ist · by: optional (sonst angemeldeter Nutzer)
 function auditLog(type,text,by){
+  if(typeof orgPulse==='function'&&typeof currentUser!=='undefined'&&currentUser)orgPulse({act:Date.now()});
   if(FBMODE){
     const e={at:Date.now(),by:by||(typeof currentUser!=='undefined'&&currentUser)||'',type,text:String(text||'').slice(0,500)};
     if(!FBX.ready||!FBX.auth.currentUser)return Promise.resolve();

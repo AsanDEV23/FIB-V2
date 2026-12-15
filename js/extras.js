@@ -74,6 +74,7 @@ function showUnreadNews(){
 function markNewsSeen(){try{localStorage.setItem(_newsSeenKey(),String(Math.max(Date.now(),...(DB.news||[]).map(n=>+n.at||0))));}catch(e){}closeModalById('news-unread');renderTasks();}
 onStore('news',()=>{
   renderNews();renderTasks();
+  {const p=(DB.news||[]).filter(n=>n.pin).sort((a,b)=>b.at-a.at)[0];orgPulse({news:p?{t:String(p.title||'').slice(0,120),at:p.at}:null});}
   if(!currentUser)return;
   const unread=newsUnread();
   if(_newsFirst){_newsFirst=false;if(unread.length)setTimeout(showUnreadNews,400);return;}
@@ -155,7 +156,7 @@ function renderPresence(){
   box.innerHTML=`<div class="presence-row"><span class="fl">Im Dienst (${on.length})</span>${chips(on,r=>`<span class="role-tag ok" title="seit ${esc(_fmtTime(r.on))}"><i class="ti ti-point-filled"></i> ${esc(r.name)}</span>`)}</div>
     <div class="presence-row"><span class="fl">Heute abgemeldet (${abs.length})</span>${chips(abs,a=>`<span class="role-tag" title="${esc(a.reason||'')}">${esc(a.name)} · bis ${esc(_fmtDay(_parseDeDate(a.to)))}</span>`)}</div>`;
 }
-onStore('duty',()=>{renderDuty();renderTasks();});
+onStore('duty',()=>{renderDuty();renderTasks();orgPulse({duty:Object.keys((DB.duty&&DB.duty.open)||{}).length});});
 
 // ===================== ABMELDUNGEN =====================
 async function addAbsence(){
@@ -551,7 +552,7 @@ async function notifEnable(){
 }
 function notify(title,body,tag){
   if(!notifSupported()||Notification.permission!=='granted')return;
-  const opts={body:String(body||''),tag:tag||'portal',icon:`assets/icons/${ORG.id}-192.png`,badge:`assets/icons/${ORG.id}-192.png`};
+  const opts={body:String(body||''),tag:tag||'portal',icon:ORG.custom?(ORG.logo||'assets/icons/portal-192.png'):`assets/icons/${ORG.id}-192.png`,badge:ORG.custom?'assets/icons/portal-192.png':`assets/icons/${ORG.id}-192.png`};
   const fallback=()=>{try{new Notification(title,opts);}catch(e){}};
   if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification(title,opts)).catch(fallback);
   else fallback();

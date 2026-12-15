@@ -332,17 +332,31 @@ function _ovRender(box,rows,globalAdmins){
   const fb=$('ov-feed');
   if(fb)fb.innerHTML=feed.length?feed.map(e=>`<li><span class="ov-feed-org" style="--c:${e.org.color}">${esc(e.org.short)}</span><span class="activity-text"><span>${esc(e.text)}</span><span class="muted small">${esc(e.by||'')} · ${esc(timeAgo(e.at))}</span></span></li>`).join(''):'<li class="empty">Noch keine Ereignisse.</li>';
 }
-// Kennzahlen dieser Orga für die Übersicht merken (Mitarbeiter aus dem Sheet)
-let _statsSent=-1;
-function saveOrgStats(){
-  const members=(typeof MA!=='undefined'?MA.length:0);
-  if(FBMODE){
-    if(members===_statsSent||!FBX.ready)return;_statsSent=members;
-    FBX.fs.setDoc(fbDoc(fbp.stats()),{members,at:Date.now()}).catch(e=>console.warn('Kennzahlen',e.code||e));
-    return;
+// Kennzahlen dieser Orga für die Übersicht und die Startseite (Mitarbeiter aus dem Sheet,
+// im Dienst, angeheftete Ankündigung, Sheet-Status, letzte Aktivität).
+// Lokal in <orga>_stats_v1, online zusätzlich in orgs/<orga>/meta/stats.
+let _pulseTimer=0;
+function _pulseSig(o){const c={...o};delete c.at;delete c.act;return JSON.stringify(Object.keys(c).sort().map(k=>[k,c[k]]));}
+function orgPulse(patch){
+  if(!ORG_CHOSEN||!patch)return;
+  const key=`${ORG_PREFIX}_stats_v1`;
+  let cur={};try{cur=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){}
+  const next={...cur,...patch};delete next.act;
+  const changed=_pulseSig(next)!==_pulseSig(cur);
+  const actDue=!!patch.act&&Date.now()-(cur.act||0)>10*60000;   // Aktivität höchstens alle 10 Min. melden
+  if(!changed&&!actDue)return;
+  next.act=actDue?Date.now():(cur.act||0);
+  next.at=Date.now();
+  try{localStorage.setItem(key,JSON.stringify(next));}catch(e){}
+  if(FBMODE&&FBX.ready&&typeof currentUser!=='undefined'&&currentUser){
+    clearTimeout(_pulseTimer);
+    _pulseTimer=setTimeout(()=>{
+      const d={};['members','at','duty','news','sheet','act'].forEach(k=>{if(next[k]!==undefined)d[k]=next[k];});
+      FBX.fs.setDoc(fbDoc(fbp.stats()),d,{merge:true}).catch(e=>console.warn('Kennzahlen',e.code||e));
+    },1500);
   }
-  try{localStorage.setItem(`${ORG_PREFIX}_stats_v1`,JSON.stringify({members:(typeof MA!=='undefined'?MA.length:0),at:Date.now()}));}catch(e){}
 }
+function saveOrgStats(){orgPulse({members:(typeof MA!=='undefined'?MA.length:0)});}
 
 Object.assign(ACTIONS,{
   'hr-copy':p=>hrCopy(p),

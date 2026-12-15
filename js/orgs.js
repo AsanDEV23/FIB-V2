@@ -131,6 +131,33 @@ const ORG_REPORTS={
 };
 ORG_LIST.forEach(o=>{if(ORG_REPORTS[o.id])o.reports=ORG_REPORTS[o.id];});
 
+// ---------- Eigene Orgas (von Admins auf der Startseite angelegt) ----------
+// Liegen online in Firestore (portalorgs/<id>), lokal nur im Browser. Damit die Seite
+// sie ohne Wartezeit kennt, steht immer eine Kopie in portal_custom_orgs_v1.
+const CUSTOM_ORG_KEY='portal_custom_orgs_v1';
+const ORG_ID_RE=/^[a-z][a-z0-9]{1,11}$/;
+const BUILTIN_ORG_IDS=ORG_LIST.map(o=>o.id);
+function normalizeCustomOrg(o){
+  if(!o||typeof o!=='object')return null;
+  const id=String(o.id||'').toLowerCase();
+  if(!ORG_ID_RE.test(id)||BUILTIN_ORG_IDS.includes(id)||id==='portal')return null;
+  const name=String(o.name||'').trim().slice(0,60),short=String(o.short||'').trim().slice(0,8);
+  if(!name||!short)return null;
+  const color=/^#[0-9a-f]{6}$/i.test(o.color||'')?o.color:'#8e8e93';
+  const logo=/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(o.logo||'')?o.logo:'';
+  const ranks=(Array.isArray(o.ranks)?o.ranks:[]).map(r=>String(r).trim().slice(0,60)).filter(Boolean).slice(0,60);
+  const depts=(Array.isArray(o.depts)?o.depts:[]).map(d=>[String(d[0]||'').slice(0,12),String(d[1]||d[0]||'').slice(0,60)]).filter(d=>d[0]).slice(0,30);
+  return{id,short,name,color,logo,icon:'ti-building',custom:true,emoji:'⚪',
+    welcome:`Willkommen bei ${name}!`,memberWord:String(o.memberWord||'Mitglieder').slice(0,30),
+    ranks:_numberedRanks(ranks.length?ranks:['Leitung','Stellv. Leitung','Mitglied','Anwärter']),
+    depts:[],dashDepts:depts,hireDepts:depts.map(d=>d[1]),
+    src:{name,short,color,logo,memberWord:String(o.memberWord||'Mitglieder').slice(0,30),ranks,depts}};
+}
+(function loadCustomOrgs(){
+  let list=[];try{list=JSON.parse(localStorage.getItem(CUSTOM_ORG_KEY)||'[]')||[];}catch(e){}
+  (Array.isArray(list)?list:[]).forEach(raw=>{const o=normalizeCustomOrg(raw);if(o&&!ORG_LIST.some(x=>x.id===o.id))ORG_LIST.push(o);});
+})();
+
 const ORG_BY_ID=Object.fromEntries(ORG_LIST.map(o=>[o.id,o]));
 
 // Spaltenaufbau des Mitarbeiter-Sheets (Buchstaben wie in Google Sheets).
@@ -147,6 +174,8 @@ function _readChosenOrg(){
   let id='';
   try{id=(new URLSearchParams(location.search).get('org')||'').toLowerCase();}catch(e){}
   if(!id){try{id=localStorage.getItem('portal_org')||'';}catch(e){}}
+  // Als App gestartet (Startbildschirm): gleich die zuletzt genutzte Orga öffnen
+  if(!id){try{if(new URLSearchParams(location.search).get('app')==='1')id=localStorage.getItem('portal_last_org')||'';}catch(e){}}
   return ORG_BY_ID[id]?id:'';
 }
 const ORG_CHOSEN=_readChosenOrg();
@@ -154,7 +183,7 @@ const ORG_CHOSEN=_readChosenOrg();
 // nur die Orga-Auswahl (siehe main.js).
 const ORG={...ORG_BY_ID[ORG_CHOSEN||ORG_LIST[0].id]};
 const ORG_PREFIX=ORG.id;
-if(ORG_CHOSEN){try{localStorage.setItem('portal_org',ORG_CHOSEN);}catch(e){}}
+if(ORG_CHOSEN){try{localStorage.setItem('portal_org',ORG_CHOSEN);localStorage.setItem('portal_last_org',ORG_CHOSEN);}catch(e){}}
 
 // ---------- Überschreibungen durch Admins (Einstellungen → Organisation) ----------
 const ORG_CFG_KEY=`${ORG_PREFIX}_org_cfg_v1`;
@@ -243,23 +272,4 @@ function applyOrgBranding(){
   });
 }
 
-// ---------- Orga-Auswahl (Startseite des Portals) ----------
-function renderOrgPicker(){
-  const grid=document.getElementById('org-grid');if(!grid)return;
-  const last=(()=>{try{return localStorage.getItem('portal_last_org')||'';}catch(e){return'';}})();
-  grid.innerHTML=ORG_LIST.map(o=>{
-    const n=orgHasLocalData(o.id);
-    const state=(typeof FBMODE!=='undefined'&&FBMODE)?'<span class="org-state ok">Online</span>':n?`<span class="org-state ok">${n} Konto${n===1?'':'en'} eingerichtet</span>`
-                 :'<span class="org-state">Noch nicht eingerichtet</span>';
-    return`<button type="button" class="org-card${o.id===last?' last':''}" style="--c:${o.color}" data-action="org-pick" data-arg="${o.id}">
-      <span class="org-card-top">
-        <span class="org-mark${o.logo?' has-logo':''}" data-short="${o.short}">${o.logo?orgLogoHtml(o):`<i class="ti ${o.icon}"></i>`}</span>
-        <span class="org-short">${o.short}</span>
-      </span>
-      <span class="org-name">${o.name}${o.id===last?'<span class="org-last">zuletzt geöffnet</span>':''}</span>
-      <span class="org-meta"><span>${o.ranks.length} Ränge</span><span>${(o.dashDepts||[]).length} Abteilungen</span></span>
-      ${state}
-      <span class="org-go" aria-hidden="true"><i class="ti ti-chevron-right"></i></span>
-    </button>`;
-  }).join('');
-}
+// Die Orga-Auswahl (Startseite) baut js/portal.js auf.
