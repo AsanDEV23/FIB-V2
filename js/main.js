@@ -167,6 +167,7 @@ Object.assign(ACTIONS,{'org-cfg-save':saveOrgSettings,'org-cfg-reset':resetOrgSe
     loginError(FBMODE?'Keine Verbindung zur Datenbank. Bitte Internet prüfen und die Seite neu laden.':'Lokaler Browser-Speicher ist nicht verfügbar.');
     return;
   }
+  await discordHandleReturn();   // Rückkehr von der Discord-Anmeldung
   LOCAL.authApi.onAuthStateChanged(LOCAL.auth,user=>{
     if(_bootstrapping)return;
     if(user){ handleSignedIn(user); }

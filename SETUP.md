@@ -74,6 +74,41 @@ alles im lokalen Browser-Modus.
   Browser) und werden online neu angelegt. App-Daten (Klassifizierung, Berichte, Vorlagen …) lädt
   ein Admin unter **Einstellungen → Datenbank → Lokale Daten hochladen** hoch.
 
+## Discord-Login (zusätzlich zu Kennung + Passwort)
+
+Auf der Anmeldeseite erscheint „Mit Discord anmelden“, sobald eine Discord-App eingetragen ist.
+Ein Discord-Account muss vorher mit einem Portal-Account **verknüpft** werden:
+
+- selbst: einmal normal anmelden → „Mein Profil“ → **Discord verknüpfen**, oder
+- durch einen Admin: Benutzerverwaltung → Account öffnen → **Discord** → Discord-ID eintragen
+  (in Discord: Einstellungen → Erweitert → Entwicklermodus, dann Rechtsklick auf die Person → „Benutzer-ID kopieren“).
+
+Wer ein temporäres Passwort hat, muss sich zuerst einmal mit Kennung und Passwort anmelden und es ändern.
+Wenn ein Admin ein neues Passwort vergibt, endet auch eine laufende Discord-Sitzung.
+
+### 1. Discord-App anlegen (für beide Modi)
+
+1. <https://discord.com/developers/applications> → **New Application** (Name z. B. „Orga-Portal“).
+2. **OAuth2 → Redirects**: `https://asandev23.github.io/FIB-V2/` eintragen (genau die Adresse der Seite, mit `/` am Ende) und speichern.
+3. **OAuth2 → Client ID** kopieren und in `js/discord-config.js` bei `clientId` eintragen.
+
+Im **lokalen Demo-Modus** reicht das. Die Verknüpfungen liegen dann wie alles andere nur im Browser.
+
+### 2. Login-Dienst (nur im Online-Modus mit Firebase)
+
+Firebase kennt Discord nicht von sich aus. Ein kleiner, kostenloser Cloudflare Worker prüft deshalb das
+Discord-Token und meldet die Person bei Firebase an. Ohne ihn könnte jeder eine fremde Discord-ID vortäuschen.
+
+1. Firebase-Konsole → Projekteinstellungen → **Dienstkonten** → „Neuen privaten Schlüssel generieren“ (JSON-Datei; geheim halten, **nicht** ins Repository legen).
+2. <https://dash.cloudflare.com> → Workers & Pages → **Create Worker** → Inhalt von `worker/discord-login.js` einfügen → Deploy.
+3. Worker → Settings → Variables and Secrets:
+   - `FIREBASE_PROJECT_ID` = Projekt-ID (z. B. `orga-portal-12345`)
+   - `SA_CLIENT_EMAIL` = `client_email` aus der JSON-Datei
+   - `SA_PRIVATE_KEY` = `private_key` aus der JSON-Datei, **als Secret** (Typ „Secret“)
+   - `ALLOWED_ORIGIN` = `https://asandev23.github.io`
+4. Die Adresse des Workers (z. B. `https://orga-portal-discord.<name>.workers.dev`) in `js/discord-config.js` bei `loginUrl` eintragen.
+5. Die aktuellen `firestore.rules` in der Firebase-Konsole veröffentlichen (enthalten die Sammlung `discord`).
+
 ## Weitere Funktionen
 
 - **Alle Organisationen** (Admins): Übersicht über alle Orgas mit Mitarbeiterzahl, Accounts,

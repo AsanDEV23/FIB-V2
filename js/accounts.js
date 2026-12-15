@@ -55,6 +55,7 @@ function renderProfileInto(prefix,username,profile,roles,extraInfo){
 function renderMyProfile(){
   if(!currentUser)return;
   renderProfileInto('mp',currentUser,currentProfile,currentRoles);
+  if(typeof discordRenderMyProfile==='function')discordRenderMyProfile();
 }
 
 // ===================== PROFIL SELBST BEARBEITEN =====================
@@ -186,6 +187,7 @@ function openProfileModal(username){
   show('pm-delete-btn',username!==currentUser);
   $('pm-codebox').innerHTML='';
   openModal('profile-modal');
+  if(typeof discordRenderPm==='function')discordRenderPm();
 }
 
 // Lokalen Login anlegen (die Admin-Sitzung bleibt bestehen)

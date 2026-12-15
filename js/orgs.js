@@ -217,7 +217,7 @@ function applyOrgBranding(){
   document.querySelectorAll('[data-org]').forEach(el=>{const v=map[el.dataset.org];if(v!=null)el.textContent=v;});
   document.querySelectorAll('[data-org-icon]').forEach(el=>{el.className='ti '+ORG.icon;});
   // Logos: Embleme und Discord-Avatar zeigen das Orga-Logo, sonst das Kürzel
-  if(ORG.logo){
+  if(ORG.logo&&ORG_CHOSEN){   // ohne gewählte Orga bleibt das Portal-Logo
     document.querySelectorAll('.emblem:not(.no-logo),.dc-avatar').forEach(el=>{
       el.classList.add('has-logo');
       el.innerHTML=`<img src="${ORG.logo}" alt="${ORG.short}">`;
