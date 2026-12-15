@@ -100,11 +100,15 @@ Firebase kennt Discord nicht von sich aus. Ein kleiner, kostenloser Cloudflare W
 Discord-Token und meldet die Person bei Firebase an. Ohne ihn könnte jeder eine fremde Discord-ID vortäuschen.
 
 1. Firebase-Konsole → Projekteinstellungen → **Dienstkonten** → „Neuen privaten Schlüssel generieren“ (JSON-Datei; geheim halten, **nicht** ins Repository legen).
-2. <https://dash.cloudflare.com> → Workers & Pages → **Create Worker** → Inhalt von `worker/discord-login.js` einfügen → Deploy.
+2. Worker anlegen – **nicht** über „Hochladen“/„Upload your static files“ (das ist nur für Webseiten-Dateien):
+   1. <https://dash.cloudflare.com> → **Workers & Pages** → **Erstellen** (Create).
+   2. **„Mit Hello World! beginnen“** (Start with Hello World!) wählen → Name z. B. `orga-portal-discord` → **Bereitstellen** (Deploy).
+   3. Danach **„Code bearbeiten“** (Edit code) → im Editor den ganzen Beispielcode löschen → den kompletten Inhalt von
+      [`worker/discord-login.js`](worker/discord-login.js) einfügen (auf GitHub: Datei öffnen → „Raw“ → alles kopieren) → **Bereitstellen** (Deploy).
 3. Worker → Settings → Variables and Secrets:
-   - `FIREBASE_PROJECT_ID` = Projekt-ID (z. B. `orga-portal-12345`)
+   - `FIREBASE_PROJECT_ID` = `orga-portal`
    - `SA_CLIENT_EMAIL` = `client_email` aus der JSON-Datei
-   - `SA_PRIVATE_KEY` = `private_key` aus der JSON-Datei, **als Secret** (Typ „Secret“)
+   - `SA_PRIVATE_KEY` = `private_key` aus der JSON-Datei (der ganze Text von `-----BEGIN PRIVATE KEY-----` bis `-----END PRIVATE KEY-----\n`, ohne Anführungszeichen), **als Secret** (Typ „Secret“)
    - `ALLOWED_ORIGIN` = `https://asandev23.github.io`
 4. Die Adresse des Workers (z. B. `https://orga-portal-discord.<name>.workers.dev`) in `js/discord-config.js` bei `loginUrl` eintragen.
 5. Die aktuellen `firestore.rules` in der Firebase-Konsole veröffentlichen (enthalten die Sammlung `discord`).
