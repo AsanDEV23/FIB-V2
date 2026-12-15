@@ -301,6 +301,7 @@ function renderTasks(){
   if(hasRole('hr*')){const r=radarItems();const p=r.filter(x=>x.kind==='promo').length,pr=r.filter(x=>x.kind==='prob').length;
     if(pr)t.push({icon:'ti-hourglass',text:`${pr} Probezeit${pr>1?'en':''} enden bald`,sub:'Siehe Radar'});
     if(p)t.push({icon:'ti-trending-up',text:`${p} Beförderung${p>1?'en':''} fällig`,sub:'Siehe Radar'});}
+  if(typeof tkTasks==='function')t.push(...tkTasks());
   const s=myShift();
   if(s&&Date.now()-s.at>10*36e5)t.push({icon:'ti-clock-exclamation',text:'Seit über 10 Stunden im Dienst',sub:'Ausstempeln vergessen?',late:true,action:'duty-toggle',btn:'Beenden'});
   setOb('dash-tasks-count',t.length?String(t.length):'');
