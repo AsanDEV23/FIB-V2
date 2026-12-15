@@ -13,6 +13,6 @@
 //
 // Client-ID und Worker-Adresse sind keine Geheimnisse und dürfen öffentlich sein.
 const DISCORD_CONFIG={
-  clientId:null,   // z. B. '123456789012345678'
+  clientId:'1582260063085527062',
   loginUrl:null    // z. B. 'https://orga-portal-discord.<name>.workers.dev'
 };
