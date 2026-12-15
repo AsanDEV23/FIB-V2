@@ -996,3 +996,16 @@ code.pw{font-family:var(--mono);font-size:13.5px;color:var(--g);background:var(-
   .rep-meta{display:none;}
 }
 #dlg{z-index:600;} /* Rückfragen auch über Start-/Anmeldebildschirm */
+
+/* ===== 18. Portal-Logo ===== */
+.portal-mark.has-logo{width:32px;height:32px;background:none;border-radius:0;}
+.portal-mark.has-logo img{width:100%;height:100%;object-fit:contain;display:block;}
+.portal-hero-logo{display:block;width:168px;height:168px;object-fit:contain;margin:6px 0 18px;filter:drop-shadow(0 8px 24px rgba(0,0,0,.35));}
+@media (max-width:640px){.portal-hero-logo{width:132px;height:132px;}}
+
+/* ===== 19. Discord-Login ===== */
+.login-or{display:flex;align-items:center;gap:12px;margin:14px 0;color:var(--mu);font-size:12.5px;}
+.login-or::before,.login-or::after{content:"";flex:1;height:1px;background:var(--bd);}
+.btn.dc-btn{background:#5865f2;border-color:#5865f2;color:#fff;}
+.btn.dc-btn:hover{background:#4752c4;border-color:#4752c4;}
+.dc-row .btn{margin-left:auto;}

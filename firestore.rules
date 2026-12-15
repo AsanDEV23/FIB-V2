@@ -19,10 +19,14 @@ service cloud.firestore {
 
     // ---------- Hilfsfunktionen ----------
     function orgIds() { return ['fib', 'lspd', 'sahp', 'li', 'ems', 'ng', 'gov']; }
-    function signedIn() { return request.auth != null && request.auth.token.email != null; }
+    // Discord-Anmeldung: Der Login-Dienst (worker/discord-login.js) setzt die Kennung
+    // und den Login-Schlüssel als Claims "pu"/"pk" ins Token. Sonst aus der E-Mail.
+    function viaDiscord() { return request.auth != null && request.auth.token.get('pu', null) is string; }
+    function signedIn() { return request.auth != null && (viaDiscord() || request.auth.token.get('email', null) is string); }
     function localPart() { return request.auth.token.email.split('@')[0]; }
-    function uname() { return localPart().split('[+]')[0]; }
-    function ukey() { return localPart().split('[+]').size() > 1 ? localPart().split('[+]')[1] : ''; }
+    function uname() { return viaDiscord() ? request.auth.token.pu : localPart().split('[+]')[0]; }
+    function ukey() { return viaDiscord() ? request.auth.token.get('pk', '')
+      : (localPart().split('[+]').size() > 1 ? localPart().split('[+]')[1] : ''); }
 
     function loginPath(u) { return /databases/$(database)/documents/login/$(u); }
     function adminPath(u) { return /databases/$(database)/documents/admins/$(u); }
@@ -92,6 +96,17 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mustChange'])
         && request.resource.data.mustChange == false;
       allow delete: if isAdmin();
+    }
+
+    // Discord-Verknüpfung: discord/<discord-id> = {u: kennung, at}
+    // Selbst verknüpfen/trennen oder durch einen Admin.
+    match /discord/{id} {
+      allow get: if active();
+      allow list: if isAdmin() || (active() && resource.data.u == uname());
+      allow create: if active() && (isAdmin() || request.resource.data.u == uname())
+        && request.resource.data.keys().hasOnly(['u', 'at', 'name']);
+      allow update: if isAdmin() && request.resource.data.keys().hasOnly(['u', 'at', 'name']);
+      allow delete: if isAdmin() || (active() && resource.data.u == uname());
     }
 
     match /admins/{u} {

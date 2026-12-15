@@ -104,6 +104,8 @@ window.addEventListener('storage',e=>{
   else if(email&&email!==cur)location.reload();
  }
 });
+// Lokale Sitzung für einen bestehenden Login setzen (Discord-Anmeldung im lokalen Modus)
+function localSignInAs(email){_refresh();if(!LOCAL._authUsers[email])throw _err('auth/user-not-found');LOCAL.auth.currentUser={email};localStorage.setItem(LOCAL_SESSION_KEY,email);_authNotify(LOCAL.auth);}
 function localDoc(col,id){return LOCAL.storeApi.doc(LOCAL.db,col,id);}
 function localLoginAddress(username,key){return `${username}+${key}@${FBMODE?(FIREBASE_CONFIG.authDomain||FIREBASE_CONFIG.projectId+'.firebaseapp.com'):'fib.local'}`;}
 function usernameFromLocalAddress(user){const local=(user&&user.email||'').split('@')[0]||'';const [username,key]=local.split('+');return{username:(username||'').toLowerCase(),key:key||''};}

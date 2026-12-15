@@ -1,5 +1,7 @@
 // Orga-Portal · lokale Demo-Anmeldung, Rollen, Topbar
 //
+// Anmeldung mit Zugangskennung + Passwort oder mit Discord (js/discord.js).
+//
 // Ablauf:
 //   fib_login/<kennung>    {key}                    öffentlich lesbar (nur einzeln, keine Liste)
 //   fib_users/<kennung>    {roles, authKey, mustChange}   nur für sich selbst + Admins
@@ -78,6 +80,7 @@ function setAuthMode(mode){
   $('login-screen').querySelector('.login-title').textContent=boot?'Einrichten':'Anmelden';
   $('login-pass').autocomplete=boot?'new-password':'current-password';
   setLoginBusy(false);
+  if(typeof discordUpdateLoginUi==='function')discordUpdateLoginUi();
 }
 
 async function doLogin(){
@@ -136,12 +139,21 @@ async function doBootstrap(user,pass){
   }finally{ _bootstrapping=false; setLoginBusy(false); }
 }
 
+// Kennung + Login-Schlüssel der Sitzung: aus der Login-Adresse oder (Discord, online)
+// aus den Claims des Anmeldetokens
+async function authIdentity(fbUser){
+  if(fbUser&&!fbUser.email&&FBMODE&&fbUser.getIdTokenResult){
+    try{const c=(await fbUser.getIdTokenResult()).claims||{};return{username:String(c.pu||'').toLowerCase(),key:String(c.pk||'')};}
+    catch(e){console.warn('Token-Claims',e);}
+  }
+  return usernameFromLocalAddress(fbUser);
+}
 let _handlingSignIn=false;
 async function handleSignedIn(fbUser){
   if(_handlingSignIn)return;
   _handlingSignIn=true;
   try{
-    const {username,key}=usernameFromLocalAddress(fbUser);
+    const {username,key}=await authIdentity(fbUser);
     let acc=null;
     try{ acc=await loadAccount(username); }catch(e){ acc=null; }
     if(FBMODE&&!acc){
@@ -169,6 +181,7 @@ async function completeLogin(){
   if(currentProfile.themeColor){ setCol(currentProfile.themeColor); sv2('colpick',currentProfile.themeColor); }
   await orgCfgSync();
   showApp();
+  if(typeof discordAfterLogin==='function')discordAfterLogin();
 }
 
 function showLogin(){
@@ -238,6 +251,8 @@ async function submitPasswordChange(){
 
 // Eigenes Passwort ändern (Mein Profil)
 async function changeOwnPassword(){
+  const su=LOCAL.auth.currentUser;
+  if(FBMODE&&su&&!su.email){uiAlert('Du bist mit Discord angemeldet. Um dein Passwort zu ändern, melde dich einmal mit Zugangskennung und Passwort an.');return;}
   const cur=await uiPrompt('Aktuelles Passwort eingeben:',{title:'Passwort ändern',inputType:'password',okText:'Weiter'});
   if(cur===null)return;
   const nw=await uiPrompt('Neues Passwort (mindestens 8 Zeichen):',{title:'Passwort ändern',inputType:'password',minLength:8,okText:'Weiter'});

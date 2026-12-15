@@ -8,6 +8,7 @@
 <title>Orga-Portal · Personalabteilung</title>
 <script>/* Theme vor dem ersten Zeichnen setzen (kein Aufblitzen) */try{var t=localStorage.getItem('portal_theme')||localStorage.getItem('fib_theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 <meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" href="assets/icons/portal-64.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,18 +16,19 @@
 <!-- Schrift und Icons liegen lokal im Repository (assets/vendor); fehlen sie, wird das CDN genutzt -->
 <link rel="stylesheet" href="assets/vendor/inter/inter.css" onerror="this.onerror=null;this.href='https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap'">
 <link rel="stylesheet" href="assets/vendor/tabler-icons/tabler-icons.min.css" onerror="this.onerror=function(){document.documentElement.classList.add('no-icons')};this.href='https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css'">
-<link rel="stylesheet" href="css/style.css?v=20261214-6">
+<link rel="stylesheet" href="css/style.css?v=20261215-1">
 </head>
 <body>
 
 <!-- ===================== ORGA-AUSWAHL ===================== -->
 <div id="org-screen" class="fullscreen org-screen" hidden>
   <header class="org-top">
-    <div class="portal-brand"><span class="portal-mark"><i class="ti ti-building-community"></i></span><span><b>Orga-Portal</b><span class="muted small" data-org="server">GrandRP DE01</span></span></div>
+    <div class="portal-brand"><span class="portal-mark has-logo"><img src="assets/logos/portal.png" alt=""></span><span><b>Orga-Portal</b><span class="muted small" data-org="server">GrandRP DE01</span></span></div>
     <button type="button" class="btn icon ghost" data-action="theme" title="Hell / Dunkel umschalten" aria-label="Hell / Dunkel umschalten"><i class="ti ti-sun theme-light-icon"></i><i class="ti ti-moon theme-dark-icon"></i></button>
   </header>
   <main class="org-main">
     <div class="org-hero">
+      <img class="portal-hero-logo" src="assets/logos/portal.png" alt="GrandRP DE01 Orga-Portal" width="168" height="168">
       <h1>Organisation auswählen</h1>
       <p>Personalverwaltung der Fraktionen auf GrandRP DE01. Jede Organisation hat eigene Konten und Daten.</p>
     </div>
@@ -37,7 +39,7 @@
 
 <!-- ===================== START / LADEN ===================== -->
 <div id="boot-screen" class="fullscreen center-screen">
-  <div class="boot"><div class="emblem lg"><span data-org="short"></span></div><span class="spinner"></span></div>
+  <div class="boot"><div class="emblem lg has-logo"><img src="assets/logos/portal.png" alt=""></div><span class="spinner"></span></div>
 </div>
 
 <!-- ===================== LOGIN ===================== -->
@@ -85,6 +87,10 @@
 
       <div class="login-err" id="login-err" role="alert"></div>
       <button type="button" class="btn ok block lg" id="login-btn" data-action="login"><i class="ti ti-login"></i> Anmelden</button>
+      <div id="dc-login-wrap" hidden>
+        <div class="login-or"><span>oder</span></div>
+        <button type="button" class="btn block lg dc-btn" data-action="dc-login"><i class="ti ti-brand-discord"></i> Mit Discord anmelden</button>
+      </div>
       <p class="login-foot">Kein Account? Wende dich an die Administration deiner Orga.</p>
       <button type="button" class="btn ghost block auth-mobile-only" data-action="org-switch"><i class="ti ti-arrows-exchange"></i> Andere Organisation wählen</button>
     </form>
@@ -960,6 +966,7 @@
 <section class="view" id="v-profil">
   <div class="mh"><div><h1>Mein Profil</h1><p class="mh-sub">Deine Angaben und Ausbildungen</p></div>
     <div class="pan-tools">
+      <button class="btn sm" id="mp-dc-btn" data-action="dc-link" hidden><i class="ti ti-brand-discord"></i> Discord verknüpfen</button>
       <button class="btn sm" data-action="own-password"><i class="ti ti-key"></i> Passwort ändern</button>
       <button class="btn sm ok" data-action="self-edit"><i class="ti ti-edit"></i> Profil bearbeiten</button>
     </div>
@@ -1082,6 +1089,7 @@
     <div class="brow">
       <button class="btn sm" data-action="official-edit"><i class="ti ti-edit"></i> Offizielle Daten</button>
       <button class="btn sm" data-action="edit-roles"><i class="ti ti-shield-lock"></i> Rollen ändern</button>
+      <button class="btn sm" id="pm-dc-btn" data-action="dc-admin-link" hidden><i class="ti ti-brand-discord"></i> Discord</button>
       <button class="btn sm warn" data-action="temp-password"><i class="ti ti-key"></i> <span id="pm-temppass-label">Neues Passwort vergeben</span></button>
       <button class="btn sm danger" id="pm-delete-btn" data-action="delete-user"><i class="ti ti-trash"></i> Account löschen</button>
     </div>
@@ -1188,23 +1196,25 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/orgs.js?v=20261214-6"></script>
-<script src="js/data.js?v=20261214-6"></script>
-<script src="js/util.js?v=20261214-6"></script>
-<script src="js/firebase-config.js?v=20261214-6"></script>
-<script src="js/fbmode.js?v=20261214-6"></script>
-<script src="js/audit.js?v=20261214-6"></script>
-<script src="js/local.js?v=20261214-6"></script>
-<script src="js/store.js?v=20261214-6"></script>
-<script src="js/auth.js?v=20261214-6"></script>
-<script src="js/accounts.js?v=20261214-6"></script>
-<script src="js/personal.js?v=20261214-6"></script>
-<script src="js/hr.js?v=20261214-6"></script>
-<script src="js/klassifizierung.js?v=20261214-6"></script>
-<script src="js/departments.js?v=20261214-6"></script>
-<script src="js/features.js?v=20261214-6"></script>
-<script src="js/ui.js?v=20261214-6"></script>
-<script src="js/main.js?v=20261214-6"></script>
+<script src="js/orgs.js?v=20261215-1"></script>
+<script src="js/data.js?v=20261215-1"></script>
+<script src="js/util.js?v=20261215-1"></script>
+<script src="js/firebase-config.js?v=20261215-1"></script>
+<script src="js/fbmode.js?v=20261215-1"></script>
+<script src="js/audit.js?v=20261215-1"></script>
+<script src="js/local.js?v=20261215-1"></script>
+<script src="js/store.js?v=20261215-1"></script>
+<script src="js/auth.js?v=20261215-1"></script>
+<script src="js/accounts.js?v=20261215-1"></script>
+<script src="js/discord-config.js?v=20261215-1"></script>
+<script src="js/discord.js?v=20261215-1"></script>
+<script src="js/personal.js?v=20261215-1"></script>
+<script src="js/hr.js?v=20261215-1"></script>
+<script src="js/klassifizierung.js?v=20261215-1"></script>
+<script src="js/departments.js?v=20261215-1"></script>
+<script src="js/features.js?v=20261215-1"></script>
+<script src="js/ui.js?v=20261215-1"></script>
+<script src="js/main.js?v=20261215-1"></script>
 </body>
 </html>
 

@@ -174,7 +174,7 @@ function clearFieldError(el){
   if(!el||!el.classList)return;
   el.classList.remove('invalid');
   const m=el.parentElement&&el.parentElement.querySelector(':scope > .field-err');
-  if(m)m.remove();
+  if(m){if(m.id)m.textContent='';else m.remove();}   // feste Fehlerfelder (z. B. #dlg-err) nur leeren
 }
 function requireFields(list){
   let ok=true,first=null;
