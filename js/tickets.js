@@ -277,7 +277,7 @@ function tkBotConnect(){
   if(!saved||saved.state!==p.get('state'))return;   // gehört nicht zum Report-Bot
   try{sessionStorage.removeItem(TKB_STATE);}catch(e){}
   const code=p.get('code')||'',err=p.get('error')||'';
-  ['code','state','guild_id','permissions','error','error_description'].forEach(k=>p.delete(k));
+  ['code','state','guild_id','permissions','error','error_description','iss'].forEach(k=>p.delete(k));
   const rest=p.toString();history.replaceState(null,'',location.pathname+(rest?'?'+rest:''));
   if(err)_tkBotPending={error:err==='access_denied'?'Hinzufügen des Bots abgebrochen.':'Discord meldet einen Fehler: '+err};
   else if(Date.now()-saved.at>15*60*1000)_tkBotPending={error:'Die Discord-Verbindung ist abgelaufen. Bitte erneut versuchen.'};
@@ -286,7 +286,8 @@ function tkBotConnect(){
 const TKB_ERRORS={'bot-not-configured':'Im Login-Dienst (Cloudflare) fehlen noch DISCORD_CLIENT_SECRET und DISCORD_BOT_TOKEN – siehe SETUP.md, Abschnitt „Report-Bot“.',
   'invalid-code':'Discord hat die Freigabe nicht bestätigt (abgelaufen oder Redirect-Adresse passt nicht). Bitte erneut versuchen.',
   'no-guild':'Es wurde kein Server ausgewählt.','discord':'Der Bot konnte auf dem Server nichts anlegen. Hat er die Rechte (Kanäle/Rollen/Webhooks verwalten)?',
-  'origin':'Der Login-Dienst erlaubt diese Seite nicht (ALLOWED_ORIGIN).','method':'Der Login-Dienst ist veraltet – bitte worker/discord-login.js neu einspielen.'};
+  'origin':'Der Login-Dienst erlaubt diese Seite nicht (ALLOWED_ORIGIN).',
+  'invalid-token':'Beim Cloudflare-Worker läuft noch die alte Version ohne Report-Bot. Bitte den Worker neu bereitstellen (Einstellungen → Build mit GitHub verbinden, Stammverzeichnis „worker“) und es dann erneut versuchen. Prüfen: Worker-Adresse im Browser öffnen – dort muss „version“ stehen.','method':'Der Login-Dienst ist veraltet – bitte worker/discord-login.js neu einspielen.'};
 // Nach der Rückkehr: Kanäle und Webhooks anlegen lassen und speichern (nur Admins)
 async function tkBotResume(){
   const pend=_tkBotPending;if(!pend)return;_tkBotPending=null;
