@@ -139,6 +139,13 @@ service cloud.firestore {
         && request.resource.data.v is string && request.resource.data.v.size() <= 20000;
     }
 
+    // Report-Bot (gemeinsamer Discord-Server für Meldungen): angemeldete Nutzer lesen, Admins schreiben
+    match /portal/reportbot {
+      allow get: if signedIn();
+      allow write: if isAdmin() && request.resource.data.keys().hasOnly(['v', 'at', 'by'])
+        && request.resource.data.v is string && request.resource.data.v.size() <= 20000;
+    }
+
     // Von Admins angelegte Organisationen (öffentlich lesbar, damit die Startseite sie kennt)
     match /portalorgs/{id} {
       allow read: if true;

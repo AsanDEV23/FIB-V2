@@ -21,7 +21,7 @@ keine Fehler in der Konsole.
 
 - `js/orgs.js` – alle Organisationen (Name, Farbe, Logo, Ränge, Abteilungen, Sheet), eigene Orgas aus `portal_custom_orgs_v1`
 - `js/portal.js` – Startseite/Orga-Auswahl (Discord, „Weiter als“, Kennzahlen, Hinweis, Sortieren, neue Orga, Admin-Übersicht)
-- `js/tickets.js` – Meldungen & Support auf der Startseite (für alle Orgas, in denen man angemeldet ist; Discord-Embeds; online je Meldung ein Dokument unter `orgs/<orga>/tickets`, lokal `<orga>_tickets_v1`). In der App nur Zähler/Aufgaben, Menüpunkt führt zur Startseite.
+- `js/tickets.js` – Meldungen & Support auf der Startseite (für alle Orgas, in denen man angemeldet ist; Discord über einen gemeinsamen Report-Bot-Server, Einstellungen in `portal/reportbot` bzw. `portal_reportbot_v1`; online je Meldung ein Dokument unter `orgs/<orga>/tickets`, lokal `<orga>_tickets_v1`). In der App nur Zähler/Aufgaben, Menüpunkt führt zur Startseite.
 - `js/local.js` – lokaler Browser-Speicher, Konten, Abgleich globaler Admins über alle Orgas
 - `js/store.js` – App-Daten und Google-Sheet-Abgleich (Spalten je Orga einstellbar)
 - `assets/logos/<orga>.png` – Orga-Logos

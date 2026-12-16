@@ -16,7 +16,7 @@
 <!-- Schrift und Icons liegen lokal im Repository (assets/vendor); fehlen sie, wird das CDN genutzt -->
 <link rel="stylesheet" href="assets/vendor/inter/inter.css" onerror="this.onerror=null;this.href='https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap'">
 <link rel="stylesheet" href="assets/vendor/tabler-icons/tabler-icons.min.css" onerror="this.onerror=function(){document.documentElement.classList.add('no-icons')};this.href='https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css'">
-<link rel="stylesheet" href="css/style.css?v=20261215-10">
+<link rel="stylesheet" href="css/style.css?v=20261216-1">
 </head>
 <body>
 
@@ -46,6 +46,7 @@
       <button type="button" class="btn sm ghost" data-action="pick-banner"><i class="ti ti-speakerphone"></i> Hinweis bearbeiten</button>
       <button type="button" class="btn sm ghost" id="org-edit-btn" data-action="pick-edit"><i class="ti ti-arrows-sort"></i> Orgas sortieren / ausblenden</button>
       <button type="button" class="btn sm ghost" data-action="pick-new"><i class="ti ti-plus"></i> Neue Organisation</button>
+      <button type="button" class="btn sm ghost" data-action="tk-bot"><i class="ti ti-robot"></i> Report-Bot</button>
     </div>
     <div class="org-grid" id="org-grid"></div>
     <p class="org-empty muted" id="org-empty" hidden>Keine Organisation gefunden.</p>
@@ -92,6 +93,32 @@
     <div class="modal-foot">
       <button class="btn ghost" data-action="close-modal" data-arg="hub-banner-modal">Abbrechen</button>
       <button class="btn ok" data-action="pick-banner-save"><i class="ti ti-check"></i> Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- Startseite: Report-Bot (Admins) -->
+<div class="modal-bg" id="tkbot-modal" role="dialog" aria-modal="true" aria-labelledby="tkbot-h">
+  <div class="modal wide">
+    <h2 id="tkbot-h"><i class="ti ti-robot"></i> Report-Bot (Discord)</h2>
+    <p class="muted small">Alle Meldungen aus allen Orgas laufen auf einem eigenen Discord-Server zusammen. Lege dort für den Bot einen Webhook an (Kanal bearbeiten → Integrationen → Webhooks → Neuer Webhook → URL kopieren). Optional bekommt jede Orga einen eigenen Kanal und eine eigene Rolle – leer heißt: Standard verwenden.</p>
+    <div class="ir">
+      <div class="f"><label class="fl" for="tkb-name">Name des Bots</label><input class="fi" id="tkb-name" maxlength="80" placeholder="Orga-Portal Meldungen"></div>
+      <div class="f"><label class="fl" for="tkb-avatar">Profilbild (Link, optional)</label><input class="fi mono" id="tkb-avatar" placeholder="https://…/bild.png" spellcheck="false" autocomplete="off"></div>
+    </div>
+    <div class="ir">
+      <div class="f"><label class="fl" for="tkb-hook">Standard-Kanal (Webhook)</label><input class="fi mono" id="tkb-hook" placeholder="https://discord.com/api/webhooks/…" spellcheck="false" autocomplete="off"></div>
+      <div class="f"><label class="fl" for="tkb-ping">Standard-Rolle anpingen (Rollen-ID)</label><input class="fi mono" id="tkb-ping" placeholder="z. B. 123456789012345678" inputmode="numeric" autocomplete="off"></div>
+    </div>
+    <label class="check-row"><input type="checkbox" id="tkb-status" checked> Status-Änderungen (In Bearbeitung, Erledigt, Abgelehnt) ebenfalls posten</label>
+    <h3 class="form-section">Je Organisation (optional)</h3>
+    <div class="tbl-wrap"><table class="tbl tkb-tbl"><thead><tr><th>Orga</th><th>Eigener Kanal (Webhook)</th><th>Eigene Rolle (ID)</th></tr></thead><tbody id="tkb-orgs"></tbody></table></div>
+    <p class="muted small">Rollen-ID: in Discord Entwicklermodus an → Rechtsklick auf die Rolle → „Rollen-ID kopieren“. Angepingt wird nur bei neuen Meldungen.</p>
+    <div class="modal-foot">
+      <button class="btn ghost" data-action="tk-bot-test"><i class="ti ti-send"></i> Testnachricht</button>
+      <span class="grow"></span>
+      <button class="btn ghost" data-action="close-modal" data-arg="tkbot-modal">Abbrechen</button>
+      <button class="btn ok" data-action="tk-bot-save"><i class="ti ti-check"></i> Speichern</button>
     </div>
   </div>
 </div>
@@ -1131,10 +1158,6 @@
           <div class="f"><label class="fl" for="org-cfg-webhook-news">Webhook für Ankündigungen (optional)</label><input class="fi mono" id="org-cfg-webhook-news" placeholder="leer = HR-Webhook" spellcheck="false" autocomplete="off"></div>
         </div>
         <div class="ir">
-          <div class="f"><label class="fl" for="org-cfg-webhook-tk">Webhook für Meldungen (optional)</label><input class="fi mono" id="org-cfg-webhook-tk" placeholder="leer = HR-Webhook" spellcheck="false" autocomplete="off"></div>
-          <div class="f"><label class="fl" for="org-cfg-tk-ping">Discord-Rolle bei neuen Meldungen anpingen (Rollen-ID)</label><input class="fi mono" id="org-cfg-tk-ping" placeholder="z. B. 123456789012345678" spellcheck="false" autocomplete="off" inputmode="numeric"></div>
-        </div>
-        <div class="ir">
           <div class="f"><label class="fl" for="org-cfg-promo">Beförderungs-Radar ab (Tage seit Beförderung)</label><input class="fi" id="org-cfg-promo" type="number" min="1" max="365"></div>
           <div class="f"><label class="fl" for="org-cfg-inactive">Inaktiv ab (Tage ohne Dienst)</label><input class="fi" id="org-cfg-inactive" type="number" min="1" max="365"></div>
           <div class="f"><label class="fl" for="org-cfg-idle">Automatisch abmelden nach (Minuten, 0 = nie)</label><input class="fi" id="org-cfg-idle" type="number" min="0" max="1440"></div>
@@ -1488,28 +1511,28 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/orgs.js?v=20261215-10"></script>
-<script src="js/data.js?v=20261215-10"></script>
-<script src="js/util.js?v=20261215-10"></script>
-<script src="js/firebase-config.js?v=20261215-10"></script>
-<script src="js/fbmode.js?v=20261215-10"></script>
-<script src="js/audit.js?v=20261215-10"></script>
-<script src="js/local.js?v=20261215-10"></script>
-<script src="js/store.js?v=20261215-10"></script>
-<script src="js/auth.js?v=20261215-10"></script>
-<script src="js/accounts.js?v=20261215-10"></script>
-<script src="js/discord-config.js?v=20261215-10"></script>
-<script src="js/discord.js?v=20261215-10"></script>
-<script src="js/personal.js?v=20261215-10"></script>
-<script src="js/hr.js?v=20261215-10"></script>
-<script src="js/klassifizierung.js?v=20261215-10"></script>
-<script src="js/departments.js?v=20261215-10"></script>
-<script src="js/features.js?v=20261215-10"></script>
-<script src="js/ui.js?v=20261215-10"></script>
-<script src="js/extras.js?v=20261215-10"></script>
-<script src="js/portal.js?v=20261215-10"></script>
-<script src="js/tickets.js?v=20261215-10"></script>
-<script src="js/main.js?v=20261215-10"></script>
+<script src="js/orgs.js?v=20261216-1"></script>
+<script src="js/data.js?v=20261216-1"></script>
+<script src="js/util.js?v=20261216-1"></script>
+<script src="js/firebase-config.js?v=20261216-1"></script>
+<script src="js/fbmode.js?v=20261216-1"></script>
+<script src="js/audit.js?v=20261216-1"></script>
+<script src="js/local.js?v=20261216-1"></script>
+<script src="js/store.js?v=20261216-1"></script>
+<script src="js/auth.js?v=20261216-1"></script>
+<script src="js/accounts.js?v=20261216-1"></script>
+<script src="js/discord-config.js?v=20261216-1"></script>
+<script src="js/discord.js?v=20261216-1"></script>
+<script src="js/personal.js?v=20261216-1"></script>
+<script src="js/hr.js?v=20261216-1"></script>
+<script src="js/klassifizierung.js?v=20261216-1"></script>
+<script src="js/departments.js?v=20261216-1"></script>
+<script src="js/features.js?v=20261216-1"></script>
+<script src="js/ui.js?v=20261216-1"></script>
+<script src="js/extras.js?v=20261216-1"></script>
+<script src="js/portal.js?v=20261216-1"></script>
+<script src="js/tickets.js?v=20261216-1"></script>
+<script src="js/main.js?v=20261216-1"></script>
 </body>
 </html>
 

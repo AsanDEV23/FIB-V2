@@ -60,6 +60,7 @@ function tkStart(){tkStartFor([{org:ORG.id,handler:hasRole('tickets'),leader:has
 // Auf der Startseite: alle Orgas, in denen man angemeldet ist
 function tkPickerStart(){
   const ctx=Object.keys(PICK.sessions||{}).filter(o=>ORG_BY_ID[o]&&PICK.sessions[o]===PICK.me).map(o=>({org:o,handler:PICK.admin||_rolesHandler(PICK.roles[o]),leader:PICK.admin||_rolesLeader(PICK.roles[o])}));
+  _tkBot=null;
   tkStartFor(ctx,PICK.me,PICK.me,'picker');
   // Aus der App über „Meldungen & Support“ gekommen → zum Bereich springen
   let f='';try{f=sessionStorage.getItem('portal_tk_focus')||'';sessionStorage.removeItem('portal_tk_focus');}catch(e){}
@@ -144,25 +145,95 @@ function tkAudit(o,text){
   try{const k=`${o}_audit_v1`,l=JSON.parse(localStorage.getItem(k)||'[]');l.push(e);if(l.length>AUDIT_MAX)l.splice(0,l.length-AUDIT_MAX);localStorage.setItem(k,JSON.stringify(l));}catch(err){}
 }
 
-// ===================== DISCORD =====================
-// Webhook und Rollen-Ping der Orga (Einstellungen → Organisation)
-async function tkOrgCfg(o){
-  if(typeof ORG_CHOSEN!=='undefined'&&ORG_CHOSEN===o)return{hook:ORG.webhookTickets||ORG.webhook||'',ping:ORG.ticketPing||''};
-  let c={};
-  if(FBMODE){try{const d=await _fbTry(_fbGet(fbp.cfg(o)));if(d&&typeof d.v==='string')c=JSON.parse(d.v)||{};}catch(e){}}
-  else{try{c=JSON.parse(localStorage.getItem(`${o}_org_cfg_v1`)||'{}')||{};}catch(e){}}
-  return{hook:c.webhookTickets||c.webhook||_tkOrg(o).webhook||'',ping:c.ticketPing||''};
+// ===================== DISCORD: REPORT-BOT =====================
+// Ein gemeinsamer Discord-Server für alle Orgas. Der Admin stellt auf der Startseite ein:
+// Name/Bild des Bots, Standard-Kanal (Webhook) und Rolle sowie optional je Orga einen
+// eigenen Kanal/eine eigene Rolle. Gespeichert lokal in portal_reportbot_v1, online in portal/reportbot.
+const TKB_KEY='portal_reportbot_v1';
+let _tkBot=null;
+function _tkBotNorm(c){
+  c=c&&typeof c==='object'?c:{};
+  const orgs={};Object.entries(c.orgs&&typeof c.orgs==='object'?c.orgs:{}).forEach(([k,v])=>{if(v&&(v.hook||v.ping))orgs[k]={hook:String(v.hook||''),ping:String(v.ping||'')};});
+  return{name:String(c.name||'Orga-Portal Meldungen').slice(0,80),avatar:String(c.avatar||''),hook:String(c.hook||''),ping:String(c.ping||''),status:c.status!==false,orgs};
 }
-async function tkDiscord(o,embed,ping){
+async function tkBotLoad(force){
+  if(_tkBot&&!force)return _tkBot;
+  let c=null;
+  if(FBMODE){try{await initFirebaseMode();const d=await _fbTry(_fbGet('portal/reportbot'));if(d&&typeof d.v==='string')c=JSON.parse(d.v);}catch(e){console.warn('Report-Bot',e.code||e);}}
+  else{try{c=JSON.parse(localStorage.getItem(TKB_KEY)||'null');}catch(e){}}
+  _tkBot=_tkBotNorm(c);return _tkBot;
+}
+async function tkBotSave(c){
+  c=_tkBotNorm(c);
+  if(FBMODE){await initFirebaseMode();await FBX.fs.setDoc(fbDoc('portal/reportbot'),{v:JSON.stringify(c),at:Date.now(),by:TKX.me||PICK.me||''});}
+  else localStorage.setItem(TKB_KEY,JSON.stringify(c));
+  _tkBot=c;return c;
+}
+// Kanal und Rolle für eine Orga (eigene Einstellung vor Standard)
+async function tkOrgCfg(o){
+  const b=await tkBotLoad(),x=b.orgs[o]||{};
+  return{hook:x.hook||b.hook||'',ping:x.ping||b.ping||'',status:b.status,name:b.name,avatar:b.avatar};
+}
+function _tkLogoUrl(o){try{const l=_tkOrg(o).logo;if(l&&!/^data:/.test(l)){const u=new URL(l,location.href).href;if(/^https:/.test(u))return u;}}catch(e){}return'';}
+async function _tkPost(hook,body){
+  const r=await fetch(hook+(hook.includes('?')?'&':'?')+'wait=true',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok){let m='';try{m=(await r.json()).message||'';}catch(e){}throw new Error(`Discord antwortet mit ${r.status}${m?' – '+m:''}`);}
+}
+async function tkDiscord(o,embed,ping,isStatus){
   const cfg=await tkOrgCfg(o);
   if(!cfg.hook||!WEBHOOK_RE.test(cfg.hook))return false;
-  const org=_tkOrg(o),role=ping&&/^\d{17,20}$/.test(cfg.ping)?cfg.ping:'';
-  let avatar='';try{if(org.logo&&!/^data:/.test(org.logo))avatar=new URL(org.logo,location.href).href;}catch(e){}
-  const body={username:`${org.short} Meldungen`,embeds:[embed],allowed_mentions:{parse:[],roles:role?[role]:[]},
-    ...(role?{content:`<@&${role}>`}:{}),...(avatar&&/^https:/.test(avatar)?{avatar_url:avatar}:{})};
-  const r=await fetch(cfg.hook+(cfg.hook.includes('?')?'&':'?')+'wait=true',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  if(!r.ok){let m='';try{m=(await r.json()).message||'';}catch(e){}throw new Error(`Discord antwortet mit ${r.status}${m?' – '+m:''}`);}
+  if(isStatus&&!cfg.status)return false;
+  const role=ping&&/^\d{17,20}$/.test(cfg.ping)?cfg.ping:'',logo=_tkLogoUrl(o);
+  embed.author={name:_cut(_tkOrg(o).name,256),...(logo?{icon_url:logo}:{})};
+  await _tkPost(cfg.hook,{username:_cut(cfg.name,80),embeds:[embed],allowed_mentions:{parse:[],roles:role?[role]:[]},
+    ...(role?{content:`<@&${role}>`}:{}),...(/^https:\/\//.test(cfg.avatar)?{avatar_url:cfg.avatar}:{})});
   return true;
+}
+
+// ----- Einstellungen des Report-Bots (nur Admins, Startseite) -----
+async function tkBotOpen(){
+  if(!PICK.admin)return;
+  const b=await tkBotLoad(true);
+  sv2('tkb-name',b.name);sv2('tkb-avatar',b.avatar);sv2('tkb-hook',b.hook);sv2('tkb-ping',b.ping);
+  $('tkb-status').checked=b.status;
+  $('tkb-orgs').innerHTML=ORG_LIST.map(o=>{const x=b.orgs[o.id]||{};return`<tr data-tkb-org="${esc(o.id)}"><td><span class="tk-org" style="--c:${o.color}">${o.logo?`<img src="${esc(o.logo)}" alt="">`:''}${esc(o.short)}</span></td>
+    <td><input class="fi mono sm tkb-hook" value="${esc(x.hook||'')}" placeholder="Standard-Kanal" spellcheck="false" autocomplete="off" aria-label="Webhook ${esc(o.short)}"></td>
+    <td><input class="fi mono sm tkb-ping" value="${esc(x.ping||'')}" placeholder="Standard-Rolle" inputmode="numeric" autocomplete="off" aria-label="Rolle ${esc(o.short)}"></td></tr>`;}).join('');
+  openModal('tkbot-modal');
+}
+function _tkBotForm(){
+  const clean=v=>String(v||'').trim().replace(/^<@&|>$/g,'');
+  const c={name:gv('tkb-name').trim()||'Orga-Portal Meldungen',avatar:gv('tkb-avatar').trim(),hook:gv('tkb-hook').trim(),ping:clean(gv('tkb-ping')),status:$('tkb-status').checked,orgs:{}};
+  if(c.hook&&!WEBHOOK_RE.test(c.hook)){fieldError('tkb-hook','Kein gültiger Discord-Webhook');return null;}
+  if(c.ping&&!/^\d{17,20}$/.test(c.ping)){fieldError('tkb-ping','Rollen-ID: 17–20 Ziffern');return null;}
+  if(c.avatar&&!/^https:\/\/\S+$/.test(c.avatar)){fieldError('tkb-avatar','Bild-Link muss mit https:// beginnen');return null;}
+  for(const tr of document.querySelectorAll('#tkb-orgs tr[data-tkb-org]')){
+    const id=tr.dataset.tkbOrg,h=tr.querySelector('.tkb-hook').value.trim(),pg=clean(tr.querySelector('.tkb-ping').value);
+    if(h&&!WEBHOOK_RE.test(h)){uiAlert(`${_tkOrg(id).short}: kein gültiger Discord-Webhook.`);return null;}
+    if(pg&&!/^\d{17,20}$/.test(pg)){uiAlert(`${_tkOrg(id).short}: Rollen-ID muss 17–20 Ziffern haben.`);return null;}
+    if(h||pg)c.orgs[id]={hook:h,ping:pg};
+  }
+  return c;
+}
+async function tkBotSaveForm(){
+  const c=_tkBotForm();if(!c)return;
+  try{await tkBotSave(c);closeModalById('tkbot-modal');showToast('Report-Bot gespeichert');}
+  catch(e){console.error(e);uiAlert('Speichern fehlgeschlagen: '+(e.code||e.message));}
+}
+async function tkBotTest(){
+  const c=_tkBotForm();if(!c)return;
+  const hooks=new Map();
+  if(c.hook)hooks.set(c.hook,'Standard-Kanal');
+  Object.entries(c.orgs).forEach(([id,x])=>{if(x.hook&&!hooks.has(x.hook))hooks.set(x.hook,_tkOrg(id).short);});
+  if(!hooks.size){uiAlert('Noch kein Webhook eingetragen.');return;}
+  const ok=[],bad=[];
+  for(const [h,label] of hooks){
+    try{await _tkPost(h,{username:_cut(c.name,80),allowed_mentions:{parse:[]},...(/^https:\/\//.test(c.avatar)?{avatar_url:c.avatar}:{}),
+      embeds:[{title:'Testnachricht',description:`Der Report-Bot des Orga-Portals ist eingerichtet (${label}).`,color:0x0a84ff,timestamp:new Date().toISOString()}]});ok.push(label);}
+    catch(e){bad.push(`${label}: ${e.message}`);}
+  }
+  if(bad.length)uiAlert(`Fehlgeschlagen:\n${bad.join('\n')}${ok.length?`\n\nErfolgreich: ${ok.join(', ')}`:''}`,{title:'Test'});
+  else showToast(`Testnachricht gesendet (${ok.join(', ')})`);
 }
 const _cut=(s,n)=>{s=String(s||'');return s.length>n?s.slice(0,n-1)+'…':s;};
 function tkEmbedNew(t){
@@ -171,12 +242,12 @@ function tkEmbedNew(t){
   if(t.about)fields.push({name:'Betrifft',value:_cut(t.about,1024),inline:true});
   fields.push({name:'Status',value:t.status,inline:true});
   return{title:_cut(`${c.l} ${tkNo(t)}: ${t.title}`,256),description:_cut(t.text,4000),color:c.dc,fields,
-    footer:{text:_cut(`${_tkOrg(t.org).name} · Orga-Portal`,2048)},timestamp:new Date(t.at).toISOString()};
+    footer:{text:'Orga-Portal · Meldungen & Support'},timestamp:new Date(t.at).toISOString()};
 }
 function tkEmbedStatus(t,status,note){
   return{title:_cut(`${tkNo(t)} · ${status}`,256),description:_cut(`**${t.title}**${note?'\n\n'+note:''}`,4000),color:TK_DC_COLORS[status]||0x8e8e93,
     fields:[{name:'Bearbeitet von',value:_cut(TKX.name||TKX.me,1024),inline:true},{name:'Kategorie',value:(TK_CATS[t.cat]||{}).l||'–',inline:true}],
-    footer:{text:_cut(`${_tkOrg(t.org).name} · Orga-Portal`,2048)},timestamp:new Date().toISOString()};
+    footer:{text:'Orga-Portal · Meldungen & Support'},timestamp:new Date().toISOString()};
 }
 
 // ===================== NEUE MELDUNG =====================
@@ -202,7 +273,7 @@ async function tkOrgChanged(){
   setOb('tk-dc-note','');
   const cfg=await tkOrgCfg(o);
   if(gv('tk-org')&&gv('tk-org')!==o)return;
-  setOb('tk-dc-note',cfg.hook?`Die Meldung geht an die Bearbeiter von ${_tkOrg(o).short} und zusätzlich in deren Discord-Kanal.`:`Die Meldung geht an die Bearbeiter von ${_tkOrg(o).short}.`);
+  setOb('tk-dc-note',cfg.hook?`Die Meldung geht an die Bearbeiter von ${_tkOrg(o).short} und zusätzlich an den Report-Bot im Discord.`:`Die Meldung geht an die Bearbeiter von ${_tkOrg(o).short}.`);
 }
 function tkCatChanged(){
   const c=gv('tk-cat');
@@ -242,7 +313,7 @@ async function tkSetStatus(ref,status){
   let note='';
   if(status==='Erledigt'||status==='Abgelehnt'){
     const cfg=await tkOrgCfg(o);
-    const v=await uiPrompt(`Kurze Rückmeldung an den Melder (optional). Sie erscheint im Verlauf${cfg.hook?' und in Discord':''}.`,{title:`${tkNo(t)} · ${status}`,okText:status==='Erledigt'?'Erledigt':'Ablehnen'});
+    const v=await uiPrompt(`Kurze Rückmeldung an den Melder (optional). Sie erscheint im Verlauf${cfg.hook&&cfg.status?' und in Discord':''}.`,{title:`${tkNo(t)} · ${status}`,okText:status==='Erledigt'?'Erledigt':'Ablehnen'});
     if(v===null){tkRenderDetail(o,id);return;}
     note=v.trim().slice(0,1000);
   }
@@ -254,7 +325,7 @@ async function tkSetStatus(ref,status){
   try{
     await _tkPatch(o,id,patch);
     tkAudit(o,`Meldung ${tkNo(t)}: Status ${status}`);
-    tkDiscord(o,tkEmbedStatus(t,status,note),false).catch(e=>showToast('Discord: '+e.message,{type:'err'}));
+    tkDiscord(o,tkEmbedStatus(t,status,note),false,true).catch(e=>showToast('Discord: '+e.message,{type:'err'}));
     showToast(`${tkNo(t)}: ${status}`);
   }catch(e){console.error(e);showToast('Speichern fehlgeschlagen: '+(e.code||e.message),{type:'err'});}
 }
@@ -348,7 +419,8 @@ function tkRenderDetail(o,id){
 
 Object.assign(ACTIONS,{
   'tk-new':cat=>tkNewOpen(cat),'tk-submit':tkSubmit,'tk-open':ref=>tkOpen(ref),'tk-reply':ref=>tkReply(ref),
-  'tk-assign':ref=>tkAssign(ref,true),'tk-unassign':ref=>tkAssign(ref,false),'tk-del':ref=>tkDelete(ref),'tk-goto':cat=>tkGoto(cat)
+  'tk-assign':ref=>tkAssign(ref,true),'tk-unassign':ref=>tkAssign(ref,false),'tk-del':ref=>tkDelete(ref),'tk-goto':cat=>tkGoto(cat),
+  'tk-bot':tkBotOpen,'tk-bot-save':tkBotSaveForm,'tk-bot-test':tkBotTest
 });
 Object.assign(INPUTS,{'tk-filter':tkRender});
 Object.assign(CHANGES,{'tk-filter':tkRender,'tk-cat':tkCatChanged,'tk-org':tkOrgChanged,'tk-status-set':(ref,el)=>tkSetStatus(ref,el.value)});

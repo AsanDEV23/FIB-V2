@@ -1170,7 +1170,7 @@ kbd{font:600 11px/1 var(--mono,ui-monospace,monospace);padding:3px 6px;border-ra
 .no-preview:empty{display:none;}
 .no-preview{margin:-4px 0 12px;}
 .no-preview img{width:64px;height:64px;border-radius:14px;object-fit:contain;background:var(--fill);}
-#hub-banner-modal,#neworg-modal,#tk-new-modal,#tk-modal{z-index:590;}
+#hub-banner-modal,#neworg-modal,#tk-new-modal,#tk-modal,#tkbot-modal{z-index:590;}
 @media (max-width:640px){
   .org-top .portal-brand .muted{display:none;}
   .org-name{flex-wrap:wrap;row-gap:2px;}
@@ -1229,3 +1229,6 @@ body.sb-mini .ni-count{position:absolute;top:2px;right:2px;min-width:16px;height
 .org-tk .toolbar{flex-wrap:wrap;}
 .org-tk .toolbar .sw{min-width:200px;}
 @media (max-width:520px){.org-tk .tk-quick{grid-template-columns:1fr 1fr;}}
+.tkb-tbl td{padding:6px 8px;vertical-align:middle;}
+.tkb-tbl .fi{min-width:0;width:100%;}
+.modal-foot .grow{flex:1;}
