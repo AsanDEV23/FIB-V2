@@ -213,8 +213,16 @@ async function tkDiscord(o,embed,ping,isStatus){
 }
 
 // ----- Einstellungen des Report-Bots (nur Admins, Startseite) -----
+// Aktuellen Code des Login-Dienstes für Cloudflare bereitstellen (vorab geladen, damit das Kopieren sicher klappt)
+let _tkWorkerCode='';
+function _tkWorkerLoad(){if(_tkWorkerCode)return;fetch('worker/discord-login.js',{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{if(/export default/.test(t))_tkWorkerCode=t;}).catch(()=>{});}
+function tkBotCode(){
+  if(!_tkWorkerCode){_tkWorkerLoad();showToast('Code wird geladen – bitte gleich noch einmal tippen',{type:'err'});return;}
+  copyText(_tkWorkerCode,`Code kopiert (${_tkWorkerCode.split('\n').length} Zeilen) – im Cloudflare-Editor in worker.js alles markieren und ersetzen, dann „Bereitstellen“`);
+}
 async function tkBotOpen(){
   if(!PICK.admin)return;
+  _tkWorkerLoad();
   const b=await tkBotLoad(true);
   sv2('tkb-name',b.name);sv2('tkb-avatar',b.avatar);sv2('tkb-hook',b.hook);sv2('tkb-ping',b.ping);
   $('tkb-status').checked=b.status;
@@ -508,7 +516,7 @@ function tkRenderDetail(o,id){
 Object.assign(ACTIONS,{
   'tk-new':cat=>tkNewOpen(cat),'tk-submit':tkSubmit,'tk-open':ref=>tkOpen(ref),'tk-reply':ref=>tkReply(ref),
   'tk-assign':ref=>tkAssign(ref,true),'tk-unassign':ref=>tkAssign(ref,false),'tk-del':ref=>tkDelete(ref),'tk-goto':cat=>tkGoto(cat),'tk-panel':()=>tkPanel(),'tk-panel-close':()=>tkPanel(false),
-  'tk-bot':tkBotOpen,'tk-bot-connect':tkBotConnect,'tk-bot-save':tkBotSaveForm,'tk-bot-test':tkBotTest
+  'tk-bot':tkBotOpen,'tk-bot-connect':tkBotConnect,'tk-bot-code':tkBotCode,'tk-bot-save':tkBotSaveForm,'tk-bot-test':tkBotTest
 });
 Object.assign(INPUTS,{'tk-filter':tkRender});
 Object.assign(CHANGES,{'tk-filter':tkRender,'tk-cat':tkCatChanged,'tk-org':tkOrgChanged,'tk-status-set':(ref,el)=>tkSetStatus(ref,el.value)});
