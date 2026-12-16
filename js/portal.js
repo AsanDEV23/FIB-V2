@@ -9,7 +9,7 @@
 // portal_custom_orgs_v1 (eigene Orgas) – online aus Firestore portal/hub und portalorgs/.
 
 const HUB_KEY='portal_hub_v1';
-const PICK={booted:false,me:null,admin:false,adminEmail:'',sessions:{},mine:new Set(),readable:new Set(),stats:{},edit:false,newLogo:''};
+const PICK={booted:false,me:null,admin:false,adminEmail:'',sessions:{},roles:{},mine:new Set(),readable:new Set(),stats:{},edit:false,newLogo:''};
 function _readJSON(k,f){try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?f:v;}catch(e){return f;}}
 
 // ===================== HUB (Hinweis, Reihenfolge, ausgeblendet) =====================
@@ -74,14 +74,14 @@ function _pickLocal(){
       const local=email.split('@')[0],u=local.split('+')[0],key=local.split('+')[1]||'';
       const acc=((_readJSON(`${o.id}_local_db_v1`,{}).fib_users)||{})[u];
       if(!acc||acc.authKey!==key||acc.disabled)return;
-      PICK.sessions[o.id]=u;PICK.mine.add(o.id);
+      PICK.sessions[o.id]=u;PICK.mine.add(o.id);PICK.roles[o.id]=acc.roles||[];
       if(!PICK.me)PICK.me=u;
       if((acc.roles||[]).includes('admin')&&!acc.mustChange){PICK.admin=true;PICK.adminEmail=email;}
     }catch(e){}
   });
   // Lokale Admins gelten überall: in jeder Orga mit diesem Admin-Konto „Weiter als …“
   if(PICK.admin)ORG_LIST.forEach(o=>{const acc=((_readJSON(`${o.id}_local_db_v1`,{}).fib_users)||{})[PICK.me];
-    if(acc&&(acc.roles||[]).includes('admin')&&!acc.disabled){PICK.sessions[o.id]=PICK.me;PICK.mine.add(o.id);}});
+    if(acc&&(acc.roles||[]).includes('admin')&&!acc.disabled){PICK.sessions[o.id]=PICK.me;PICK.mine.add(o.id);PICK.roles[o.id]=['admin'];}});
   const me=PICK.me||localStorage.getItem('portal_me')||'';
   if(me)ORG_LIST.forEach(o=>{const acc=((_readJSON(`${o.id}_local_db_v1`,{}).fib_users)||{})[me];if(acc&&!acc.disabled)PICK.mine.add(o.id);});
   ORG_LIST.forEach(o=>{
@@ -107,8 +107,9 @@ async function _pickOnline(){
   PICK.me=u;
   PICK.admin=!!(await _fbTry(_fbGet(fbp.admin(u))));
   await Promise.all(ORG_LIST.map(async o=>{
-    if(!PICK.admin){const m=await _fbTry(_fbGet(fbp.user(u,o.id)));if(!m||m.disabled)return;}
-    PICK.mine.add(o.id);PICK.sessions[o.id]=u;
+    let roles=['admin'];
+    if(!PICK.admin){const m=await _fbTry(_fbGet(fbp.user(u,o.id)));if(!m||m.disabled)return;roles=m.roles||[];}
+    PICK.mine.add(o.id);PICK.sessions[o.id]=u;PICK.roles[o.id]=roles;
   }));
   await Promise.all([...PICK.mine].map(async id=>{
     const st=await _fbTry(_fbGet(fbp.stats(id)));
@@ -116,13 +117,14 @@ async function _pickOnline(){
   }));
 }
 async function pickRefresh(){
-  Object.assign(PICK,{me:null,admin:false,adminEmail:'',sessions:{},mine:new Set(),readable:new Set(),stats:{}});
+  Object.assign(PICK,{me:null,admin:false,adminEmail:'',sessions:{},roles:{},mine:new Set(),readable:new Set(),stats:{}});
   if(FBMODE){try{await _pickOnline();}catch(e){console.warn('Startseite: Anmeldestatus',e.code||e);}}
   else _pickLocal();
   if(!PICK.admin)_readJSON('portal_my_orgs',[]).forEach(id=>{if(ORG_BY_ID[id])PICK.mine.add(id);});
   if(!PICK.admin)PICK.edit=false;
   renderOrgPicker();
   renderPickAdmin();
+  if(typeof tkPickerStart==='function')tkPickerStart();
 }
 async function pickSignOut(){
   if(FBMODE){try{await initFirebaseMode();await LOCAL.authApi.signOut(LOCAL.auth);}catch(e){}}
@@ -316,6 +318,7 @@ async function pickDelete(id){
 
 // ===================== ADMIN: NEUE ORGANISATION =====================
 function pickNewOpen(){
+  if($('neworg-modal').classList.contains('show'))return;   // schon offen: Eingaben nicht löschen
   ['no-name','no-short','no-id','no-word','no-ranks','no-depts'].forEach(k=>sv2(k,''));
   sv2('no-color','#ff9500');$('no-id').dataset.manual='';
   const f=$('no-logo');if(f)f.value='';
