@@ -16,7 +16,7 @@
 <!-- Schrift und Icons liegen lokal im Repository (assets/vendor); fehlen sie, wird das CDN genutzt -->
 <link rel="stylesheet" href="assets/vendor/inter/inter.css" onerror="this.onerror=null;this.href='https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap'">
 <link rel="stylesheet" href="assets/vendor/tabler-icons/tabler-icons.min.css" onerror="this.onerror=function(){document.documentElement.classList.add('no-icons')};this.href='https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css'">
-<link rel="stylesheet" href="css/style.css?v=20261216-3">
+<link rel="stylesheet" href="css/style.css?v=20261216-4">
 </head>
 <body>
 
@@ -116,7 +116,7 @@
     <div class="tkb-connect">
       <div class="tkb-guild" id="tkb-guild">Noch kein Server verbunden.</div>
       <button class="btn dc-btn" id="tkb-connect-btn" data-action="tk-bot-connect"><i class="ti ti-brand-discord"></i> Bot zu Discord-Server hinzufügen</button>
-      <button class="btn sm ghost" data-action="tk-bot-code"><i class="ti ti-copy"></i> Code für den Cloudflare-Worker kopieren</button>
+      <p class="muted small">Den Login-Dienst holt sich Cloudflare automatisch aus GitHub, wenn der Worker unter Einstellungen → Build mit dem Repository verbunden ist (Stammverzeichnis <code>worker</code>, siehe SETUP.md). Nur falls das nicht geht: <button type="button" class="link-btn" data-action="tk-bot-code">Code kopieren</button></p>
       <p class="muted small" id="tkb-noworker" hidden>Für das automatische Einrichten wird der Discord-Login-Dienst gebraucht. Du kannst die Webhooks unten auch manuell eintragen.</p>
     </div>
     <div class="ir">
@@ -1530,28 +1530,28 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/orgs.js?v=20261216-3"></script>
-<script src="js/data.js?v=20261216-3"></script>
-<script src="js/util.js?v=20261216-3"></script>
-<script src="js/firebase-config.js?v=20261216-3"></script>
-<script src="js/fbmode.js?v=20261216-3"></script>
-<script src="js/audit.js?v=20261216-3"></script>
-<script src="js/local.js?v=20261216-3"></script>
-<script src="js/store.js?v=20261216-3"></script>
-<script src="js/auth.js?v=20261216-3"></script>
-<script src="js/accounts.js?v=20261216-3"></script>
-<script src="js/discord-config.js?v=20261216-3"></script>
-<script src="js/discord.js?v=20261216-3"></script>
-<script src="js/personal.js?v=20261216-3"></script>
-<script src="js/hr.js?v=20261216-3"></script>
-<script src="js/klassifizierung.js?v=20261216-3"></script>
-<script src="js/departments.js?v=20261216-3"></script>
-<script src="js/features.js?v=20261216-3"></script>
-<script src="js/ui.js?v=20261216-3"></script>
-<script src="js/extras.js?v=20261216-3"></script>
-<script src="js/portal.js?v=20261216-3"></script>
-<script src="js/tickets.js?v=20261216-3"></script>
-<script src="js/main.js?v=20261216-3"></script>
+<script src="js/orgs.js?v=20261216-4"></script>
+<script src="js/data.js?v=20261216-4"></script>
+<script src="js/util.js?v=20261216-4"></script>
+<script src="js/firebase-config.js?v=20261216-4"></script>
+<script src="js/fbmode.js?v=20261216-4"></script>
+<script src="js/audit.js?v=20261216-4"></script>
+<script src="js/local.js?v=20261216-4"></script>
+<script src="js/store.js?v=20261216-4"></script>
+<script src="js/auth.js?v=20261216-4"></script>
+<script src="js/accounts.js?v=20261216-4"></script>
+<script src="js/discord-config.js?v=20261216-4"></script>
+<script src="js/discord.js?v=20261216-4"></script>
+<script src="js/personal.js?v=20261216-4"></script>
+<script src="js/hr.js?v=20261216-4"></script>
+<script src="js/klassifizierung.js?v=20261216-4"></script>
+<script src="js/departments.js?v=20261216-4"></script>
+<script src="js/features.js?v=20261216-4"></script>
+<script src="js/ui.js?v=20261216-4"></script>
+<script src="js/extras.js?v=20261216-4"></script>
+<script src="js/portal.js?v=20261216-4"></script>
+<script src="js/tickets.js?v=20261216-4"></script>
+<script src="js/main.js?v=20261216-4"></script>
 </body>
 </html>
 

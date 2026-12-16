@@ -1,0 +1,14 @@
+# Cloudflare-Worker „Login-Dienst“ (Discord-Login + Report-Bot)
+# Wird von Cloudflare automatisch aus diesem Ordner bereitgestellt, sobald im Dashboard
+# unter Worker → Einstellungen → Build das GitHub-Repository verbunden ist (Stammverzeichnis: worker).
+# Geheimnisse (SA_PRIVATE_KEY, DISCORD_CLIENT_SECRET, DISCORD_BOT_TOKEN, SA_CLIENT_EMAIL) stehen NICHT hier,
+# sondern nur im Cloudflare-Dashboard; keep_vars sorgt dafür, dass sie beim Bereitstellen erhalten bleiben.
+name = "orga-porta-discordl"
+main = "discord-login.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+keep_vars = true
+
+[vars]
+FIREBASE_PROJECT_ID = "orga-portal"
+ALLOWED_ORIGIN = "https://asandev23.github.io"
