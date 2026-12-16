@@ -214,11 +214,18 @@ async function tkDiscord(o,embed,ping,isStatus){
 
 // ----- Einstellungen des Report-Bots (nur Admins, Startseite) -----
 // Aktuellen Code des Login-Dienstes für Cloudflare bereitstellen (vorab geladen, damit das Kopieren sicher klappt)
-let _tkWorkerCode='';
-function _tkWorkerLoad(){if(_tkWorkerCode)return;fetch('worker/discord-login.js',{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{if(/export default/.test(t))_tkWorkerCode=t;}).catch(()=>{});}
+let _tkWorkerCode='',_tkRulesCode='';
+function _tkWorkerLoad(){
+  if(!_tkWorkerCode)fetch('worker/discord-login.js',{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{if(/export default/.test(t))_tkWorkerCode=t;}).catch(()=>{});
+  if(!_tkRulesCode)fetch('firestore.rules',{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{if(/service cloud\.firestore/.test(t))_tkRulesCode=t;}).catch(()=>{});
+}
 function tkBotCode(){
   if(!_tkWorkerCode){_tkWorkerLoad();showToast('Code wird geladen – bitte gleich noch einmal tippen',{type:'err'});return;}
   copyText(_tkWorkerCode,`Code kopiert (${_tkWorkerCode.split('\n').length} Zeilen) – im Cloudflare-Editor in worker.js alles markieren und ersetzen, dann „Bereitstellen“`);
+}
+function tkRulesCode(){
+  if(!_tkRulesCode){_tkWorkerLoad();showToast('Regeln werden geladen – bitte gleich noch einmal tippen',{type:'err'});return;}
+  copyText(_tkRulesCode,`Firestore-Regeln kopiert (${_tkRulesCode.split('\n').length} Zeilen) – in Firebase unter Firestore → Regeln alles ersetzen und „Veröffentlichen“`);
 }
 async function tkBotOpen(){
   if(!PICK.admin)return;
@@ -397,7 +404,8 @@ async function tkSubmit(){
     let dcOk=false;
     try{dcOk=await tkDiscord(o,tkEmbedNew(t),true);}catch(e){console.warn('Discord',e);showToast('Gespeichert, aber Discord: '+e.message,{type:'err'});}
     showToast(`Meldung ${tkNo(t)} an ${_tkOrg(o).short} gesendet${dcOk?' – auch in Discord':''}`);
-  }catch(e){console.error('Meldung',e);uiAlert('Meldung konnte nicht gespeichert werden: '+(e.code||e.message));}
+  }catch(e){console.error('Meldung',e);
+    uiAlert(e.code==='permission-denied'?'Meldung konnte nicht gespeichert werden: Die Datenbank lehnt sie ab. Meist sind die Firestore-Regeln noch nicht aktuell – ein Admin muss sie in Firebase neu veröffentlichen (Report-Bot-Fenster → „Firestore-Regeln kopieren“).':'Meldung konnte nicht gespeichert werden: '+(e.code||e.message));}
   finally{if(btn)btn.disabled=false;}
 }
 
@@ -517,7 +525,7 @@ function tkRenderDetail(o,id){
 Object.assign(ACTIONS,{
   'tk-new':cat=>tkNewOpen(cat),'tk-submit':tkSubmit,'tk-open':ref=>tkOpen(ref),'tk-reply':ref=>tkReply(ref),
   'tk-assign':ref=>tkAssign(ref,true),'tk-unassign':ref=>tkAssign(ref,false),'tk-del':ref=>tkDelete(ref),'tk-goto':cat=>tkGoto(cat),'tk-panel':()=>tkPanel(),'tk-panel-close':()=>tkPanel(false),
-  'tk-bot':tkBotOpen,'tk-bot-connect':tkBotConnect,'tk-bot-code':tkBotCode,'tk-bot-save':tkBotSaveForm,'tk-bot-test':tkBotTest
+  'tk-bot':tkBotOpen,'tk-bot-connect':tkBotConnect,'tk-bot-code':tkBotCode,'tk-rules-code':tkRulesCode,'tk-bot-save':tkBotSaveForm,'tk-bot-test':tkBotTest
 });
 Object.assign(INPUTS,{'tk-filter':tkRender});
 Object.assign(CHANGES,{'tk-filter':tkRender,'tk-cat':tkCatChanged,'tk-org':tkOrgChanged,'tk-status-set':(ref,el)=>tkSetStatus(ref,el.value)});
