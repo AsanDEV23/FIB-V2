@@ -125,8 +125,16 @@ Einmalig (gleiche Discord-App wie beim Login):
    (geheim halten, **nicht** ins Repository oder in einen Chat).
 2. **OAuth2** → **Client Secret** → „Reset Secret“ → kopieren. Unter **OAuth2 → Redirects** muss
    `https://asandev23.github.io/FIB-V2/` stehen (ist vom Login schon da).
-3. Den aktuellen Inhalt von [`worker/discord-login.js`](worker/discord-login.js) im Cloudflare-Worker einfügen → **Bereitstellen**.
-4. Worker → Settings → Variables and Secrets, beide **als Secret**:
+3. **Worker mit GitHub verbinden** (danach nie wieder Code einfügen – geht auch am Tablet):
+   Cloudflare → **Workers & Pages** → Worker `orga-porta-discordl` → **Einstellungen** (Settings) → **Build** →
+   **Verbinden** (Connect) bei „Git-Repository“ → GitHub → Zugriff auf `AsanDEV23/FIB-V2` erlauben und das Repository wählen:
+   - Branch: `main`
+   - Build-Befehl: leer lassen
+   - Bereitstellungsbefehl (Deploy command): `npx wrangler deploy`
+   - **Stammverzeichnis / Pfad** (Root directory): `worker`
+   → **Speichern / Verbinden**. Cloudflare stellt den Worker jetzt bei jeder Änderung an `main` selbst bereit
+   (Einstellungen stehen in `worker/wrangler.toml`; vorhandene Variablen und Secrets bleiben erhalten).
+4. Worker → Einstellungen → **Variables and Secrets**, beide **als Secret**:
    - `DISCORD_CLIENT_SECRET` = Client Secret aus Schritt 2
    - `DISCORD_BOT_TOKEN` = Bot-Token aus Schritt 1
 5. Die aktuellen `firestore.rules` veröffentlichen (enthalten `portal/reportbot`).
