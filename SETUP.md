@@ -113,6 +113,30 @@ Discord-Token und meldet die Person bei Firebase an. Ohne ihn könnte jeder eine
 4. Die Adresse des Workers (z. B. `https://orga-portal-discord.<name>.workers.dev`) in `js/discord-config.js` bei `loginUrl` eintragen.
 5. Die aktuellen `firestore.rules` in der Firebase-Konsole veröffentlichen (enthalten die Sammlung `discord`).
 
+## Report-Bot (Meldungen & Support in Discord)
+
+Meldungen gibt man auf der Startseite über den Knopf **„Melden“ unten rechts** ab. Alle Meldungen aller Orgas
+landen auf einem gemeinsamen Discord-Server (Report-Server). Der Bot richtet dort alles selbst ein –
+Webhooks muss niemand mehr von Hand anlegen.
+
+Einmalig (gleiche Discord-App wie beim Login):
+
+1. <https://discord.com/developers/applications> → deine App → **Bot** → „Reset Token“ → Token kopieren
+   (geheim halten, **nicht** ins Repository oder in einen Chat).
+2. **OAuth2** → **Client Secret** → „Reset Secret“ → kopieren. Unter **OAuth2 → Redirects** muss
+   `https://asandev23.github.io/FIB-V2/` stehen (ist vom Login schon da).
+3. Den aktuellen Inhalt von [`worker/discord-login.js`](worker/discord-login.js) im Cloudflare-Worker einfügen → **Bereitstellen**.
+4. Worker → Settings → Variables and Secrets, beide **als Secret**:
+   - `DISCORD_CLIENT_SECRET` = Client Secret aus Schritt 2
+   - `DISCORD_BOT_TOKEN` = Bot-Token aus Schritt 1
+5. Die aktuellen `firestore.rules` veröffentlichen (enthalten `portal/reportbot`).
+
+Danach auf der Startseite als Admin: Admin-Leiste → **Report-Bot** → **„Bot zu Discord-Server hinzufügen“** →
+Server auswählen → „Autorisieren“. Der Bot legt die Kategorie **Meldungen**, für jede Orga einen Kanal
+(`meldungen-fib`, `meldungen-lspd`, …), den Kanal `meldungen-allgemein` und die Rolle **Meldungen-Team** an.
+Wer diese Rolle hat, wird bei neuen Meldungen angepingt. Kommen neue Orgas dazu: einfach erneut
+„Neu verbinden / Kanäle ergänzen“ – vorhandene Kanäle werden wiederverwendet.
+
 ## Weitere Funktionen
 
 - **Alle Organisationen** (Admins): Übersicht über alle Orgas mit Mitarbeiterzahl, Accounts,

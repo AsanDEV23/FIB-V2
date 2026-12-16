@@ -14,7 +14,17 @@
 //   SA_CLIENT_EMAIL       client_email aus der Dienstkonto-JSON-Datei
 //   SA_PRIVATE_KEY        private_key aus der JSON-Datei  (als „Secret“ anlegen!)
 //   ALLOWED_ORIGIN        https://asandev23.github.io
+//
+// Zusätzlich (Report-Bot, POST {action:'bot-setup'}): Nachdem ein Admin den Bot über
+// Discord zu seinem Report-Server hinzugefügt hat, tauscht der Dienst den Code ein
+// (beweist, dass der Bot gerade hinzugefügt wurde) und legt mit dem Bot-Token auf diesem
+// Server die Kategorie „Meldungen“, je Orga einen Kanal mit Webhook und die Rolle
+// „Meldungen-Team“ an. Zurück gehen nur die Webhook-Adressen und die Rollen-ID.
+//   DISCORD_CLIENT_ID     Client-ID der Discord-Anwendung (optional, Standard unten)
+//   DISCORD_CLIENT_SECRET OAuth2 → Client Secret          (als „Secret“ anlegen!)
+//   DISCORD_BOT_TOKEN     Bot → Token                      (als „Secret“ anlegen!)
 
+const DEFAULT_CLIENT_ID='1582260063085527062';
 const IDT_AUD='https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit';
 
 export default{
@@ -29,6 +39,7 @@ export default{
     if(!okOrigin)return json({error:'origin'},403);
     try{
       const body=await req.json().catch(()=>({}));
+      if(body.action==='bot-setup')return await botSetup(env,body,json,allowed);
       const token=typeof body.accessToken==='string'?body.accessToken:'';
       if(!token||token.length>200)return json({error:'invalid-token'},400);
 
@@ -59,6 +70,63 @@ export default{
     }
   }
 };
+
+// ---------- Report-Bot: Kanäle, Rolle und Webhooks anlegen ----------
+async function botSetup(env,body,json,allowed){
+  if(!env.DISCORD_CLIENT_SECRET||!env.DISCORD_BOT_TOKEN)return json({error:'bot-not-configured'},501);
+  const clientId=env.DISCORD_CLIENT_ID||DEFAULT_CLIENT_ID;
+  const code=typeof body.code==='string'?body.code:'',redirectUri=typeof body.redirectUri==='string'?body.redirectUri:'';
+  if(!code||code.length>200||!allowed.some(o=>redirectUri.startsWith(o+'/')))return json({error:'invalid-code'},400);
+  const name=String(body.name||'Orga-Portal Meldungen').replace(/discord|clyde/gi,'').trim().slice(0,80)||'Orga-Portal Meldungen';
+  const orgs=(Array.isArray(body.orgs)?body.orgs:[]).slice(0,40)
+    .filter(o=>o&&/^[a-z][a-z0-9]{1,11}$/.test(o.id))
+    .map(o=>({id:o.id,name:String(o.name||o.id).slice(0,60)}));
+
+  // 1. Code eintauschen – nur wer den Bot gerade hinzugefügt hat, kommt hier weiter
+  const tr=await fetch('https://discord.com/api/v10/oauth2/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:new URLSearchParams({client_id:clientId,client_secret:env.DISCORD_CLIENT_SECRET,grant_type:'authorization_code',code,redirect_uri:redirectUri})});
+  if(!tr.ok)return json({error:'invalid-code'},400);
+  const tj=await tr.json();
+  const gid=String(tj.guild&&tj.guild.id||'');
+  if(!/^\d{17,20}$/.test(gid))return json({error:'no-guild'},400);
+
+  // 2. Mit dem Bot-Token einrichten (vorhandene Kanäle/Webhooks werden wiederverwendet)
+  try{
+    const api=(path,method='GET',data)=>discordApi(env,path,method,data);
+    const me=await api('/users/@me');
+    const channels=await api(`/guilds/${gid}/channels`);
+    let cat=channels.find(c=>c.type===4&&String(c.name).toLowerCase()==='meldungen');
+    if(!cat)cat=await api(`/guilds/${gid}/channels`,'POST',{name:'Meldungen',type:4});
+    const roles=await api(`/guilds/${gid}/roles`);
+    let role=roles.find(r=>r.name==='Meldungen-Team');
+    if(!role)role=await api(`/guilds/${gid}/roles`,'POST',{name:'Meldungen-Team',mentionable:true,color:0x0a84ff});
+    const ensure=async(chName,topic)=>{
+      let ch=channels.find(c=>c.type===0&&c.name===chName&&c.parent_id===cat.id);
+      if(!ch){ch=await api(`/guilds/${gid}/channels`,'POST',{name:chName,type:0,parent_id:cat.id,topic});channels.push(ch);}
+      const hooks=await api(`/channels/${ch.id}/webhooks`);
+      let h=hooks.find(w=>w.token&&w.user&&w.user.id===me.id);
+      if(!h)h=await api(`/channels/${ch.id}/webhooks`,'POST',{name});
+      return `https://discord.com/api/webhooks/${h.id}/${h.token}`;
+    };
+    const hook=await ensure('meldungen-allgemein','Meldungen aus dem Orga-Portal (ohne eigenen Kanal)');
+    const out={};
+    for(const o of orgs)out[o.id]=await ensure('meldungen-'+o.id,'Meldungen & Support – '+o.name);
+    return json({guild:{id:gid,name:String(tj.guild.name||'').slice(0,100)},role:role.id,hook,orgs:out});
+  }catch(e){
+    console.error(e);
+    return json({error:'discord',detail:String(e.message||e).slice(0,200)},502);
+  }
+}
+async function discordApi(env,path,method,data){
+  for(let i=0;i<4;i++){
+    const r=await fetch('https://discord.com/api/v10'+path,{method,headers:{Authorization:'Bot '+env.DISCORD_BOT_TOKEN,'Content-Type':'application/json','X-Audit-Log-Reason':'Orga-Portal Report-Bot'},
+      body:data?JSON.stringify(data):undefined});
+    if(r.status===429){const j=await r.json().catch(()=>({}));await new Promise(res=>setTimeout(res,Math.min(5000,Math.ceil((j.retry_after||1)*1000))));continue;}
+    if(!r.ok)throw new Error(`${method} ${path.replace(/\d{17,20}/g,'…')}: ${r.status} ${(await r.text()).slice(0,120)}`);
+    return r.status===204?null:r.json();
+  }
+  throw new Error('Discord: zu viele Anfragen');
+}
 
 // ---------- Google-Dienstkonto ----------
 let _gcache={token:'',exp:0};

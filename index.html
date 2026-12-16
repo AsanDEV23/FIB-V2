@@ -16,7 +16,7 @@
 <!-- Schrift und Icons liegen lokal im Repository (assets/vendor); fehlen sie, wird das CDN genutzt -->
 <link rel="stylesheet" href="assets/vendor/inter/inter.css" onerror="this.onerror=null;this.href='https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap'">
 <link rel="stylesheet" href="assets/vendor/tabler-icons/tabler-icons.min.css" onerror="this.onerror=function(){document.documentElement.classList.add('no-icons')};this.href='https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css'">
-<link rel="stylesheet" href="css/style.css?v=20261216-1">
+<link rel="stylesheet" href="css/style.css?v=20261216-2">
 </head>
 <body>
 
@@ -50,29 +50,6 @@
     </div>
     <div class="org-grid" id="org-grid"></div>
     <p class="org-empty muted" id="org-empty" hidden>Keine Organisation gefunden.</p>
-    <section class="org-tk" id="org-tk">
-      <div class="org-sec-h"><h3><i class="ti ti-message-report"></i> Meldungen &amp; Support <b class="ni-count" id="tk-pick-count" hidden></b></h3>
-        <button type="button" class="btn sm ok" data-action="tk-new"><i class="ti ti-plus"></i> Neue Meldung</button></div>
-      <p class="muted small org-tk-sub">Beschwerden, Fehler im Portal, Lob und Anfragen an deine Organisation – mit Rückmeldung im Verlauf. Neue Meldungen erscheinen auch im Discord der Orga.</p>
-    <div class="tk-quick">
-      <button type="button" class="tk-q" data-action="tk-new" data-arg="beschwerde" style="--c:#ff453a"><i class="ti ti-alert-octagon"></i><span><b>Beschwerde / Meldung</b><span class="muted small">Fehlverhalten oder Vorfall melden</span></span></button>
-      <button type="button" class="tk-q" data-action="tk-new" data-arg="bug" style="--c:#ff9f0a"><i class="ti ti-bug"></i><span><b>Fehler im Portal</b><span class="muted small">Etwas funktioniert nicht</span></span></button>
-      <button type="button" class="tk-q" data-action="tk-new" data-arg="lob" style="--c:#30d158"><i class="ti ti-bulb"></i><span><b>Lob / Vorschlag</b><span class="muted small">Rückmeldung oder Idee</span></span></button>
-      <button type="button" class="tk-q" data-action="tk-new" data-arg="support" style="--c:#0a84ff"><i class="ti ti-lifebuoy"></i><span><b>Support-Anfrage</b><span class="muted small">Anliegen an die Leitung</span></span></button>
-    </div>
-      <p class="muted small tk-login-hint" id="tk-login-hint"><i class="ti ti-lock"></i> Melde dich an (Organisation oben auswählen oder „Mit Discord anmelden“), um Meldungen abzugeben und deine Meldungen zu verfolgen.</p>
-      <div id="tk-area" hidden>
-        <div class="app-stats tk-stats" id="tk-stats" hidden></div>
-        <div class="toolbar">
-          <div class="sw grow"><i class="ti ti-search"></i><input class="fi si" id="tk-q" placeholder="Meldungen durchsuchen …" data-input="tk-filter" aria-label="Meldungen durchsuchen"></div>
-          <select class="fi auto" id="tk-org-filter" data-change="tk-filter" aria-label="Organisation" hidden></select>
-          <select class="fi auto" id="tk-scope" data-change="tk-filter" aria-label="Ansicht" hidden><option value="">Alle Meldungen</option><option value="me">Mir zugewiesen</option><option value="mine">Von mir</option></select>
-          <select class="fi auto" id="tk-status" data-change="tk-filter" aria-label="Status"><option value="">Offen &amp; in Bearbeitung</option><option>Offen</option><option>In Bearbeitung</option><option>Erledigt</option><option>Abgelehnt</option><option value="*">Alle</option></select>
-          <select class="fi auto" id="tk-cat-filter" data-change="tk-filter" aria-label="Kategorie"><option value="">Alle Kategorien</option><option value="beschwerde">Beschwerden</option><option value="bug">Fehler im Portal</option><option value="lob">Lob / Vorschläge</option><option value="support">Support</option></select>
-        </div>
-        <div id="tk-list" class="tk-list"></div>
-      </div>
-    </section>
     <section class="org-adminov" id="org-adminov" hidden>
       <div class="org-sec-h"><h3>Admin-Übersicht</h3><button type="button" class="btn sm ghost" data-action="pick-adminov"><i class="ti ti-refresh"></i> Aktualisieren</button></div>
       <div class="org-adminov-sum muted small" id="org-adminov-sum"></div>
@@ -81,6 +58,40 @@
     <p class="org-foot"><i class="ti ti-info-circle"></i> Admin-Konten gelten in allen Organisationen. Alle anderen Zugänge gelten nur in ihrer eigenen Orga.
       <span class="org-keys">Tastatur: <kbd>1</kbd>–<kbd>9</kbd> öffnen, <kbd>↑</kbd> <kbd>↓</kbd> wählen, <kbd>/</kbd> suchen.</span></p>
   </main>
+  <!-- Meldungen & Support: Knopf unten rechts + Seitenleiste -->
+  <button type="button" class="tk-fab" id="tk-fab" data-action="tk-panel" aria-controls="org-tk" aria-expanded="false" title="Meldungen &amp; Support">
+    <i class="ti ti-message-report"></i><span class="tk-fab-l">Melden</span><b class="ni-count" id="tk-pick-count" hidden></b></button>
+  <div class="tk-drawer-bg" id="tk-drawer-bg" data-action="tk-panel-close" hidden></div>
+  <aside class="tk-drawer" id="org-tk" role="dialog" aria-modal="true" aria-labelledby="tk-drawer-h" hidden>
+    <div class="tk-drawer-h">
+      <span class="tk-drawer-ic"><i class="ti ti-message-report"></i></span>
+      <div class="grow"><h3 id="tk-drawer-h">Meldungen &amp; Support</h3><span class="muted small">Mit Rückmeldung im Verlauf</span></div>
+      <button type="button" class="btn sm icon ghost" data-action="tk-panel-close" aria-label="Schließen"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="tk-drawer-b">
+      <div class="tk-quick">
+        <button type="button" class="tk-q" data-action="tk-new" data-arg="beschwerde" style="--c:#ff453a"><i class="ti ti-alert-octagon"></i><span><b>Beschwerde</b><span class="muted small">Vorfall melden</span></span></button>
+        <button type="button" class="tk-q" data-action="tk-new" data-arg="bug" style="--c:#ff9f0a"><i class="ti ti-bug"></i><span><b>Fehler</b><span class="muted small">im Portal</span></span></button>
+        <button type="button" class="tk-q" data-action="tk-new" data-arg="lob" style="--c:#30d158"><i class="ti ti-bulb"></i><span><b>Lob / Idee</b><span class="muted small">Rückmeldung</span></span></button>
+        <button type="button" class="tk-q" data-action="tk-new" data-arg="support" style="--c:#0a84ff"><i class="ti ti-lifebuoy"></i><span><b>Support</b><span class="muted small">Anfrage</span></span></button>
+      </div>
+      <p class="muted small tk-login-hint" id="tk-login-hint"><i class="ti ti-lock"></i> Melde dich an (Organisation auswählen oder „Mit Discord anmelden“), um Meldungen abzugeben und deine Meldungen zu verfolgen.</p>
+      <div id="tk-area" hidden>
+        <div class="tk-sec-l muted small" id="tk-list-h">Deine Meldungen</div>
+        <div class="app-stats tk-stats" id="tk-stats" hidden></div>
+        <div class="tk-filters">
+          <div class="sw"><i class="ti ti-search"></i><input class="fi si" id="tk-q" placeholder="Suchen …" data-input="tk-filter" aria-label="Meldungen durchsuchen"></div>
+          <div class="tk-fsel">
+            <select class="fi sm" id="tk-org-filter" data-change="tk-filter" aria-label="Organisation" hidden></select>
+            <select class="fi sm" id="tk-scope" data-change="tk-filter" aria-label="Ansicht" hidden><option value="">Alle Meldungen</option><option value="me">Mir zugewiesen</option><option value="mine">Von mir</option></select>
+            <select class="fi sm" id="tk-status" data-change="tk-filter" aria-label="Status"><option value="">Offen &amp; in Bearbeitung</option><option>Offen</option><option>In Bearbeitung</option><option>Erledigt</option><option>Abgelehnt</option><option value="*">Alle</option></select>
+            <select class="fi sm" id="tk-cat-filter" data-change="tk-filter" aria-label="Kategorie"><option value="">Alle Kategorien</option><option value="beschwerde">Beschwerden</option><option value="bug">Fehler im Portal</option><option value="lob">Lob / Vorschläge</option><option value="support">Support</option></select>
+          </div>
+        </div>
+        <div id="tk-list" class="tk-list"></div>
+      </div>
+    </div>
+  </aside>
 </div>
 
 <!-- Startseite: globaler Hinweis (Admins) -->
@@ -101,19 +112,26 @@
 <div class="modal-bg" id="tkbot-modal" role="dialog" aria-modal="true" aria-labelledby="tkbot-h">
   <div class="modal wide">
     <h2 id="tkbot-h"><i class="ti ti-robot"></i> Report-Bot (Discord)</h2>
-    <p class="muted small">Alle Meldungen aus allen Orgas laufen auf einem eigenen Discord-Server zusammen. Lege dort für den Bot einen Webhook an (Kanal bearbeiten → Integrationen → Webhooks → Neuer Webhook → URL kopieren). Optional bekommt jede Orga einen eigenen Kanal und eine eigene Rolle – leer heißt: Standard verwenden.</p>
+    <p class="muted small">Alle Meldungen aus allen Orgas laufen auf deinem eigenen Report-Server zusammen. Füge den Bot einfach hinzu – er legt dort selbst die Kategorie „Meldungen“, für jede Orga einen Kanal und die Rolle „Meldungen-Team“ an (wird bei neuen Meldungen angepingt).</p>
+    <div class="tkb-connect">
+      <div class="tkb-guild" id="tkb-guild">Noch kein Server verbunden.</div>
+      <button class="btn dc-btn" id="tkb-connect-btn" data-action="tk-bot-connect"><i class="ti ti-brand-discord"></i> Bot zu Discord-Server hinzufügen</button>
+      <p class="muted small" id="tkb-noworker" hidden>Für das automatische Einrichten wird der Discord-Login-Dienst gebraucht. Du kannst die Webhooks unten auch manuell eintragen.</p>
+    </div>
     <div class="ir">
       <div class="f"><label class="fl" for="tkb-name">Name des Bots</label><input class="fi" id="tkb-name" maxlength="80" placeholder="Orga-Portal Meldungen"></div>
       <div class="f"><label class="fl" for="tkb-avatar">Profilbild (Link, optional)</label><input class="fi mono" id="tkb-avatar" placeholder="https://…/bild.png" spellcheck="false" autocomplete="off"></div>
     </div>
-    <div class="ir">
-      <div class="f"><label class="fl" for="tkb-hook">Standard-Kanal (Webhook)</label><input class="fi mono" id="tkb-hook" placeholder="https://discord.com/api/webhooks/…" spellcheck="false" autocomplete="off"></div>
-      <div class="f"><label class="fl" for="tkb-ping">Standard-Rolle anpingen (Rollen-ID)</label><input class="fi mono" id="tkb-ping" placeholder="z. B. 123456789012345678" inputmode="numeric" autocomplete="off"></div>
-    </div>
     <label class="check-row"><input type="checkbox" id="tkb-status" checked> Status-Änderungen (In Bearbeitung, Erledigt, Abgelehnt) ebenfalls posten</label>
-    <h3 class="form-section">Je Organisation (optional)</h3>
-    <div class="tbl-wrap"><table class="tbl tkb-tbl"><thead><tr><th>Orga</th><th>Eigener Kanal (Webhook)</th><th>Eigene Rolle (ID)</th></tr></thead><tbody id="tkb-orgs"></tbody></table></div>
-    <p class="muted small">Rollen-ID: in Discord Entwicklermodus an → Rechtsklick auf die Rolle → „Rollen-ID kopieren“. Angepingt wird nur bei neuen Meldungen.</p>
+    <details class="tkb-adv">
+      <summary>Kanäle und Rollen (wird vom Bot automatisch ausgefüllt)</summary>
+      <div class="ir">
+        <div class="f"><label class="fl" for="tkb-hook">Standard-Kanal (Webhook)</label><input class="fi mono" id="tkb-hook" placeholder="https://discord.com/api/webhooks/…" spellcheck="false" autocomplete="off"></div>
+        <div class="f"><label class="fl" for="tkb-ping">Rolle anpingen (Rollen-ID)</label><input class="fi mono" id="tkb-ping" placeholder="z. B. 123456789012345678" inputmode="numeric" autocomplete="off"></div>
+      </div>
+      <div class="tbl-wrap"><table class="tbl tkb-tbl"><thead><tr><th>Orga</th><th>Kanal (Webhook)</th><th>Eigene Rolle (ID)</th></tr></thead><tbody id="tkb-orgs"></tbody></table></div>
+      <p class="muted small">Leer heißt: Standard verwenden. Rollen-ID: in Discord Entwicklermodus an → Rechtsklick auf die Rolle → „Rollen-ID kopieren“.</p>
+    </details>
     <div class="modal-foot">
       <button class="btn ghost" data-action="tk-bot-test"><i class="ti ti-send"></i> Testnachricht</button>
       <span class="grow"></span>
@@ -1511,28 +1529,28 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/orgs.js?v=20261216-1"></script>
-<script src="js/data.js?v=20261216-1"></script>
-<script src="js/util.js?v=20261216-1"></script>
-<script src="js/firebase-config.js?v=20261216-1"></script>
-<script src="js/fbmode.js?v=20261216-1"></script>
-<script src="js/audit.js?v=20261216-1"></script>
-<script src="js/local.js?v=20261216-1"></script>
-<script src="js/store.js?v=20261216-1"></script>
-<script src="js/auth.js?v=20261216-1"></script>
-<script src="js/accounts.js?v=20261216-1"></script>
-<script src="js/discord-config.js?v=20261216-1"></script>
-<script src="js/discord.js?v=20261216-1"></script>
-<script src="js/personal.js?v=20261216-1"></script>
-<script src="js/hr.js?v=20261216-1"></script>
-<script src="js/klassifizierung.js?v=20261216-1"></script>
-<script src="js/departments.js?v=20261216-1"></script>
-<script src="js/features.js?v=20261216-1"></script>
-<script src="js/ui.js?v=20261216-1"></script>
-<script src="js/extras.js?v=20261216-1"></script>
-<script src="js/portal.js?v=20261216-1"></script>
-<script src="js/tickets.js?v=20261216-1"></script>
-<script src="js/main.js?v=20261216-1"></script>
+<script src="js/orgs.js?v=20261216-2"></script>
+<script src="js/data.js?v=20261216-2"></script>
+<script src="js/util.js?v=20261216-2"></script>
+<script src="js/firebase-config.js?v=20261216-2"></script>
+<script src="js/fbmode.js?v=20261216-2"></script>
+<script src="js/audit.js?v=20261216-2"></script>
+<script src="js/local.js?v=20261216-2"></script>
+<script src="js/store.js?v=20261216-2"></script>
+<script src="js/auth.js?v=20261216-2"></script>
+<script src="js/accounts.js?v=20261216-2"></script>
+<script src="js/discord-config.js?v=20261216-2"></script>
+<script src="js/discord.js?v=20261216-2"></script>
+<script src="js/personal.js?v=20261216-2"></script>
+<script src="js/hr.js?v=20261216-2"></script>
+<script src="js/klassifizierung.js?v=20261216-2"></script>
+<script src="js/departments.js?v=20261216-2"></script>
+<script src="js/features.js?v=20261216-2"></script>
+<script src="js/ui.js?v=20261216-2"></script>
+<script src="js/extras.js?v=20261216-2"></script>
+<script src="js/portal.js?v=20261216-2"></script>
+<script src="js/tickets.js?v=20261216-2"></script>
+<script src="js/main.js?v=20261216-2"></script>
 </body>
 </html>
 

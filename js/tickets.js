@@ -64,8 +64,29 @@ function tkPickerStart(){
   tkStartFor(ctx,PICK.me,PICK.me,'picker');
   // Aus der App über „Meldungen & Support“ gekommen → zum Bereich springen
   let f='';try{f=sessionStorage.getItem('portal_tk_focus')||'';sessionStorage.removeItem('portal_tk_focus');}catch(e){}
-  if(f){const sec=$('org-tk');if(sec)setTimeout(()=>sec.scrollIntoView({behavior:'smooth',block:'start'}),120);if(TK_CATS[f])tkNewOpen(f);}
+  if(f){tkPanel(true);if(TK_CATS[f])tkNewOpen(f);}
+  tkBotResume();
 }
+// Seitenleiste „Meldungen & Support“ (Knopf unten rechts)
+function tkPanel(open){
+  const d=$('org-tk'),bg=$('tk-drawer-bg'),fab=$('tk-fab');if(!d)return;
+  if(open===undefined)open=d.hidden;
+  if(open){
+    d.hidden=false;bg.hidden=false;void d.offsetWidth;
+    d.classList.add('show');bg.classList.add('show');
+    if(fab){fab.classList.add('is-open');fab.setAttribute('aria-expanded','true');}
+    tkRender();setTimeout(()=>{const b=d.querySelector('.tk-q');if(b)b.focus({preventScroll:true});},60);
+  }else{
+    d.classList.remove('show');bg.classList.remove('show');
+    if(fab){fab.classList.remove('is-open');fab.setAttribute('aria-expanded','false');}
+    setTimeout(()=>{if(!d.classList.contains('show')){d.hidden=true;bg.hidden=true;}},320);
+  }
+}
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  const d=$('org-tk');if(!d||d.hidden||document.querySelector('.modal-bg.show')||$('dlg')&&$('dlg').classList.contains('show'))return;
+  e.preventDefault();tkPanel(false);if($('tk-fab'))$('tk-fab').focus();
+});
 function tkStop(){
   TKX.unsubs.forEach(u=>{try{u();}catch(e){}});TKX.unsubs=[];
   window.removeEventListener('storage',_tkStorage);
@@ -154,7 +175,8 @@ let _tkBot=null;
 function _tkBotNorm(c){
   c=c&&typeof c==='object'?c:{};
   const orgs={};Object.entries(c.orgs&&typeof c.orgs==='object'?c.orgs:{}).forEach(([k,v])=>{if(v&&(v.hook||v.ping))orgs[k]={hook:String(v.hook||''),ping:String(v.ping||'')};});
-  return{name:String(c.name||'Orga-Portal Meldungen').slice(0,80),avatar:String(c.avatar||''),hook:String(c.hook||''),ping:String(c.ping||''),status:c.status!==false,orgs};
+  const guild=c.guild&&typeof c.guild==='object'&&/^\d{17,20}$/.test(String(c.guild.id||''))?{id:String(c.guild.id),name:String(c.guild.name||'').slice(0,100)}:null;
+  return{name:String(c.name||'Orga-Portal Meldungen').slice(0,80),avatar:String(c.avatar||''),hook:String(c.hook||''),ping:String(c.ping||''),status:c.status!==false,orgs,guild};
 }
 async function tkBotLoad(force){
   if(_tkBot&&!force)return _tkBot;
@@ -196,6 +218,7 @@ async function tkBotOpen(){
   const b=await tkBotLoad(true);
   sv2('tkb-name',b.name);sv2('tkb-avatar',b.avatar);sv2('tkb-hook',b.hook);sv2('tkb-ping',b.ping);
   $('tkb-status').checked=b.status;
+  _tkBotGuildUi(b);
   $('tkb-orgs').innerHTML=ORG_LIST.map(o=>{const x=b.orgs[o.id]||{};return`<tr data-tkb-org="${esc(o.id)}"><td><span class="tk-org" style="--c:${o.color}">${o.logo?`<img src="${esc(o.logo)}" alt="">`:''}${esc(o.short)}</span></td>
     <td><input class="fi mono sm tkb-hook" value="${esc(x.hook||'')}" placeholder="Standard-Kanal" spellcheck="false" autocomplete="off" aria-label="Webhook ${esc(o.short)}"></td>
     <td><input class="fi mono sm tkb-ping" value="${esc(x.ping||'')}" placeholder="Standard-Rolle" inputmode="numeric" autocomplete="off" aria-label="Rolle ${esc(o.short)}"></td></tr>`;}).join('');
@@ -203,7 +226,7 @@ async function tkBotOpen(){
 }
 function _tkBotForm(){
   const clean=v=>String(v||'').trim().replace(/^<@&|>$/g,'');
-  const c={name:gv('tkb-name').trim()||'Orga-Portal Meldungen',avatar:gv('tkb-avatar').trim(),hook:gv('tkb-hook').trim(),ping:clean(gv('tkb-ping')),status:$('tkb-status').checked,orgs:{}};
+  const c={name:gv('tkb-name').trim()||'Orga-Portal Meldungen',avatar:gv('tkb-avatar').trim(),hook:gv('tkb-hook').trim(),ping:clean(gv('tkb-ping')),status:$('tkb-status').checked,orgs:{},guild:(_tkBot&&_tkBot.guild)||null};
   if(c.hook&&!WEBHOOK_RE.test(c.hook)){fieldError('tkb-hook','Kein gültiger Discord-Webhook');return null;}
   if(c.ping&&!/^\d{17,20}$/.test(c.ping)){fieldError('tkb-ping','Rollen-ID: 17–20 Ziffern');return null;}
   if(c.avatar&&!/^https:\/\/\S+$/.test(c.avatar)){fieldError('tkb-avatar','Bild-Link muss mit https:// beginnen');return null;}
@@ -215,6 +238,70 @@ function _tkBotForm(){
   }
   return c;
 }
+// ----- Bot mit einem Klick einrichten -----
+// Der Admin fügt den Bot über Discord zu seinem Report-Server hinzu. Danach legt der
+// Login-Dienst (worker/discord-login.js, mit Bot-Token) dort automatisch die Kategorie
+// „Meldungen“, je Orga einen Kanal samt Webhook und die Rolle „Meldungen-Team“ an.
+const TKB_PERMS='805456912';   // Kanäle, Rollen, Webhooks verwalten; Nachrichten/Embeds senden; Rollen erwähnen
+const TKB_STATE='portal_tkb_state';
+let _tkBotPending=null;
+function tkBotAvailable(){return typeof DISCORD_CONFIG!=='undefined'&&!!(DISCORD_CONFIG.clientId&&DISCORD_CONFIG.loginUrl);}
+function _tkBotGuildUi(b){
+  const g=b&&b.guild;
+  setOb('tkb-guild',g?`Verbunden mit <b>${esc(g.name||g.id)}</b> – Kanäle und Webhooks wurden automatisch angelegt.`:'Noch kein Server verbunden.');
+  const st=$('tkb-guild');if(st)st.classList.toggle('ok',!!g);
+  const btn=$('tkb-connect-btn');if(btn)btn.innerHTML=g?'<i class="ti ti-refresh"></i> Neu verbinden / Kanäle ergänzen':'<i class="ti ti-brand-discord"></i> Bot zu Discord-Server hinzufügen';
+  show('tkb-noworker',!tkBotAvailable());
+}
+function tkBotConnect(){
+  if(!PICK.admin)return;
+  if(!tkBotAvailable()){uiAlert('Dafür wird der Discord-Login-Dienst gebraucht (discord-config.js → clientId und loginUrl). Bis dahin kannst du die Webhooks unten manuell eintragen.');return;}
+  const state=Math.random().toString(36).slice(2)+Date.now().toString(36);
+  try{sessionStorage.setItem(TKB_STATE,JSON.stringify({state,at:Date.now()}));}catch(e){}
+  const q=new URLSearchParams({client_id:DISCORD_CONFIG.clientId,scope:'bot',permissions:TKB_PERMS,response_type:'code',redirect_uri:discordRedirectUri(),state});
+  location.href='https://discord.com/oauth2/authorize?'+q.toString();
+}
+// Rückkehr von Discord (?code=…&state=…&guild_id=…) sofort aus der Adresse entfernen
+(function tkBotTakeRedirect(){
+  let p;try{p=new URLSearchParams(location.search);}catch(e){return;}
+  if(!p.has('state')||!(p.has('code')||p.has('error')))return;
+  let saved=null;try{saved=JSON.parse(sessionStorage.getItem(TKB_STATE)||'null');}catch(e){}
+  if(!saved||saved.state!==p.get('state'))return;   // gehört nicht zum Report-Bot
+  try{sessionStorage.removeItem(TKB_STATE);}catch(e){}
+  const code=p.get('code')||'',err=p.get('error')||'';
+  ['code','state','guild_id','permissions','error','error_description'].forEach(k=>p.delete(k));
+  const rest=p.toString();history.replaceState(null,'',location.pathname+(rest?'?'+rest:''));
+  if(err)_tkBotPending={error:err==='access_denied'?'Hinzufügen des Bots abgebrochen.':'Discord meldet einen Fehler: '+err};
+  else if(Date.now()-saved.at>15*60*1000)_tkBotPending={error:'Die Discord-Verbindung ist abgelaufen. Bitte erneut versuchen.'};
+  else _tkBotPending={code};
+})();
+const TKB_ERRORS={'bot-not-configured':'Im Login-Dienst (Cloudflare) fehlen noch DISCORD_CLIENT_SECRET und DISCORD_BOT_TOKEN – siehe SETUP.md, Abschnitt „Report-Bot“.',
+  'invalid-code':'Discord hat die Freigabe nicht bestätigt (abgelaufen oder Redirect-Adresse passt nicht). Bitte erneut versuchen.',
+  'no-guild':'Es wurde kein Server ausgewählt.','discord':'Der Bot konnte auf dem Server nichts anlegen. Hat er die Rechte (Kanäle/Rollen/Webhooks verwalten)?',
+  'origin':'Der Login-Dienst erlaubt diese Seite nicht (ALLOWED_ORIGIN).','method':'Der Login-Dienst ist veraltet – bitte worker/discord-login.js neu einspielen.'};
+// Nach der Rückkehr: Kanäle und Webhooks anlegen lassen und speichern (nur Admins)
+async function tkBotResume(){
+  const pend=_tkBotPending;if(!pend)return;_tkBotPending=null;
+  if(!PICK.admin){uiAlert('Nur Admins können den Report-Bot einrichten. Melde dich als Admin an und versuche es erneut.');return;}
+  if(pend.error){uiAlert(pend.error,{title:'Report-Bot'});return;}
+  const cur=await tkBotLoad(true);
+  showToast('Report-Bot wird eingerichtet …');
+  let res;
+  try{
+    const r=await fetch(DISCORD_CONFIG.loginUrl,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'bot-setup',code:pend.code,redirectUri:discordRedirectUri(),name:cur.name,orgs:ORG_LIST.map(o=>({id:o.id,short:o.short,name:o.name}))})});
+    res=await r.json().catch(()=>({error:'server'}));
+    if(!r.ok||res.error)throw new Error(TKB_ERRORS[res.error]||('Fehler im Login-Dienst ('+(res.error||r.status)+')'+(res.detail?': '+res.detail:'')));
+  }catch(e){console.warn('Report-Bot',e);uiAlert('Einrichtung fehlgeschlagen: '+(e.message||e),{title:'Report-Bot'});return;}
+  const orgs={...cur.orgs};
+  Object.entries(res.orgs||{}).forEach(([id,url])=>{if(WEBHOOK_RE.test(url))orgs[id]={hook:url,ping:(cur.orgs[id]||{}).ping||''};});
+  try{
+    await tkBotSave({...cur,hook:WEBHOOK_RE.test(res.hook||'')?res.hook:cur.hook,ping:/^\d{17,20}$/.test(res.role||'')?res.role:cur.ping,orgs,guild:res.guild||null});
+  }catch(e){uiAlert('Eingerichtet, aber Speichern fehlgeschlagen: '+(e.code||e.message));return;}
+  showToast(`Report-Bot verbunden mit ${res.guild&&res.guild.name||'Discord'}`);
+  tkBotOpen();
+}
+
 async function tkBotSaveForm(){
   const c=_tkBotForm();if(!c)return;
   try{await tkBotSave(c);closeModalById('tkbot-modal');showToast('Report-Bot gespeichert');}
@@ -364,6 +451,7 @@ function tkRender(){
   if(!on){box.innerHTML='';return;}
   const h=tkAnyHandler(),multi=TKX.ctx.length>1;
   show('tk-scope',h);show('tk-stats',h);show('tk-org-filter',multi);
+  setOb('tk-list-h',h?'Eingegangene Meldungen':'Deine Meldungen');
   const of=$('tk-org-filter');
   if(of&&multi&&of.options.length!==TKX.ctx.length+1){const v=of.value;of.innerHTML='<option value="">Alle Orgas</option>'+TKX.ctx.map(c=>`<option value="${esc(c.org)}">${esc(_tkOrg(c.org).short)}</option>`).join('');of.value=v;}
   const scope=h?gv('tk-scope'):'mine',st=gv('tk-status'),cat=gv('tk-cat-filter'),org=multi?gv('tk-org-filter'):'',q=(gv('tk-q')||'').toLowerCase();
@@ -419,8 +507,8 @@ function tkRenderDetail(o,id){
 
 Object.assign(ACTIONS,{
   'tk-new':cat=>tkNewOpen(cat),'tk-submit':tkSubmit,'tk-open':ref=>tkOpen(ref),'tk-reply':ref=>tkReply(ref),
-  'tk-assign':ref=>tkAssign(ref,true),'tk-unassign':ref=>tkAssign(ref,false),'tk-del':ref=>tkDelete(ref),'tk-goto':cat=>tkGoto(cat),
-  'tk-bot':tkBotOpen,'tk-bot-save':tkBotSaveForm,'tk-bot-test':tkBotTest
+  'tk-assign':ref=>tkAssign(ref,true),'tk-unassign':ref=>tkAssign(ref,false),'tk-del':ref=>tkDelete(ref),'tk-goto':cat=>tkGoto(cat),'tk-panel':()=>tkPanel(),'tk-panel-close':()=>tkPanel(false),
+  'tk-bot':tkBotOpen,'tk-bot-connect':tkBotConnect,'tk-bot-save':tkBotSaveForm,'tk-bot-test':tkBotTest
 });
 Object.assign(INPUTS,{'tk-filter':tkRender});
 Object.assign(CHANGES,{'tk-filter':tkRender,'tk-cat':tkCatChanged,'tk-org':tkOrgChanged,'tk-status-set':(ref,el)=>tkSetStatus(ref,el.value)});
