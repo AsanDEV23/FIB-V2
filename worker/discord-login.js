@@ -24,6 +24,7 @@
 //   DISCORD_CLIENT_SECRET OAuth2 → Client Secret          (als „Secret“ anlegen!)
 //   DISCORD_BOT_TOKEN     Bot → Token                      (als „Secret“ anlegen!)
 
+const WORKER_VERSION='20261216-5';
 const DEFAULT_CLIENT_ID='1582260063085527062';
 const IDT_AUD='https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit';
 
@@ -32,9 +33,11 @@ export default{
     const origin=req.headers.get('Origin')||'';
     const allowed=(env.ALLOWED_ORIGIN||'').split(',').map(s=>s.trim()).filter(Boolean);
     const okOrigin=allowed.includes(origin);
-    const cors={'Access-Control-Allow-Origin':okOrigin?origin:(allowed[0]||''),'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin'};
+    const cors={'Access-Control-Allow-Origin':okOrigin?origin:(allowed[0]||''),'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin'};
     const json=(obj,status=200)=>new Response(JSON.stringify(obj),{status,headers:{...cors,'Content-Type':'application/json'}});
     if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
+    // Im Browser öffnen zeigt, welche Version läuft und ob der Report-Bot eingerichtet ist
+    if(req.method==='GET')return json({dienst:'Orga-Portal Login-Dienst',version:WORKER_VERSION,discordLogin:!!(env.SA_CLIENT_EMAIL&&env.SA_PRIVATE_KEY),reportBot:!!(env.DISCORD_CLIENT_SECRET&&env.DISCORD_BOT_TOKEN)});
     if(req.method!=='POST')return json({error:'method'},405);
     if(!okOrigin)return json({error:'origin'},403);
     try{
