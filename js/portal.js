@@ -229,6 +229,7 @@ function pickLink(id){copyText(location.origin+location.pathname+'?org='+encodeU
 // ===================== DISCORD AUF DER STARTSEITE =====================
 async function pickDiscord(token){
   const dc=await discordFetchUser(token);
+  try{localStorage.setItem('portal_login_via','discord');}catch(_){}
   if(FBMODE){
     let r,j={};
     try{

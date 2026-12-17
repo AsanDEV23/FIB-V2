@@ -60,8 +60,15 @@ service cloud.firestore {
     }
 
     // Rechte je Datenbereich (wie STORE_KEYS in js/store.js)
+    function regOrgs() { return ['fib', 'lspd', 'sahp', 'ng', 'gov']; }
+    function regaccessPath(u) { return /databases/$(database)/documents/regaccess/$(u); }
+    // Gemeinsames Register: Admins oder Mitglieder einer Behörde (Zugang über regaccess/<kennung>)
+    function regOk() {
+      return isAdmin() || (active() && exists(regaccessPath(uname()))
+        && member(get(regaccessPath(uname())).data.org));
+    }
     function hrAny() { return ['hr', 'hr:rang', 'hr:ein', 'hr:kue', 'hr:san', 'hr:pa', 'hr:az', 'hr:tpl', 'hr:send']; }
-    function storeKeys() { return ['kl', 'maOrder', 'extraTrainings', 'tpls', 'fc', 'cid', 'cirgEvents', 'cirgLogs', 'lawCases', 'reports', 'reminders', 'news', 'duty', 'absences', 'apps', 'hrlog', 'hist']; }
+    function storeKeys() { return ['kl', 'maOrder', 'extraTrainings', 'tpls', 'fc', 'cid', 'cirgEvents', 'cirgLogs', 'lawCases', 'reports', 'reminders', 'news', 'duty', 'absences', 'apps', 'hrlog', 'hist', 'events', 'exams', 'examRes', 'votes', 'equip', 'notes']; }
     function deptRole(key) {
       return key == 'fc' ? ['fibco']
         : key == 'cid' ? ['cid']
@@ -69,7 +76,7 @@ service cloud.firestore {
         : key == 'lawCases' ? ['law']
         : key == 'reports' ? ['rep']
         : key == 'reminders' ? hrAny().concat(['rep'])
-        : (key == 'apps' || key == 'hrlog') ? hrAny()
+        : (key == 'apps' || key == 'hrlog' || key == 'votes' || key == 'notes') ? hrAny()
         : [];
     }
     function readRoles(key) { return key == 'tpls' ? hrAny() : deptRole(key); }
@@ -78,6 +85,8 @@ service cloud.firestore {
         : key == 'extraTrainings' ? ['td']
         : key == 'news' ? ['news']
         : key == 'apps' ? ['hr', 'hr:ein']
+        : key == 'exams' ? ['exam', 'td']
+        : key == 'equip' ? ['equip']
         : deptRole(key);
     }
 
@@ -146,6 +155,21 @@ service cloud.firestore {
         && request.resource.data.v is string && request.resource.data.v.size() <= 20000;
     }
 
+    // Gemeinsames Personen-/Fahndungsregister der Behörden
+    match /regaccess/{u} {
+      allow get: if isAdmin() || (active() && u == uname());
+      allow create, update: if active() && u == uname()
+        && request.resource.data.keys().hasOnly(['org', 'at'])
+        && request.resource.data.org in regOrgs() && member(request.resource.data.org);
+      allow delete: if isAdmin() || (active() && u == uname());
+    }
+    match /registry/{id} {
+      allow read: if regOk();
+      allow create, update: if regOk() && request.resource.data.keys().hasOnly(['v', 'at', 'by', 'org'])
+        && request.resource.data.v is string && request.resource.data.v.size() <= 60000;
+      allow delete: if regOk();
+    }
+
     // Von Admins angelegte Organisationen (öffentlich lesbar, damit die Startseite sie kennt)
     match /portalorgs/{id} {
       allow read: if true;
@@ -204,6 +228,31 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['msgs', 'upd', 'updBy'])))
           && request.resource.data.msgs is list && request.resource.data.msgs.size() <= 200;
         allow delete: if isAdmin() || (member(org) && myRoles(org).hasAny(['leader']));
+      }
+      // Automatische Tagessicherungen (Leaderschaft/Admins)
+      match /backups/{day} {
+        allow read, delete: if can(org, ['leader']);
+        allow create, update: if can(org, ['leader']) && validOrg(org)
+          && request.resource.data.keys().hasOnly(['v', 'z', 'at', 'by'])
+          && request.resource.data.v is string;
+      }
+      // Papierkorb: gelöschte Einträge (30 Tage); anlegen darf jedes Mitglied, lesen/wiederherstellen die Leaderschaft
+      match /trash/{id} {
+        allow read, delete: if can(org, ['leader']);
+        allow create: if (isAdmin() || member(org)) && validOrg(org)
+          && request.resource.data.keys().hasOnly(['key', 'label', 'v', 'at', 'by'])
+          && request.resource.data.by == uname()
+          && request.resource.data.v is string && request.resource.data.v.size() <= 100000;
+        allow update: if false;
+      }
+      // Personalakten-Übernahme aus einer anderen Orga (liegt bei der Ziel-Orga)
+      match /transfers/{id} {
+        allow read, update: if can(org, hrAny());
+        allow create: if validOrg(org) && request.resource.data.keys().hasOnly(['v', 'from', 'at', 'by', 'status'])
+          && request.resource.data.from is string && request.resource.data.from != org
+          && can(request.resource.data.from, hrAny())
+          && request.resource.data.by == uname() && request.resource.data.status == 'offen';
+        allow delete: if can(org, hrAny());
       }
       match /audit/{id} {
         allow read: if isAdmin() || (member(org) && myRoles(org).hasAny(['leader', 'audit']));

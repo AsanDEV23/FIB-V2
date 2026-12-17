@@ -16,7 +16,7 @@
 <!-- Schrift und Icons liegen lokal im Repository (assets/vendor); fehlen sie, wird das CDN genutzt -->
 <link rel="stylesheet" href="assets/vendor/inter/inter.css" onerror="this.onerror=null;this.href='https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap'">
 <link rel="stylesheet" href="assets/vendor/tabler-icons/tabler-icons.min.css" onerror="this.onerror=function(){document.documentElement.classList.add('no-icons')};this.href='https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css'">
-<link rel="stylesheet" href="css/style.css?v=20261216-6">
+<link rel="stylesheet" href="css/style.css?v=20261217-1">
 </head>
 <body>
 
@@ -54,6 +54,7 @@
       <div class="org-sec-h"><h3>Admin-Übersicht</h3><button type="button" class="btn sm ghost" data-action="pick-adminov"><i class="ti ti-refresh"></i> Aktualisieren</button></div>
       <div class="org-adminov-sum muted small" id="org-adminov-sum"></div>
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Orga</th><th class="right">Mitarbeiter</th><th class="right">Konten</th><th class="right">Fehlversuche 24 h</th><th>Letzte Änderung</th></tr></thead><tbody id="org-adminov-body"></tbody></table></div>
+      <div class="org-adminstats" id="org-adminstats" hidden></div>
     </section>
     <p class="org-foot"><i class="ti ti-info-circle"></i> Admin-Konten gelten in allen Organisationen. Alle anderen Zugänge gelten nur in ihrer eigenen Orga.
       <span class="org-keys">Tastatur: <kbd>1</kbd>–<kbd>9</kbd> öffnen, <kbd>↑</kbd> <kbd>↓</kbd> wählen, <kbd>/</kbd> suchen.</span></p>
@@ -75,6 +76,7 @@
         <button type="button" class="tk-q" data-action="tk-new" data-arg="lob" style="--c:#30d158"><i class="ti ti-bulb"></i><span><b>Lob / Idee</b><span class="muted small">Rückmeldung</span></span></button>
         <button type="button" class="tk-q" data-action="tk-new" data-arg="support" style="--c:#0a84ff"><i class="ti ti-lifebuoy"></i><span><b>Support</b><span class="muted small">Anfrage</span></span></button>
       </div>
+      <button class="link-btn small tk-notif" id="tk-notif" data-action="pick-notif" hidden><i class="ti ti-bell"></i> Benachrichtigungen für Antworten aktivieren</button>
       <p class="muted small tk-login-hint" id="tk-login-hint"><i class="ti ti-lock"></i> Melde dich an (Organisation auswählen oder „Mit Discord anmelden“), um Meldungen abzugeben und deine Meldungen zu verfolgen.</p>
       <div id="tk-area" hidden>
         <div class="tk-sec-l muted small" id="tk-list-h">Deine Meldungen</div>
@@ -275,6 +277,10 @@
       <button class="ni" data-action="nav" data-arg="ma" data-view="ma" title="Mitarbeiterverzeichnis"><i class="ti ti-users"></i><span>Mitarbeiterverzeichnis</span></button>
       <button class="ni" data-action="nav" data-arg="kl" data-view="kl" title="Klassifizierung"><i class="ti ti-shield-lock"></i><span>Klassifizierung</span></button>
       <button class="ni" data-action="nav" data-arg="duty" data-view="duty" title="Dienst &amp; Abwesenheit"><i class="ti ti-clock-play"></i><span>Dienst &amp; Abwesenheit</span></button>
+      <button class="ni" data-action="nav" data-arg="cal" data-view="cal" title="Termine"><i class="ti ti-calendar"></i><span>Termine</span></button>
+      <button class="ni" data-action="nav" data-arg="exam" data-view="exam" title="Prüfungen"><i class="ti ti-checklist"></i><span>Prüfungen</span></button>
+      <button class="ni" data-action="nav" data-arg="equip" data-view="equip" title="Ausrüstung &amp; Fahrzeuge"><i class="ti ti-package"></i><span>Ausrüstung</span></button>
+      <button class="ni" data-reg="1" data-action="nav" data-arg="reg" data-view="reg" title="Gemeinsames Register" hidden><i class="ti ti-urgent"></i><span>Register &amp; Fahndung</span></button>
       <button class="ni" data-action="tk-goto" title="Meldungen &amp; Support (Startseite)"><i class="ti ti-message-report"></i><span>Meldungen &amp; Support</span><b class="ni-count" id="tk-nav-count" hidden></b></button>
     </div>
 
@@ -288,6 +294,7 @@
         <button class="ni" data-roles="hr:san" data-action="nav" data-arg="san" data-view="san" title="Sanktion"><i class="ti ti-gavel"></i><span>Sanktion</span></button>
         <button class="ni" data-roles="hr:pa" data-action="nav" data-arg="pa" data-view="pa" title="Personalakte"><i class="ti ti-id-badge"></i><span>Personalakte</span></button>
         <button class="ni" data-roles="hr:az" data-action="nav" data-arg="az" data-view="az" title="AZ-System"><i class="ti ti-file-certificate"></i><span>AZ-System</span></button>
+        <button class="ni" data-action="nav" data-arg="votes" data-view="votes" title="Beförderungsvorschläge"><i class="ti ti-thumb-up"></i><span>Beförderungen</span></button>
         <button class="ni" data-roles="hr:tpl" data-action="nav" data-arg="tpl" data-view="tpl" title="Vorlagen-Editor"><i class="ti ti-template"></i><span>Vorlagen-Editor</span></button>
       </div>
     </div>
@@ -337,6 +344,7 @@
       <div class="nl">System</div>
       <button class="ni" data-roles="admin" data-action="nav" data-arg="orgs" data-view="orgs" title="Alle Organisationen"><i class="ti ti-building-community"></i><span>Alle Organisationen</span></button>
       <button class="ni" data-roles="admin" data-action="nav" data-arg="benutzer" data-view="benutzer" title="Benutzerverwaltung"><i class="ti ti-user-cog"></i><span>Benutzerverwaltung</span></button>
+      <button class="ni" data-roles="leader" data-action="nav" data-arg="sec" data-view="sec" title="Sicherheit &amp; Daten"><i class="ti ti-shield-check"></i><span>Sicherheit &amp; Daten</span></button>
       <button class="ni" data-roles="audit" data-action="nav" data-arg="audit" data-view="audit" title="Audit-Log"><i class="ti ti-history"></i><span>Audit-Log</span></button>
       <button class="ni" data-action="nav" data-arg="cfg" data-view="cfg" title="Einstellungen"><i class="ti ti-settings"></i><span>Einstellungen</span></button>
     </div>
@@ -421,6 +429,19 @@
 
   <div class="pins" id="dash-pins" hidden></div>
 
+  <div class="quick-start" id="dash-quick">
+    <h2 class="section-title">Schnellstart</h2>
+    <div class="qs-grid">
+      <button class="qs" data-action="duty-toggle"><i class="ti ti-clock-play"></i><span>Dienst an/aus</span></button>
+      <button class="qs" data-action="nav" data-arg="duty"><i class="ti ti-calendar-off"></i><span>Abmelden</span></button>
+      <button class="qs" data-action="nav" data-arg="cal"><i class="ti ti-calendar"></i><span>Termine</span></button>
+      <button class="qs" data-action="nav" data-arg="exam"><i class="ti ti-checklist"></i><span>Prüfungen</span></button>
+      <button class="qs" data-action="nav" data-arg="equip"><i class="ti ti-backpack"></i><span>Meine Ausrüstung</span></button>
+      <button class="qs" data-action="tk-goto"><i class="ti ti-message-report"></i><span>Melden</span></button>
+      <button class="qs" data-action="nav" data-arg="profil"><i class="ti ti-user"></i><span>Mein Profil</span></button>
+    </div>
+  </div>
+
   <div class="dash-grid">
     <div class="pan">
       <div class="pan-h"><div class="pan-t"><i class="ti ti-checklist"></i> Meine Aufgaben <span class="count" id="dash-tasks-count"></span></div></div>
@@ -430,28 +451,32 @@
       <div class="pan-h"><div class="pan-t"><i class="ti ti-clock-play"></i> Dienst &amp; Abwesenheit</div><button class="btn sm ghost" data-action="nav" data-arg="duty">Details <i class="ti ti-arrow-right"></i></button></div>
       <div class="pan-b" id="dash-presence"></div>
     </div>
+    <div class="pan">
+      <div class="pan-h"><div class="pan-t"><i class="ti ti-calendar"></i> Nächste Termine</div><button class="btn sm ghost" data-action="nav" data-arg="cal">Kalender <i class="ti ti-arrow-right"></i></button></div>
+      <div class="pan-b"><ul class="activity" id="dash-events"></ul></div>
+    </div>
     <div class="pan span-all" data-roles="hr*">
       <div class="pan-h"><div class="pan-t"><i class="ti ti-radar"></i> Probezeit- &amp; Beförderungs-Radar <span class="count" id="dash-radar-count"></span></div></div>
       <div class="pan-b"><div class="radar" id="dash-radar"></div>
         <p class="hint">Beförderung fällig: seit mindestens <span id="radar-promo-days">14</span> Tagen ohne Beförderung (Führungsränge ausgenommen). Probezeit: endet in den nächsten 7 Tagen.</p></div>
     </div>
-    <div class="pan">
+    <div class="pan dash-adv">
       <div class="pan-h"><div class="pan-t"><i class="ti ti-chart-bar"></i> Ranggefüge</div></div>
       <div class="pan-b"><div class="chart" id="dash-ranks"></div></div>
     </div>
-    <div class="pan">
+    <div class="pan dash-adv">
       <div class="pan-h"><div class="pan-t"><i class="ti ti-chart-line"></i> Personalentwicklung</div></div>
       <div class="pan-b"><div class="chart" id="dash-trend"></div></div>
     </div>
-    <div class="pan">
+    <div class="pan dash-adv">
       <div class="pan-h"><div class="pan-t"><i class="ti ti-confetti"></i> Dienstjubiläen</div></div>
       <div class="pan-b"><ul class="activity" id="dash-jubi"></ul></div>
     </div>
-    <div class="pan">
+    <div class="pan dash-adv">
       <div class="pan-h"><div class="pan-t"><i class="ti ti-chart-bar"></i> Abteilungen</div><button class="btn sm ghost" data-action="nav" data-arg="ma">Verzeichnis <i class="ti ti-arrow-right"></i></button></div>
       <div class="pan-b"><div class="dept-bars" id="dash-depts"></div></div>
     </div>
-    <div class="pan">
+    <div class="pan dash-adv">
       <div class="pan-h"><div class="pan-t"><i class="ti ti-activity"></i> Letzte Aktivität</div><button class="btn sm ghost" data-roles="audit" data-action="nav" data-arg="audit">Audit-Log <i class="ti ti-arrow-right"></i></button></div>
       <div class="pan-b"><ul class="activity" id="dash-activity"></ul></div>
     </div>
@@ -470,10 +495,10 @@
     </div>
   </div>
 
-  <div class="section-row"><h2 class="section-title">Schnellzugriff</h2>
+  <div class="section-row dash-adv"><h2 class="section-title">Schnellzugriff</h2>
     <button class="btn sm ghost" id="pins-edit-btn" data-action="pins-edit"><i class="ti ti-pin"></i> Anheften</button></div>
   <p class="hint" id="pins-hint" hidden>Karten antippen, um sie oben anzuheften oder zu lösen. Angeheftete Karten lassen sich oben per Ziehen sortieren.</p>
-  <div class="mg" id="dash-mg">
+  <div class="mg dash-adv" id="dash-mg">
     <button class="mc" data-action="nav" data-arg="duty"><span class="mc-icon"><i class="ti ti-clock-play"></i></span><span><span class="mt">Dienst &amp; Abwesenheit</span><span class="md">Stempeluhr, Stunden, Abmeldungen</span></span></button>
     <button class="mc" data-roles="hr:ein" data-action="nav" data-arg="apps"><span class="mc-icon"><i class="ti ti-file-cv"></i></span><span><span class="mt">Bewerbungen</span><span class="md">Bewerbungsverfahren verwalten</span></span></button>
     <button class="mc" data-roles="rep" data-rep="nav" data-action="nav" data-arg="rep"><span class="mc-icon"><i data-rep="icon" class="ti ti-report"></i></span><span><span class="mt" data-rep="title">Berichte</span><span class="md">Einträge anlegen &amp; durchsuchen</span></span></button>
@@ -522,6 +547,14 @@
     <div class="pan"><div class="pan-h"><div class="pan-t"><i class="ti ti-calendar-event"></i> Aktuelle &amp; kommende Abmeldungen</div></div>
       <div class="pan-b"><ul class="activity" id="abs-list"></ul></div>
     </div>
+  </div>
+  <div class="pan" data-roles="hr*">
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-chart-histogram"></i> Dienststatistik <span class="muted small" id="dst-total"></span></div>
+      <div class="pan-tools"><select class="fi sm" id="dst-range" data-change="dst-range" aria-label="Zeitraum"><option value="7">7 Tage</option><option value="30" selected>30 Tage</option><option value="90">90 Tage</option></select>
+        <button class="btn sm ghost" data-action="dst-pdf"><i class="ti ti-printer"></i> PDF</button></div></div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="right">#</th><th>Person</th><th class="dst-col">Anteil</th><th class="right">Stunden</th><th class="right">Schichten</th><th class="right">Ø / Woche</th><th></th></tr></thead><tbody id="dst-body"></tbody></table></div>
+    <div class="empty" id="dst-empty" hidden>Keine Dienstzeiten im Zeitraum.</div>
+    <p class="hint" id="dst-soll"></p>
   </div>
   <div class="pan" data-roles="hr*">
     <div class="pan-h"><div class="pan-t"><i class="ti ti-zzz"></i> Inaktivitätsliste</div></div>
@@ -608,6 +641,10 @@
 
 <section class="view" id="v-ein" data-roles="hr:ein">
   <div class="mh"><div><h1>Einstellung</h1><p class="mh-sub">Neue Mitarbeiter aufnehmen und willkommen heißen</p></div></div>
+  <div class="pan" id="tr-pan" hidden>
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-transfer-in"></i> Übergaben aus anderen Organisationen</div></div>
+    <div class="pan-b"><ul class="activity" id="tr-in"></ul></div>
+  </div>
   <div class="hr-grid">
     <div class="pan"><div class="pan-h"><div class="pan-t"><i class="ti ti-forms"></i> Angaben</div></div><div class="pan-b">
       <div data-lookup="es"></div>
@@ -1082,6 +1119,181 @@
   <p class="hint">Protokolliert werden Anmeldungen, Änderungen an Accounts, kopierte oder gesendete HR-Nachrichten (Beförderung, Sanktion, Kündigung …), Änderungen an Daten und Einstellungen. Es werden die letzten 3000 Einträge behalten.</p>
 </section>
 
+<!-- ===================== TERMINE ===================== -->
+<section class="view" id="v-cal">
+  <div class="mh"><div><h1>Termine</h1><p class="mh-sub">Besprechungen, Ausbildungen und Events – mit Zu- und Absagen</p></div>
+    <button class="btn" data-action="cal-pdf"><i class="ti ti-printer"></i> Drucken / PDF</button>
+  </div>
+  <div class="cal-wrap">
+    <div class="pan cal-pan">
+      <div class="pan-h"><div class="pan-t"><i class="ti ti-calendar"></i> <span id="cal-month">Monat</span></div>
+        <div class="pan-tools"><button class="btn sm ghost icon" data-action="cal-prev" aria-label="Voriger Monat"><i class="ti ti-chevron-left"></i></button><button class="btn sm ghost" data-action="cal-today">Heute</button><button class="btn sm ghost icon" data-action="cal-next" aria-label="Nächster Monat"><i class="ti ti-chevron-right"></i></button></div></div>
+      <div class="pan-b"><div class="cal-grid" id="cal-grid"></div></div>
+    </div>
+    <div class="pan">
+      <div class="pan-h"><div class="pan-t"><i class="ti ti-list"></i> <span id="cal-list-title">Kommende Termine</span></div><button class="btn sm ghost" id="cal-all-btn" data-action="cal-all" hidden>Alle kommenden</button></div>
+      <div class="pan-b"><ul class="activity" id="cal-list"></ul></div>
+    </div>
+  </div>
+  <div class="pan" id="cal-form-pan" hidden>
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-calendar-plus"></i> <span id="ev-form-title">Neuer Termin</span></div></div>
+    <div class="pan-b">
+      <div class="ir">
+        <div class="f"><label class="fl" for="ev-title">Titel</label><input class="fi" id="ev-title" maxlength="120" placeholder="z. B. Wochenbesprechung"></div>
+        <div class="f"><label class="fl" for="ev-type">Art</label><select class="fi" id="ev-type"><option value="dienst">Dienstbesprechung</option><option value="training">Ausbildung</option><option value="einsatz">Einsatz</option><option value="event">Event</option><option value="sonst">Sonstiges</option></select></div>
+      </div>
+      <div class="ir">
+        <div class="f"><label class="fl" for="ev-date">Datum</label><input class="fi" id="ev-date" type="date"></div>
+        <div class="f"><label class="fl" for="ev-time">Uhrzeit</label><input class="fi" id="ev-time" type="time"></div>
+        <div class="f"><label class="fl" for="ev-dur">Dauer (Minuten)</label><input class="fi" id="ev-dur" type="number" min="0" max="1440" placeholder="60"></div>
+        <div class="f"><label class="fl" for="ev-place">Ort</label><input class="fi" id="ev-place" maxlength="80" placeholder="z. B. Hauptquartier"></div>
+      </div>
+      <div class="f"><label class="fl" for="ev-desc">Beschreibung (optional)</label><textarea class="fi" id="ev-desc" rows="3" maxlength="1500"></textarea></div>
+      <label class="check-row"><input type="checkbox" id="ev-discord"> In Discord ankündigen (Webhook für Ankündigungen)</label>
+      <div class="toolbar"><button class="btn ghost" id="ev-cancel" data-action="ev-cancel" hidden>Abbrechen</button><span class="grow"></span><button class="btn ok" data-action="ev-save"><i class="ti ti-device-floppy"></i> Termin speichern</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PRÜFUNGEN ===================== -->
+<section class="view" id="v-exam">
+  <div class="mh"><div><h1>Prüfungen</h1><p class="mh-sub">Online-Tests ablegen – bestandene Prüfungen werden als Ausbildung eingetragen</p></div></div>
+  <div class="pan ex-take" id="exam-take" hidden></div>
+  <div class="pan">
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-checklist"></i> Verfügbare Prüfungen</div></div>
+    <div class="pan-b"><ul class="activity" id="exam-list"></ul></div>
+  </div>
+  <div class="pan">
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-report-analytics"></i> <span id="exam-res-title">Meine Ergebnisse</span></div><button class="btn sm ghost" data-action="ex-pdf"><i class="ti ti-printer"></i> PDF</button></div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Person</th><th>Prüfung</th><th class="right">Ergebnis</th><th>Status</th><th>Datum</th><th></th></tr></thead><tbody id="exam-res-body"></tbody></table></div>
+    <div class="empty" id="exam-res-empty" hidden>Noch keine Ergebnisse.</div>
+  </div>
+  <div class="pan" id="exam-form-pan" hidden>
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-pencil-plus"></i> <span id="ex-form-title">Neue Prüfung</span></div></div>
+    <div class="pan-b">
+      <div class="ir">
+        <div class="f"><label class="fl" for="ex-title">Titel</label><input class="fi" id="ex-title" maxlength="100" placeholder="z. B. Funk-Grundlagen"></div>
+        <div class="f"><label class="fl" for="ex-training">Ausbildung bei Bestehen (optional)</label><input class="fi" id="ex-training" maxlength="80" placeholder="Name wie in der Ausbildungsliste"></div>
+        <div class="f"><label class="fl" for="ex-pass">Bestanden ab (%)</label><input class="fi" id="ex-pass" type="number" min="1" max="100" value="80"></div>
+      </div>
+      <div class="f"><label class="fl" for="ex-desc">Beschreibung (optional)</label><input class="fi" id="ex-desc" maxlength="600"></div>
+      <div class="f"><label class="fl" for="ex-q">Fragen</label><textarea class="fi mono" id="ex-q" rows="10" data-input="ex-q" placeholder="Wie lautet der Funkcode für „verstanden“?&#10;* 10-4&#10;- 10-8&#10;- 10-20&#10;&#10;Nächste Frage …&#10;* richtige Antwort&#10;- falsche Antwort"></textarea>
+        <p class="hint">Je Frage: erste Zeile die Frage, darunter die Antworten – richtige mit <b>*</b>, falsche mit <b>-</b> davor. Fragen durch eine Leerzeile trennen. <span id="ex-q-info" class="accent"></span></p></div>
+      <label class="check-row"><input type="checkbox" id="ex-active" checked> Freigegeben (für alle sichtbar)</label>
+      <div class="toolbar"><button class="btn ghost" id="ex-cancel" data-action="ex-cancel" hidden>Abbrechen</button><span class="grow"></span><button class="btn ok" data-action="ex-save"><i class="ti ti-device-floppy"></i> Prüfung speichern</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== BEFÖRDERUNGSVORSCHLÄGE ===================== -->
+<section class="view" id="v-votes" data-roles="hr*">
+  <div class="mh"><div><h1>Beförderungsvorschläge</h1><p class="mh-sub">Vorschlagen, abstimmen, entscheiden</p></div>
+    <button class="btn ghost" data-action="vt-all"><i class="ti ti-history"></i> Ältere ein/aus</button></div>
+  <div class="pan">
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-thumb-up"></i> Vorschläge <span class="count" id="vt-count"></span></div></div>
+    <div class="pan-b"><ul class="activity" id="vt-list"></ul></div>
+  </div>
+  <div class="pan">
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-plus"></i> Neuer Vorschlag</div></div>
+    <div class="pan-b">
+      <div class="ir">
+        <div class="f"><label class="fl" for="vt-pass">Person (Name oder Pass-ID)</label><input class="fi" id="vt-pass" data-input="vt-pass" autocomplete="off"><div class="small" id="vt-found"></div></div>
+        <div class="f"><label class="fl" for="vt-to">Vorgeschlagener Rang</label><select class="fi" id="vt-to"></select></div>
+      </div>
+      <div class="f"><label class="fl" for="vt-reason">Begründung</label><textarea class="fi" id="vt-reason" rows="3" maxlength="800" placeholder="Warum soll die Person befördert werden?"></textarea></div>
+      <div class="toolbar"><span class="grow"></span><button class="btn ok" data-action="vt-save"><i class="ti ti-send"></i> Vorschlag einreichen</button></div>
+      <p class="hint">Alle mit HR-Rechten können abstimmen. Entscheiden (annehmen/ablehnen) darf, wer Ranganpassungen machen darf – danach ist die Ranganpassung vorausgefüllt.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== AUSRÜSTUNG ===================== -->
+<section class="view" id="v-equip">
+  <div class="mh"><div><h1>Ausrüstung &amp; Fahrzeuge</h1><p class="mh-sub">Wer hat welches Fahrzeug, welche Waffe, welches Funkgerät?</p></div></div>
+  <div class="pan">
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-backpack"></i> Meine Ausrüstung</div></div>
+    <div class="pan-b"><ul class="activity" id="eq-mine"></ul></div>
+  </div>
+  <div class="pan" id="eq-all-pan" hidden>
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-package"></i> Bestand <span class="muted small" id="eq-stats"></span></div>
+      <div class="pan-tools"><input class="fi sm" id="eq-q" data-input="eq-q" placeholder="Suchen …" aria-label="Ausrüstung durchsuchen">
+        <select class="fi sm" id="eq-filter" data-change="eq-filter" aria-label="Filter"><option value="">Alle</option><option value="frei">Verfügbar</option><option value="aus">Ausgegeben</option><option value="defekt">Defekt</option><option value="weg">Verloren</option><option value="fahrzeug">Fahrzeuge</option><option value="waffe">Waffen</option><option value="funk">Funkgeräte</option></select>
+        <button class="btn sm ghost" data-action="eq-pdf"><i class="ti ti-printer"></i> PDF</button></div></div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Gegenstand</th><th>Status</th><th>Bei</th><th>Geändert</th><th></th></tr></thead><tbody id="eq-body"></tbody></table></div>
+    <div class="empty" id="eq-empty" hidden>Keine Einträge.</div>
+  </div>
+  <div class="pan" id="eq-form-pan" hidden>
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-plus"></i> Neuer Gegenstand</div></div>
+    <div class="pan-b">
+      <div class="ir">
+        <div class="f"><label class="fl" for="eq-type">Art</label><select class="fi" id="eq-type"><option value="fahrzeug">Fahrzeug</option><option value="waffe">Waffe</option><option value="funk">Funkgerät</option><option value="ausweis">Ausweis / Marke</option><option value="schluessel">Schlüssel</option><option value="sonst">Sonstiges</option></select></div>
+        <div class="f"><label class="fl" for="eq-label">Bezeichnung</label><input class="fi" id="eq-label" maxlength="80" placeholder="z. B. Streifenwagen 12" data-enter="eq-save"></div>
+        <div class="f"><label class="fl" for="eq-serial">Kennzeichen / Seriennr.</label><input class="fi" id="eq-serial" maxlength="40"></div>
+      </div>
+      <div class="f"><label class="fl" for="eq-note">Notiz (optional)</label><input class="fi" id="eq-note" maxlength="200"></div>
+      <div class="toolbar"><span class="grow"></span><button class="btn ok" data-action="eq-save"><i class="ti ti-device-floppy"></i> Speichern</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== GEMEINSAMES REGISTER ===================== -->
+<section class="view" id="v-reg">
+  <div class="mh"><div><h1>Gemeinsames Register</h1><p class="mh-sub">Personen &amp; Fahndungen – für FIB, LSPD, SAHP, Nationalgarde und Regierung gemeinsam</p></div>
+    <button class="btn ghost" data-action="reg-refresh"><i class="ti ti-refresh"></i> Aktualisieren</button></div>
+  <div class="pan">
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-urgent"></i> Einträge <span class="muted small" id="reg-count"></span></div>
+      <div class="pan-tools"><input class="fi sm" id="reg-q" data-input="reg-q" placeholder="Name, Alias, Pass-ID …" aria-label="Register durchsuchen">
+        <select class="fi sm" id="reg-filter" data-change="reg-filter" aria-label="Filter"><option value="aktiv">Aktiv</option><option value="">Alle</option><option value="wanted">Fahndungen</option><option value="person">Personen</option><option value="erledigt">Erledigt</option></select></div></div>
+    <div class="pan-b"><ul class="activity" id="reg-list"></ul></div>
+  </div>
+  <div class="pan">
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-plus"></i> <span id="reg-form-title">Neuer Eintrag</span></div></div>
+    <div class="pan-b">
+      <div class="ir">
+        <div class="f"><label class="fl" for="reg-kind">Art</label><select class="fi" id="reg-kind"><option value="wanted">Fahndung</option><option value="person">Person (Info)</option></select></div>
+        <div class="f"><label class="fl" for="reg-name">Name</label><input class="fi" id="reg-name" maxlength="80"></div>
+        <div class="f"><label class="fl" for="reg-alias">Alias (optional)</label><input class="fi" id="reg-alias" maxlength="60"></div>
+        <div class="f"><label class="fl" for="reg-pass">Pass-ID (optional)</label><input class="fi" id="reg-pass" maxlength="20"></div>
+        <div class="f"><label class="fl" for="reg-danger">Gefährlichkeit</label><select class="fi" id="reg-danger"><option value="1">gering</option><option value="2">mittel</option><option value="3">hoch</option></select></div>
+      </div>
+      <div class="f"><label class="fl" for="reg-desc">Beschreibung</label><textarea class="fi" id="reg-desc" rows="3" maxlength="2000" placeholder="Tatvorwurf, Aussehen, Fahrzeug, letzter Aufenthaltsort …"></textarea></div>
+      <label class="check-row"><input type="checkbox" id="reg-discord"> Fahndung in Discord posten (Berichte-Webhook)</label>
+      <div class="toolbar"><button class="btn ghost" id="reg-cancel" data-action="reg-cancel" hidden>Abbrechen</button><span class="grow"></span><button class="btn ok" data-action="reg-save"><i class="ti ti-device-floppy"></i> Speichern</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== SICHERHEIT & DATEN ===================== -->
+<section class="view" id="v-sec" data-roles="leader">
+  <div class="mh"><div><h1>Sicherheit &amp; Daten</h1><p class="mh-sub">Sicherungen, Papierkorb, Rechte und Sitzungen – <span data-org="short">ORG</span></p></div>
+    <button class="btn ghost" data-action="sec-refresh"><i class="ti ti-refresh"></i> Aktualisieren</button></div>
+  <div class="settings-grid">
+    <div class="pan">
+      <div class="pan-h"><div class="pan-t"><i class="ti ti-database"></i> Automatische Sicherungen</div><button class="btn sm" data-action="ab-now"><i class="ti ti-device-floppy"></i> Jetzt sichern</button></div>
+      <div class="pan-b"><ul class="activity" id="sec-backups"></ul>
+        <p class="hint">Einmal am Tag wird beim Login der Leaderschaft automatisch eine Sicherung aller App-Daten angelegt (online 14 Tage, im Browser 7 Tage). Konten und Einstellungen sind nicht enthalten.</p></div>
+    </div>
+    <div class="pan">
+      <div class="pan-h"><div class="pan-t"><i class="ti ti-trash"></i> Papierkorb <span class="count" id="sec-trash-count"></span></div><button class="btn sm ghost" data-action="trash-empty">Leeren</button></div>
+      <div class="pan-b"><ul class="activity" id="sec-trash"></ul>
+        <p class="hint">Gelöschte Einträge (Berichte, Kontakte, Termine, Ankündigungen …) bleiben 30 Tage hier und lassen sich wiederherstellen.</p></div>
+    </div>
+  </div>
+  <div class="pan" data-roles="admin">
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-alert-triangle"></i> Hinweise zu Rechten</div></div>
+    <div class="pan-b"><ul class="activity" id="sec-warn"></ul></div>
+  </div>
+  <div class="pan" data-roles="admin">
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-shield-lock"></i> Rechteübersicht</div></div>
+    <div class="tbl-wrap" id="sec-matrix"></div>
+    <p class="hint">✓ = Rolle direkt vergeben · • = über Leaderschaft/Admin · „teilw.“ = einzelne HR-Rechte. Rollen ändern unter Benutzerverwaltung.</p>
+  </div>
+  <div class="pan" data-roles="admin">
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-devices"></i> Angemeldete Geräte aller Accounts</div></div>
+    <div class="pan-b" id="sec-sessions"></div>
+  </div>
+</section>
+
 <!-- ===================== ALLE ORGANISATIONEN (Admin) ===================== -->
 <section class="view" id="v-orgs" data-roles="admin">
   <div class="mh"><div><h1>Alle Organisationen</h1><p class="mh-sub">Übersicht für Admins · <span data-org="server">GrandRP DE01</span></p></div>
@@ -1186,6 +1398,11 @@
           <div class="f"><label class="fl" for="org-cfg-probation">Probezeit (Tage)</label><input class="fi" id="org-cfg-probation" type="number" min="1" max="365"></div>
           <div class="f"><label class="fl" for="org-cfg-strike">Laufzeit einer Sanktion / eines Strikes (Tage)</label><input class="fi" id="org-cfg-strike" type="number" min="1" max="365"></div>
         </div>
+        <div class="ir">
+          <div class="f"><label class="fl" for="org-cfg-minweek">Dienst-Soll pro Woche (Stunden, leer = keins)</label><input class="fi" id="org-cfg-minweek" type="number" min="0" max="168" step="0.5"></div>
+          <div class="f"><label class="fl" for="org-cfg-dconly">Anmeldung</label><label class="check-row"><input type="checkbox" id="org-cfg-dconly"> Nur mit Discord anmelden (außer Admins)</label>
+            <p class="hint">Wer Discord verknüpft hat, kann sich dann nicht mehr mit Passwort anmelden. Wer noch nicht verknüpft ist, wird beim Login dazu aufgefordert.</p></div>
+        </div>
         <div class="toolbar">
           <button class="btn sm" data-action="org-cfg-test"><i class="ti ti-plug-connected"></i> Verbindung testen</button>
           <button class="btn sm ghost" data-action="org-cfg-cols-fib"><i class="ti ti-columns"></i> Spalten wie FIB-Sheet</button>
@@ -1256,6 +1473,13 @@
         <p class="hint">Neue Ankündigungen und fällige Erinnerungen erscheinen als Benachrichtigung auf diesem Gerät – auch auf dem Handy, wenn das Portal als App installiert ist.</p>
         <div class="toolbar"><button class="btn sm" id="notif-btn" data-action="notif-enable"><i class="ti ti-bell"></i> Aktivieren</button><button class="btn sm ghost" data-action="notif-test"><i class="ti ti-send"></i> Test</button></div>
       </div>
+    </div>
+  </div>
+  <div class="pan">
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-adjustments"></i> Ansicht</div></div>
+    <div class="pan-b">
+      <label class="check-row"><input type="checkbox" id="simple-toggle" data-change="simple-toggle"> Einfache Ansicht (nur das Wichtigste auf dem Dashboard)</label>
+      <div class="toolbar"><button class="btn sm ghost" data-action="tour-start"><i class="ti ti-route"></i> Einführung erneut ansehen</button></div>
     </div>
   </div>
 </section>
@@ -1429,6 +1653,8 @@
       <button class="btn sm danger" id="pm-delete-btn" data-action="delete-user"><i class="ti ti-trash"></i> Account löschen</button>
     </div>
     <div class="hint" id="pm-codebox"></div>
+    <div class="pan pm-sess"><div class="pan-h"><div class="pan-t"><i class="ti ti-devices"></i> Angemeldete Geräte</div><button class="btn sm danger" id="pm-sess-all" data-action="pm-sess-all" hidden><i class="ti ti-logout"></i> Überall abmelden</button></div>
+      <div class="pan-b"><ul class="activity" id="pm-sessions"></ul></div></div>
   </div>
 </div>
 
@@ -1516,6 +1742,26 @@
 </div>
 
 <!-- Allgemeiner Dialog (ersetzt alert/confirm/prompt) -->
+<div class="modal-bg" id="tour-modal" role="dialog" aria-modal="true" aria-labelledby="tour-h">
+  <div class="modal narrow tour">
+    <div id="tour-body"></div>
+    <div class="modal-foot"><button class="btn ghost" data-action="tour-skip">Überspringen</button><span class="grow"></span><button class="btn ghost" id="tour-prev" data-action="tour-prev" hidden>Zurück</button><button class="btn ok" id="tour-next" data-action="tour-next">Weiter</button></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="tr-modal" role="dialog" aria-modal="true" aria-labelledby="tr-h">
+  <div class="modal narrow">
+    <div class="modal-h"><h2 id="tr-h"><i class="ti ti-transfer"></i> An andere Orga übergeben</h2><button class="btn sm icon ghost" data-action="close-modal" data-arg="tr-modal" aria-label="Schließen"><i class="ti ti-x"></i></button></div>
+    <p class="strong" id="tr-who"></p>
+    <input type="hidden" id="tr-ma">
+    <div class="f"><label class="fl" for="tr-org">Ziel-Organisation</label><select class="fi" id="tr-org"></select></div>
+    <div class="f"><label class="fl" for="tr-note">Nachricht an die HR der Ziel-Orga (optional)</label><textarea class="fi" id="tr-note" rows="3" maxlength="1000"></textarea></div>
+    <label class="check-row"><input type="checkbox" id="tr-notes" checked> Interne Notizen mitgeben</label>
+    <p class="hint">Übergeben werden Name, Pass-ID, bisheriger Rang, Ausbildungen und (optional) Notizen. Die HR der Ziel-Orga sieht die Übergabe unter „Einstellung“ und kann die Person übernehmen.</p>
+    <div class="modal-foot"><button class="btn ghost" data-action="close-modal" data-arg="tr-modal">Abbrechen</button><span class="grow"></span><button class="btn ok" data-action="tr-send"><i class="ti ti-send"></i> Übergeben</button></div>
+  </div>
+</div>
+
 <div class="modal-bg" id="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-title" aria-describedby="dlg-msg">
   <div class="modal narrow dlg">
     <h2 id="dlg-title">Bestätigen</h2>
@@ -1531,28 +1777,32 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/orgs.js?v=20261216-6"></script>
-<script src="js/data.js?v=20261216-6"></script>
-<script src="js/util.js?v=20261216-6"></script>
-<script src="js/firebase-config.js?v=20261216-6"></script>
-<script src="js/fbmode.js?v=20261216-6"></script>
-<script src="js/audit.js?v=20261216-6"></script>
-<script src="js/local.js?v=20261216-6"></script>
-<script src="js/store.js?v=20261216-6"></script>
-<script src="js/auth.js?v=20261216-6"></script>
-<script src="js/accounts.js?v=20261216-6"></script>
-<script src="js/discord-config.js?v=20261216-6"></script>
-<script src="js/discord.js?v=20261216-6"></script>
-<script src="js/personal.js?v=20261216-6"></script>
-<script src="js/hr.js?v=20261216-6"></script>
-<script src="js/klassifizierung.js?v=20261216-6"></script>
-<script src="js/departments.js?v=20261216-6"></script>
-<script src="js/features.js?v=20261216-6"></script>
-<script src="js/ui.js?v=20261216-6"></script>
-<script src="js/extras.js?v=20261216-6"></script>
-<script src="js/portal.js?v=20261216-6"></script>
-<script src="js/tickets.js?v=20261216-6"></script>
-<script src="js/main.js?v=20261216-6"></script>
+<script src="js/orgs.js?v=20261217-1"></script>
+<script src="js/data.js?v=20261217-1"></script>
+<script src="js/util.js?v=20261217-1"></script>
+<script src="js/firebase-config.js?v=20261217-1"></script>
+<script src="js/fbmode.js?v=20261217-1"></script>
+<script src="js/audit.js?v=20261217-1"></script>
+<script src="js/local.js?v=20261217-1"></script>
+<script src="js/store.js?v=20261217-1"></script>
+<script src="js/auth.js?v=20261217-1"></script>
+<script src="js/accounts.js?v=20261217-1"></script>
+<script src="js/discord-config.js?v=20261217-1"></script>
+<script src="js/discord.js?v=20261217-1"></script>
+<script src="js/personal.js?v=20261217-1"></script>
+<script src="js/hr.js?v=20261217-1"></script>
+<script src="js/klassifizierung.js?v=20261217-1"></script>
+<script src="js/departments.js?v=20261217-1"></script>
+<script src="js/features.js?v=20261217-1"></script>
+<script src="js/ui.js?v=20261217-1"></script>
+<script src="js/extras.js?v=20261217-1"></script>
+<script src="js/portal.js?v=20261217-1"></script>
+<script src="js/tickets.js?v=20261217-1"></script>
+<script src="js/safety.js?v=20261217-1"></script>
+<script src="js/team.js?v=20261217-1"></script>
+<script src="js/network.js?v=20261217-1"></script>
+<script src="js/comfort.js?v=20261217-1"></script>
+<script src="js/main.js?v=20261217-1"></script>
 </body>
 </html>
 

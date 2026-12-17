@@ -5,7 +5,8 @@ const STORE_KEYS = {
   cirgEvents:['cirg','cirg',[]], cirgLogs:['cirg','cirg',[]], lawCases:['law','law',[]],
   reports:['rep','rep',[]], reminders:['hr*|rep','hr*|rep',[]],
   news:[null,'news',[]], duty:[null,null,{open:{},log:[]}], absences:[null,null,[]],
-  apps:['hr*','hr:ein',[]], hrlog:['hr*','hr*',[]], hist:[null,null,[]]
+  apps:['hr*','hr:ein',[]], hrlog:['hr*','hr*',[]], hist:[null,null,[]],
+  events:[null,null,[]], exams:[null,'exam|td',[]], examRes:[null,null,[]], votes:['hr*','hr*',[]], equip:[null,'equip',[]], notes:['hr*','hr*',[]]
 };
 const DB={}; const STORE_HOOKS={}; const _activity={};
 const _LOCAL_DATA_KEY=`${ORG_PREFIX}_local_data_v1`;
@@ -19,7 +20,7 @@ function _deptMissing(key){if(key==='reports'&&!ORG.reports)return true;const d=
 function _publish(key){if(typeof renderActivity==='function')renderActivity();if(_deptMissing(key))return;(STORE_HOOKS[key]||[]).forEach(fn=>{try{fn(DB[key]);}catch(e){console.error('Render-Fehler',key,e);}});}
 function stopStore(){_fbUnsubs.forEach(f=>{try{f();}catch(e){}});_fbUnsubs=[];Object.keys(STORE_KEYS).forEach(k=>{DB[k]=clone(STORE_KEYS[k][2]);});}
 // ---------- Online-Modus: jeder Bereich ist ein eigenes Dokument, live abonniert ----------
-let _fbUnsubs=[];
+let _fbUnsubs=[],_fbRulesHint=false;
 function _fbParse(k,d){try{return d&&typeof d.v==='string'?JSON.parse(d.v):clone(STORE_KEYS[k][2]);}catch(e){console.error('Daten beschädigt',k,e);return clone(STORE_KEYS[k][2]);}}
 function _fbStartStore(){
   setLocalStatus('loading');
@@ -36,7 +37,8 @@ function _fbStartStore(){
       DB[k]=next;
       if(changed)_publish(k);
       if(first.delete(k)&&!first.size)setLocalStatus('ok');
-    },err=>{console.error('Live-Daten',k,err);setLocalStatus('err');}));
+    },err=>{console.error('Live-Daten',k,err);setLocalStatus('err');
+      if(fbIsPermission(err)&&hasRole('admin')&&!_fbRulesHint){_fbRulesHint=true;showToast('Ein Bereich ist gesperrt – bitte die aktuellen Firestore-Regeln veröffentlichen (Startseite → Report-Bot → „Firestore-Regeln kopieren“).',{type:'err'});}}));
   });
 }
 async function _fbMutate(key,fn){
