@@ -17,3 +17,13 @@ self.addEventListener('fetch',e=>{
   }).catch(()=>caches.match(req).then(hit=>hit||(req.mode==='navigate'?caches.match('./',{ignoreSearch:true}).then(h=>h||caches.match('index.html',{ignoreSearch:true})):undefined))
     .then(r=>r||new Response('Offline',{status:503,statusText:'Offline'}))));
 });
+// Tipp auf eine Benachrichtigung: offenes Portal-Fenster nach vorne holen, sonst öffnen
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  const url=(e.notification.data&&e.notification.data.url)||self.registration.scope;
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>{
+    const hit=list.find(c=>c.url.startsWith(self.registration.scope));
+    if(hit){return hit.focus().then(c=>(c&&c.navigate&&hit.url!==url)?c.navigate(url).catch(()=>c):c);}
+    return self.clients.openWindow(url);
+  }));
+});

@@ -100,6 +100,7 @@ async function doLogin(){
     }
     try{await LOCAL.authApi.signInWithEmailAndPassword(LOCAL.auth,localLoginAddress(user,loginSnap.data().key),pass);}
     catch(err){auditLog('login',`Fehlgeschlagener Login für „${user}“`,user);if(typeof recordLoginFail==='function')recordLoginFail(user);throw err;}
+    try{localStorage.setItem('portal_login_via','pass');}catch(_){}
     auditLog('login','Angemeldet',user);
     // Rest übernimmt onAuthStateChanged -> handleSignedIn
   }catch(e){

@@ -97,6 +97,7 @@ async function discordLogin(token){
       j=await r.json().catch(()=>({}));
     }catch(e){throw new Error('Der Discord-Login-Dienst ist nicht erreichbar.');}
     if(!r.ok||!j.token)throw new Error(_dcErrorText(j.error,dc));
+    try{localStorage.setItem('portal_login_via','discord');}catch(_){}
     await LOCAL.authApi.signInWithCustomToken(LOCAL.auth,j.token);
     auditLog('login','Angemeldet (Discord)',j.username||'');
     return;
@@ -106,6 +107,7 @@ async function discordLogin(token){
   const acc=await loadAccount(link.u);
   if(!acc||acc.disabled||!acc.authKey)throw new Error(_dcErrorText('no-access',dc));
   if(acc.mustChange)throw new Error(_dcErrorText('must-change',dc));
+  try{localStorage.setItem('portal_login_via','discord');}catch(_){}
   localSignInAs(localLoginAddress(link.u,acc.authKey));
   auditLog('login','Angemeldet (Discord)',link.u);
 }

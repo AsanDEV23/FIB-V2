@@ -273,6 +273,7 @@ function renderRadar(){
       <span class="activity-icon"><i class="ti ti-${i.kind==='prob'?'hourglass':'trending-up'}"></i></span>
       <span class="activity-text"><button type="button" class="name-link strong" data-action="person" data-arg="${esc(i.m.id)}">${esc(i.m.name)}</button><span class="muted small">${esc(i.m.rank||'')} · ${esc(i.text)}</span></span>
       ${hasRole('hr:rang')?`<button class="btn sm" data-action="radar-promo" data-arg="${esc(i.m.id)}"><i class="ti ti-award"></i> ${i.kind==='promo'?'Befördern':'Rang'}</button>`:''}
+      ${i.kind==='promo'?`<button class="btn sm ghost" data-action="vote-propose" data-arg="${esc(i.m.id)}" title="Zur Abstimmung vorschlagen" aria-label="Zur Abstimmung vorschlagen"><i class="ti ti-thumb-up"></i></button>`:''}
     </div>`).join('')+(items.length>12?`<div class="muted small">… und ${items.length-12} weitere</div>`:''):'<div class="empty">Nichts fällig.</div>';
 }
 const JUBI=[[30,'1 Monat'],[90,'3 Monate'],[180,'6 Monate'],[365,'1 Jahr'],[730,'2 Jahre'],[1095,'3 Jahre']];
@@ -302,6 +303,7 @@ function renderTasks(){
     if(pr)t.push({icon:'ti-hourglass',text:`${pr} Probezeit${pr>1?'en':''} enden bald`,sub:'Siehe Radar'});
     if(p)t.push({icon:'ti-trending-up',text:`${p} Beförderung${p>1?'en':''} fällig`,sub:'Siehe Radar'});}
   if(typeof tkTasks==='function')t.push(...tkTasks());
+  if(typeof extraTasks==='function')t.push(...extraTasks());
   const s=myShift();
   if(s&&Date.now()-s.at>10*36e5)t.push({icon:'ti-clock-exclamation',text:'Seit über 10 Stunden im Dienst',sub:'Ausstempeln vergessen?',late:true,action:'duty-toggle',btn:'Beenden'});
   setOb('dash-tasks-count',t.length?String(t.length):'');
@@ -553,7 +555,7 @@ async function notifEnable(){
 }
 function notify(title,body,tag){
   if(!notifSupported()||Notification.permission!=='granted')return;
-  const opts={body:String(body||''),tag:tag||'portal',icon:ORG.custom?(ORG.logo||'assets/icons/portal-192.png'):`assets/icons/${ORG.id}-192.png`,badge:ORG.custom?'assets/icons/portal-192.png':`assets/icons/${ORG.id}-192.png`};
+  const opts={body:String(body||''),tag:tag||'portal',icon:ORG.custom?(ORG.logo||'assets/icons/portal-192.png'):`assets/icons/${ORG.id}-192.png`,badge:ORG.custom?'assets/icons/portal-192.png':`assets/icons/${ORG.id}-192.png`,data:{url:location.href}};
   const fallback=()=>{try{new Notification(title,opts);}catch(e){}};
   if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification(title,opts)).catch(fallback);
   else fallback();

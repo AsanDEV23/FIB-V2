@@ -203,6 +203,8 @@ function loadOrgOverrides(){try{return JSON.parse(localStorage.getItem(ORG_CFG_K
   if(o.promoDays>0)ORG.promoDays=+o.promoDays;
   if(o.inactiveDays>0)ORG.inactiveDays=+o.inactiveDays;
   if(o.idleMin>=0&&o.idleMin!==''&&o.idleMin!=null)ORG.idleMin=+o.idleMin;
+  if(o.discordOnly)ORG.discordOnly=true;
+  if(o.minWeekH>0)ORG.minWeekH=+o.minWeekH;
   if(Array.isArray(o.departments)&&o.departments.length){
     ORG.dashDepts=o.departments.map(d=>[String(d[0]),String(d[1]||d[0])]);
     ORG.hireDepts=ORG.dashDepts.map(d=>d[1]);
@@ -227,7 +229,7 @@ const ORG_RANK_MID=Math.max(1,ORG_RANK_MAX-10);             // farbige Stufe "mi
 const HR_PERMS=[['hr:rang','Ranganpassung'],['hr:ein','Einstellung'],['hr:kue','Kündigung'],['hr:san','Sanktion'],['hr:pa','Personalakte'],['hr:az','AZ-System'],['hr:tpl','Vorlagen bearbeiten'],['hr:send','An Discord senden']];
 function orgRoles(){
   return[['hr','HR (alles)'],...(ORG.depts||[]).map(k=>[k,DEPT_MODULES[k].role]),...(ORG.reports?[['rep',ORG.reports.title]]:[]),
-    ['news','Ankündigungen'],['tickets','Meldungen bearbeiten'],['audit','Audit-Log'],['leader','Leaderschaft'],['admin','Admin']];
+    ['news','Ankündigungen'],['events','Termine verwalten'],['exam','Prüfungen verwalten'],['equip','Ausrüstung verwalten'],['tickets','Meldungen bearbeiten'],['audit','Audit-Log'],['leader','Leaderschaft'],['admin','Admin']];
 }
 
 // Prüft, ob für eine Orga in diesem Browser schon Konten existieren
