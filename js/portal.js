@@ -42,25 +42,34 @@ function _applyCustomOrgs(list){
 }
 
 // ===================== HINWEIS =====================
+const BANNER_LEVELS={info:['Information','ti-speakerphone'],warn:['Wichtig','ti-alert-triangle'],danger:['Dringend','ti-urgent'],maint:['Wartung','ti-tool']};
+function _dtLocal(ts){if(!ts)return'';const d=new Date(ts),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;}
 function renderBanner(el){
   if(!el)return;
   const b=hubRead().banner;
   const dash=el.id==='dash-banner';
-  if(!b||!b.text||(dash&&localStorage.getItem('portal_banner_dismiss')===String(b.at))){el.hidden=true;el.innerHTML='';return;}
-  el.className=(dash?'portal-banner':'org-banner')+(b.level==='warn'?' warn':'');
-  el.innerHTML=`<i class="ti ti-${b.level==='warn'?'alert-triangle':'speakerphone'}"></i><span>${esc(b.text)}</span>`+
+  if(!b||!b.text||(b.until&&b.until<Date.now())||(dash&&localStorage.getItem('portal_banner_dismiss')===String(b.at))){el.hidden=true;el.innerHTML='';return;}
+  const lv=BANNER_LEVELS[b.level]||BANNER_LEVELS.info;
+  el.className=(dash?'portal-banner':'org-banner')+(b.level&&b.level!=='info'?' '+b.level:'');
+  el.innerHTML=`<i class="ti ${lv[1]}"></i><span>${esc(b.text)}${b.until?`<span class="banner-until"> · bis ${esc(fmtDateTime(b.until))}</span>`:''}</span>`+
     (dash?`<button type="button" class="btn sm icon ghost" data-action="banner-dismiss" title="Ausblenden" aria-label="Hinweis ausblenden"><i class="ti ti-x"></i></button>`:'');
   el.hidden=false;
 }
 function pickBannerEdit(){
   const b=hubRead().banner||{};
-  sv2('hub-banner-text',b.text||'');sv2('hub-banner-level',b.level||'info');
+  sv2('hub-banner-text',b.text||'');sv2('hub-banner-level',BANNER_LEVELS[b.level]?b.level:'info');
+  sv2('hub-banner-until',b.until&&b.until>Date.now()?_dtLocal(b.until):'');sv2('hub-restarts',hubRead().restarts||'');
   openModal('hub-banner-modal');setTimeout(()=>$('hub-banner-text').focus(),50);
 }
 async function pickBannerSave(){
-  const text=gv('hub-banner-text').trim().slice(0,400),level=gv('hub-banner-level')==='warn'?'warn':'info';
+  const text=gv('hub-banner-text').trim().slice(0,400),level=BANNER_LEVELS[gv('hub-banner-level')]?gv('hub-banner-level'):'info';
+  const untilRaw=gv('hub-banner-until'),until=untilRaw?new Date(untilRaw).getTime():0;
+  if(until&&until<Date.now()){fieldError('hub-banner-until','Der Zeitpunkt liegt in der Vergangenheit');return;}
+  const restarts=typeof parseRestarts==='function'?parseRestarts(gv('hub-restarts')):null;
+  if(restarts===null){fieldError('hub-restarts','Uhrzeiten wie 06:00, 18:00 eintragen');return;}
   try{
-    await hubSave({banner:text?{text,level,at:Date.now(),by:PICK.me||''}:null});
+    await hubSave({banner:text?{text,level,until:until||0,at:Date.now(),by:PICK.me||''}:null,restarts:restarts.join(', ')});
+    if(typeof renderRestart==='function')renderRestart();
     closeModalById('hub-banner-modal');renderBanner($('org-banner'));
     showToast(text?'Hinweis gespeichert':'Hinweis entfernt');
   }catch(e){console.error(e);showToast('Speichern fehlgeschlagen: '+(e.code||e.message),{type:'err'});}
@@ -125,6 +134,7 @@ async function pickRefresh(){
   renderOrgPicker();
   renderPickAdmin();
   if(typeof tkPickerStart==='function')tkPickerStart();
+  if(typeof hubRefresh==='function')hubRefresh();
 }
 async function pickSignOut(){
   if(FBMODE){try{await initFirebaseMode();await LOCAL.authApi.signOut(LOCAL.auth);}catch(e){}}
@@ -138,7 +148,8 @@ async function pickSignOut(){
 function _pickOrdered(){
   const h=hubRead(),order=Array.isArray(h.order)?h.order:[],hidden=new Set(Array.isArray(h.hidden)?h.hidden:[]);
   const pos=o=>{const i=order.indexOf(o.id);return i<0?1000+ORG_LIST.indexOf(o):i;};
-  return ORG_LIST.slice().sort((a,b)=>pos(a)-pos(b)).map(o=>({o,hidden:hidden.has(o.id)}));
+  const fav=new Set(typeof hubFavs==='function'?hubFavs():[]);
+  return ORG_LIST.slice().sort((a,b)=>(fav.has(b.id)?1:0)-(fav.has(a.id)?1:0)||pos(a)-pos(b)).map(o=>({o,hidden:hidden.has(o.id)}));
 }
 function _pickStatus(o){
   if(!FBMODE){
@@ -171,12 +182,13 @@ function _pickRow(o,hidden,last,idx){
   const edit=PICK.edit?`<button type="button" class="btn sm icon ghost" data-action="pick-up" data-arg="${o.id}" title="Nach oben" aria-label="${esc(o.short)} nach oben"><i class="ti ti-chevron-up"></i></button>
       <button type="button" class="btn sm icon ghost" data-action="pick-down" data-arg="${o.id}" title="Nach unten" aria-label="${esc(o.short)} nach unten"><i class="ti ti-chevron-down"></i></button>
       <button type="button" class="btn sm icon ghost" data-action="pick-hide" data-arg="${o.id}" title="${hidden?'Einblenden':'Ausblenden'}" aria-label="${esc(o.short)} ${hidden?'einblenden':'ausblenden'}"><i class="ti ti-eye${hidden?'-off':''}"></i></button>
+      <button type="button" class="btn sm icon ghost${typeof maintOf==='function'&&maintOf(o.id)?' warn-text':''}" data-action="pick-maint" data-arg="${o.id}" title="Wartungsmodus" aria-label="Wartungsmodus für ${esc(o.short)}"><i class="ti ti-tool"></i></button>
       ${o.custom?`<button type="button" class="btn sm icon ghost danger" data-action="pick-del" data-arg="${o.id}" title="Organisation löschen" aria-label="${esc(o.short)} löschen"><i class="ti ti-trash"></i></button>`:''}`
-    :`<button type="button" class="btn sm icon ghost org-link" data-action="pick-link" data-arg="${o.id}" title="Link kopieren" aria-label="Link zu ${esc(o.short)} kopieren"><i class="ti ti-link"></i></button>`;
+    :`${typeof hubRowActs==='function'?hubRowActs(o):''}<button type="button" class="btn sm icon ghost org-link" data-action="pick-link" data-arg="${o.id}" title="Link kopieren" aria-label="Link zu ${esc(o.short)} kopieren"><i class="ti ti-link"></i></button>`;
   return`<div class="org-row${hidden?' is-hidden':''}${PICK.edit?' editing':''}" data-org-row="${o.id}" data-q="${esc(q)}" style="--c:${o.color}">
     <button type="button" class="org-card" data-action="pick-org" data-arg="${o.id}" aria-keyshortcuts="${idx<9?idx+1:''}">
       <span class="org-mark${o.logo?' has-logo':''}" data-short="${esc(o.short)}">${o.logo?`<img class="org-logo" src="${esc(o.logo)}" alt="${esc(o.short)}">`:`<i class="ti ${o.icon}"></i>`}</span>
-      <span class="org-name"><span class="org-n">${esc(o.name)}</span>${o.id===last?'<span class="org-last">zuletzt geöffnet</span>':''}${hidden?'<span class="org-hid">ausgeblendet</span>':''}</span>
+      <span class="org-name"><span class="org-n">${esc(o.name)}</span>${o.id===last?'<span class="org-last">zuletzt geöffnet</span>':''}${hidden?'<span class="org-hid">ausgeblendet</span>':''}${typeof hubRowChips==='function'?hubRowChips(o):''}</span>
       <span class="org-meta">${_pickMeta(o)}</span>
       ${news?`<span class="org-news"><i class="ti ti-pin"></i> ${esc(news.t)}</span>`:''}
       <span class="org-state${sess?' cont':''}"><i class="org-dot ${st.dot}" title="${esc(st.txt)}"></i>${sess?`Weiter als <b>${esc(sess)}</b>`:esc(st.txt)}</span>
@@ -201,6 +213,7 @@ function renderOrgPicker(){
   show('org-admin-bar',PICK.admin);
   const eb=$('org-edit-btn');if(eb){eb.classList.toggle('on',PICK.edit);eb.innerHTML=PICK.edit?'<i class="ti ti-check"></i> Fertig':'<i class="ti ti-arrows-sort"></i> Orgas sortieren / ausblenden';}
   pickFilter();
+  if(typeof hubAfterRender==='function')hubAfterRender();
 }
 function pickFilter(){
   const q=(gv('org-q')||'').trim().toLowerCase();
@@ -213,6 +226,8 @@ function pickFilter(){
 // ===================== ORGA ÖFFNEN =====================
 function pickGo(id){
   const o=ORG_BY_ID[id];if(!o)return;
+  const mt=typeof maintOf==='function'&&maintOf(id);
+  if(mt&&!PICK.admin){uiAlert(`${mt.text||'Die Organisation wird gerade gewartet.'}${mt.until?`\n\nVoraussichtlich bis ${fmtDateTime(mt.until)}.`:''}`,{title:`${o.short} · Wartung`});return;}
   // Lokal: angemeldeter Admin bleibt auch in der neuen Orga angemeldet
   if(!FBMODE&&PICK.admin&&PICK.sessions[id]&&!localStorage.getItem(`${id}_local_session_v1`)){
     const acc=((_readJSON(`${id}_local_db_v1`,{}).fib_users)||{})[PICK.me];

@@ -16,7 +16,7 @@
 <!-- Schrift und Icons liegen lokal im Repository (assets/vendor); fehlen sie, wird das CDN genutzt -->
 <link rel="stylesheet" href="assets/vendor/inter/inter.css" onerror="this.onerror=null;this.href='https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap'">
 <link rel="stylesheet" href="assets/vendor/tabler-icons/tabler-icons.min.css" onerror="this.onerror=function(){document.documentElement.classList.add('no-icons')};this.href='https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css'">
-<link rel="stylesheet" href="css/style.css?v=20261217-1">
+<link rel="stylesheet" href="css/style.css?v=20261217-2">
 </head>
 <body>
 
@@ -25,6 +25,7 @@
   <header class="org-top">
     <div class="portal-brand"><span class="portal-mark has-logo"><img src="assets/logos/portal.png" alt=""></span><span><b>Orga-Portal</b><span class="muted small" data-org="server">GrandRP DE01</span></span></div>
     <div class="org-top-r">
+      <span class="org-restart" id="org-restart" hidden></span>
       <span class="org-me" id="org-me" hidden></span>
       <button type="button" class="btn sm ghost" id="org-install" data-action="pick-install" hidden><i class="ti ti-download"></i> <span>Als App installieren</span></button>
       <button type="button" class="btn icon ghost" data-action="theme" title="Hell / Dunkel umschalten" aria-label="Hell / Dunkel umschalten"><i class="ti ti-sun theme-light-icon"></i><i class="ti ti-moon theme-dark-icon"></i></button>
@@ -37,6 +38,7 @@
       <p>Personalverwaltung der Fraktionen auf GrandRP DE01. Jede Organisation hat eigene Konten und Daten.</p>
     </div>
     <div class="org-banner" id="org-banner" hidden></div>
+    <div class="org-ticker" id="org-ticker" hidden></div>
     <div class="org-tools">
       <div class="org-search"><i class="ti ti-search"></i><input class="fi" id="org-q" type="search" data-input="pick-filter" placeholder="Organisation suchen …" aria-label="Organisation suchen" autocomplete="off" spellcheck="false"><kbd>/</kbd></div>
       <button type="button" class="btn dc-btn" id="org-dc-btn" data-action="pick-discord" hidden><i class="ti ti-brand-discord"></i> Mit Discord anmelden</button>
@@ -48,6 +50,7 @@
       <button type="button" class="btn sm ghost" data-action="pick-new"><i class="ti ti-plus"></i> Neue Organisation</button>
       <button type="button" class="btn sm ghost" data-action="tk-bot"><i class="ti ti-robot"></i> Report-Bot</button>
     </div>
+    <section class="org-overview" id="org-overview" hidden></section>
     <div class="org-grid" id="org-grid"></div>
     <p class="org-empty muted" id="org-empty" hidden>Keine Organisation gefunden.</p>
     <section class="org-adminov" id="org-adminov" hidden>
@@ -57,7 +60,7 @@
       <div class="org-adminstats" id="org-adminstats" hidden></div>
     </section>
     <p class="org-foot"><i class="ti ti-info-circle"></i> Admin-Konten gelten in allen Organisationen. Alle anderen Zugänge gelten nur in ihrer eigenen Orga.
-      <span class="org-keys">Tastatur: <kbd>1</kbd>–<kbd>9</kbd> öffnen, <kbd>↑</kbd> <kbd>↓</kbd> wählen, <kbd>/</kbd> suchen.</span></p>
+      <span class="org-keys"><i class="ti ti-info-circle"></i> Infos und Bewerbung über das ⓘ neben jeder Orga. Tastatur: <kbd>1</kbd>–<kbd>9</kbd> öffnen, <kbd>↑</kbd> <kbd>↓</kbd> wählen, <kbd>/</kbd> suchen.</span></p>
   </main>
   <!-- Meldungen & Support: Knopf unten rechts + Seitenleiste -->
   <button type="button" class="tk-fab" id="tk-fab" data-action="tk-panel" aria-controls="org-tk" aria-expanded="false" title="Meldungen &amp; Support">
@@ -99,14 +102,74 @@
 <!-- Startseite: globaler Hinweis (Admins) -->
 <div class="modal-bg" id="hub-banner-modal" role="dialog" aria-modal="true" aria-labelledby="hub-banner-h">
   <div class="modal narrow">
-    <h2 id="hub-banner-h">Hinweis für alle Orgas</h2>
+    <h2 id="hub-banner-h">Hinweis &amp; Neustarts</h2>
     <p class="muted small">Erscheint auf der Startseite und im Dashboard jeder Organisation. Leer lassen, um ihn zu entfernen.</p>
     <div class="f"><label class="fl" for="hub-banner-text">Text</label><textarea class="fi" id="hub-banner-text" rows="3" maxlength="400" placeholder="z. B. Wartung heute ab 20 Uhr"></textarea></div>
-    <div class="f"><label class="fl" for="hub-banner-level">Art</label><select class="fi" id="hub-banner-level"><option value="info">Information</option><option value="warn">Wichtig</option></select></div>
+    <div class="ir">
+      <div class="f"><label class="fl" for="hub-banner-level">Art</label><select class="fi" id="hub-banner-level"><option value="info">Information</option><option value="warn">Wichtig</option><option value="danger">Dringend</option><option value="maint">Wartung</option></select></div>
+      <div class="f"><label class="fl" for="hub-banner-until">Anzeigen bis (optional)</label><input class="fi" id="hub-banner-until" type="datetime-local"></div>
+    </div>
+    <div class="f"><label class="fl" for="hub-restarts">Server-Neustarts (Uhrzeiten, optional)</label><input class="fi" id="hub-restarts" placeholder="z. B. 06:00, 18:00" spellcheck="false">
+      <p class="hint">Auf der Startseite erscheint ein Countdown bis zum nächsten Neustart (Uhrzeit des Geräts).</p></div>
     <div class="modal-foot">
       <button class="btn ghost" data-action="close-modal" data-arg="hub-banner-modal">Abbrechen</button>
       <button class="btn ok" data-action="pick-banner-save"><i class="ti ti-check"></i> Speichern</button>
     </div>
+  </div>
+</div>
+
+<!-- Startseite: Orga-Infos, Bewerbung, Wartung -->
+<div class="modal-bg" id="orginfo-modal" role="dialog" aria-modal="true" aria-labelledby="orginfo-h">
+  <div class="modal">
+    <div class="modal-h"><span class="muted small">Organisation</span><button class="btn sm icon ghost" data-action="close-modal" data-arg="orginfo-modal" aria-label="Schließen"><i class="ti ti-x"></i></button></div>
+    <div id="orginfo-body"></div>
+    <div class="modal-foot oi-foot">
+      <button class="btn ghost" id="orginfo-edit" data-action="orginfo-edit" hidden><i class="ti ti-edit"></i> Bearbeiten</button>
+      <a class="btn dc-btn" id="orginfo-dc" href="#" target="_blank" rel="noopener noreferrer" hidden><i class="ti ti-brand-discord"></i> Discord beitreten</a>
+      <span class="grow"></span>
+      <button class="btn" id="orginfo-apply" data-action="apply-open" hidden><i class="ti ti-user-plus"></i> Bewerben</button>
+      <button class="btn ok" data-action="orginfo-open"><i class="ti ti-login"></i> Öffnen</button>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="orgpub-modal" role="dialog" aria-modal="true" aria-labelledby="orgpub-h">
+  <div class="modal">
+    <h2 id="orgpub-h">Infos auf der Startseite</h2>
+    <p class="muted small"><span id="orgpub-org"></span> – für alle sichtbar, auch ohne Login.</p>
+    <div class="f"><label class="fl" for="op-recruit">Bewerbungen</label><select class="fi" id="op-recruit"><option value="">Nicht anzeigen</option><option value="open">Offen – Bewerben über die Startseite möglich</option><option value="closed">Bewerbungsstopp</option></select></div>
+    <div class="f"><label class="fl" for="op-desc">Beschreibung</label><textarea class="fi" id="op-desc" rows="4" maxlength="1500" placeholder="Wer seid ihr, was macht ihr?"></textarea></div>
+    <div class="ir">
+      <div class="f"><label class="fl" for="op-lead">Leitung</label><input class="fi" id="op-lead" maxlength="200" placeholder="z. B. Director Max Muster"></div>
+      <div class="f"><label class="fl" for="op-discord">Discord-Einladungslink</label><input class="fi" id="op-discord" maxlength="120" placeholder="https://discord.gg/…" spellcheck="false" autocapitalize="none"></div>
+    </div>
+    <div class="f"><label class="fl" for="op-req">Voraussetzungen</label><textarea class="fi" id="op-req" rows="3" maxlength="800" placeholder="z. B. Mindestalter 16, Führerschein, Mikrofon"></textarea></div>
+    <div class="modal-foot"><button class="btn ghost" data-action="close-modal" data-arg="orgpub-modal">Abbrechen</button><button class="btn ok" data-action="orgpub-save"><i class="ti ti-check"></i> Speichern</button></div>
+  </div>
+</div>
+<div class="modal-bg" id="apply-modal" role="dialog" aria-modal="true" aria-labelledby="apply-h">
+  <div class="modal">
+    <h2 id="apply-h"><i class="ti ti-user-plus"></i> Bewerbung</h2>
+    <p class="muted small">Bei <b id="apply-org"></b>. Die Personalabteilung meldet sich über Discord.</p>
+    <div class="ir">
+      <div class="f"><label class="fl" for="ap-name">Name im Spiel *</label><input class="fi" id="ap-name" maxlength="60" autocomplete="off"></div>
+      <div class="f"><label class="fl" for="ap-discord">Discord-Name *</label><input class="fi" id="ap-discord" maxlength="60" autocomplete="off" spellcheck="false" autocapitalize="none"></div>
+    </div>
+    <div class="ir">
+      <div class="f"><label class="fl" for="ap-pass">Pass-ID</label><input class="fi" id="ap-pass" maxlength="20" autocomplete="off"></div>
+      <div class="f"><label class="fl" for="ap-phone">Telefon (im Spiel)</label><input class="fi" id="ap-phone" maxlength="30" autocomplete="off"></div>
+    </div>
+    <div class="f"><label class="fl" for="ap-note">Warum möchtest du zu uns?</label><textarea class="fi" id="ap-note" rows="4" maxlength="1500"></textarea></div>
+    <input class="hp-field" id="ap-web" tabindex="-1" autocomplete="off" aria-hidden="true" placeholder="Website">
+    <div class="modal-foot"><button class="btn ghost" data-action="close-modal" data-arg="apply-modal">Abbrechen</button><button class="btn ok" data-action="apply-send"><i class="ti ti-send"></i> Abschicken</button></div>
+  </div>
+</div>
+<div class="modal-bg" id="maint-modal" role="dialog" aria-modal="true" aria-labelledby="maint-h">
+  <div class="modal narrow">
+    <h2 id="maint-h"><i class="ti ti-tool"></i> Wartungsmodus</h2>
+    <p class="muted small"><span id="maint-org"></span> – solange er aktiv ist, kommen nur Admins hinein.</p>
+    <div class="f"><label class="fl" for="maint-text">Hinweis für Mitglieder</label><textarea class="fi" id="maint-text" rows="3" maxlength="300"></textarea></div>
+    <div class="f"><label class="fl" for="maint-until">Automatisch beenden um (optional)</label><input class="fi" id="maint-until" type="datetime-local"></div>
+    <div class="modal-foot"><button class="btn danger" id="maint-off" data-action="maint-off" hidden>Wartung beenden</button><span class="grow"></span><button class="btn ghost" data-action="close-modal" data-arg="maint-modal">Abbrechen</button><button class="btn ok" data-action="maint-save"><i class="ti ti-check"></i> Wartung aktivieren</button></div>
   </div>
 </div>
 
@@ -566,6 +629,10 @@
 <!-- ===================== BEWERBUNGEN ===================== -->
 <section class="view" id="v-apps" data-roles="hr:ein">
   <div class="mh"><div><h1>Bewerbungen</h1><p class="mh-sub">Vom Eingang bis zur Einstellung</p></div></div>
+  <div class="pan" id="app-pub" hidden>
+    <div class="pan-h"><div class="pan-t"><i class="ti ti-mail-opened"></i> Neue Online-Bewerbungen <span class="muted small">über die Startseite</span></div></div>
+    <div class="pan-b"><ul class="activity" id="app-pub-list"></ul></div>
+  </div>
   <div class="settings-grid">
     <div class="pan"><div class="pan-h"><div class="pan-t"><i class="ti ti-file-plus"></i> <span id="app-form-title">Neue Bewerbung</span></div></div>
       <div class="pan-b">
@@ -1777,32 +1844,33 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/orgs.js?v=20261217-1"></script>
-<script src="js/data.js?v=20261217-1"></script>
-<script src="js/util.js?v=20261217-1"></script>
-<script src="js/firebase-config.js?v=20261217-1"></script>
-<script src="js/fbmode.js?v=20261217-1"></script>
-<script src="js/audit.js?v=20261217-1"></script>
-<script src="js/local.js?v=20261217-1"></script>
-<script src="js/store.js?v=20261217-1"></script>
-<script src="js/auth.js?v=20261217-1"></script>
-<script src="js/accounts.js?v=20261217-1"></script>
-<script src="js/discord-config.js?v=20261217-1"></script>
-<script src="js/discord.js?v=20261217-1"></script>
-<script src="js/personal.js?v=20261217-1"></script>
-<script src="js/hr.js?v=20261217-1"></script>
-<script src="js/klassifizierung.js?v=20261217-1"></script>
-<script src="js/departments.js?v=20261217-1"></script>
-<script src="js/features.js?v=20261217-1"></script>
-<script src="js/ui.js?v=20261217-1"></script>
-<script src="js/extras.js?v=20261217-1"></script>
-<script src="js/portal.js?v=20261217-1"></script>
-<script src="js/tickets.js?v=20261217-1"></script>
-<script src="js/safety.js?v=20261217-1"></script>
-<script src="js/team.js?v=20261217-1"></script>
-<script src="js/network.js?v=20261217-1"></script>
-<script src="js/comfort.js?v=20261217-1"></script>
-<script src="js/main.js?v=20261217-1"></script>
+<script src="js/orgs.js?v=20261217-2"></script>
+<script src="js/data.js?v=20261217-2"></script>
+<script src="js/util.js?v=20261217-2"></script>
+<script src="js/firebase-config.js?v=20261217-2"></script>
+<script src="js/fbmode.js?v=20261217-2"></script>
+<script src="js/audit.js?v=20261217-2"></script>
+<script src="js/local.js?v=20261217-2"></script>
+<script src="js/store.js?v=20261217-2"></script>
+<script src="js/auth.js?v=20261217-2"></script>
+<script src="js/accounts.js?v=20261217-2"></script>
+<script src="js/discord-config.js?v=20261217-2"></script>
+<script src="js/discord.js?v=20261217-2"></script>
+<script src="js/personal.js?v=20261217-2"></script>
+<script src="js/hr.js?v=20261217-2"></script>
+<script src="js/klassifizierung.js?v=20261217-2"></script>
+<script src="js/departments.js?v=20261217-2"></script>
+<script src="js/features.js?v=20261217-2"></script>
+<script src="js/ui.js?v=20261217-2"></script>
+<script src="js/extras.js?v=20261217-2"></script>
+<script src="js/portal.js?v=20261217-2"></script>
+<script src="js/tickets.js?v=20261217-2"></script>
+<script src="js/safety.js?v=20261217-2"></script>
+<script src="js/team.js?v=20261217-2"></script>
+<script src="js/network.js?v=20261217-2"></script>
+<script src="js/comfort.js?v=20261217-2"></script>
+<script src="js/hub.js?v=20261217-2"></script>
+<script src="js/main.js?v=20261217-2"></script>
 </body>
 </html>
 

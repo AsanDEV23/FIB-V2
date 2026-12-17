@@ -26,6 +26,7 @@ keine Fehler in der Konsole.
 - `js/team.js` – Termine/Kalender (`events`), Prüfungen (`exams`/`examRes`), Dienststatistik, Beförderungsvorschläge (`votes`), Ausrüstung (`equip`), Notizen in der Personenkarte (`notes`)
 - `js/network.js` – gemeinsames Register der Behörden (`registry/*`, Zugang über `regaccess/<kennung>`, lokal `portal_registry_v1`), Übergabe von Personalakten (`orgs/<ziel>/transfers`, lokal `portal_transfers_v1`), Admin-Gesamtstatistik auf der Startseite
 - `js/comfort.js` – einfache Ansicht (`body.simple`), Einführung beim ersten Login, Meldung drucken, Benachrichtigungen; ruft nach dem Login die `…AfterLogin`-Funktionen der neuen Module auf
+- `js/hub.js` – Erweiterungen der Startseite: Favoriten (`portal_favs`), Wartungsmodus je Orga (`portal/hub` → `maint`), Server-Neustart-Countdown (`restarts`), öffentliche Orga-Infos/Rekrutierung (`orgs/<orga>/meta/public` bzw. `<orga>_public_v1`), Bewerben ohne Login (`orgs/<orga>/pubapps` bzw. `<orga>_pubapps_v1`, Übernahme unter Bewerbungen), „Mein Überblick“ mit Neu-Zählern, Fahndungs-Ticker aus dem Register
 - Neue Datenbereiche immer in `STORE_KEYS` (store.js) **und** in `firestore.rules` (`storeKeys`, `readRoles`/`writeRoles`) eintragen
 - `js/local.js` – lokaler Browser-Speicher, Konten, Abgleich globaler Admins über alle Orgas
 - `js/store.js` – App-Daten und Google-Sheet-Abgleich (Spalten je Orga einstellbar)
