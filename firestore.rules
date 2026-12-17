@@ -208,6 +208,31 @@ service cloud.firestore {
         allow read: if isAdmin() || member(org);
         allow write: if isAdmin() && validOrg(org);
       }
+      // Öffentliche Infos der Orga (Startseite): jeder darf lesen, Leaderschaft/Admins schreiben
+      match /meta/public {
+        allow get: if true;
+        allow write: if can(org, ['leader']) && validOrg(org)
+          && request.resource.data.keys().hasOnly(['recruit', 'desc', 'lead', 'req', 'discord', 'at', 'by'])
+          && request.resource.data.recruit in ['', 'open', 'closed']
+          && request.resource.data.desc is string && request.resource.data.desc.size() <= 1500
+          && request.resource.data.lead is string && request.resource.data.lead.size() <= 200
+          && request.resource.data.req is string && request.resource.data.req.size() <= 800
+          && request.resource.data.discord is string && request.resource.data.discord.size() <= 120;
+      }
+      // Bewerbungen über die Startseite (auch ohne Login), nur solange die Orga Bewerbungen annimmt
+      match /pubapps/{id} {
+        function pubPath() { return /databases/$(database)/documents/orgs/$(org)/meta/public; }
+        allow create: if validOrg(org) && exists(pubPath()) && get(pubPath()).data.get('recruit', '') == 'open'
+          && request.resource.data.keys().hasOnly(['name', 'pass', 'phone', 'discord', 'note', 'at'])
+          && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+          && request.resource.data.pass is string && request.resource.data.pass.size() <= 20
+          && request.resource.data.phone is string && request.resource.data.phone.size() <= 30
+          && request.resource.data.discord is string && request.resource.data.discord.size() > 0 && request.resource.data.discord.size() <= 60
+          && request.resource.data.note is string && request.resource.data.note.size() <= 1500
+          && request.resource.data.at is int;
+        allow read, delete: if can(org, ['hr', 'hr:ein']);
+        allow update: if false;
+      }
       match /meta/stats {
         allow read: if isAdmin() || member(org);
         allow write: if (isAdmin() || member(org)) && validOrg(org)
